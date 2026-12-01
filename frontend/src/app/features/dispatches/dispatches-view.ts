@@ -23,6 +23,7 @@ import {
 } from '@lucide/angular';
 import { DispatchStatus } from '../../core/models/types';
 import { AppStore } from '../../core/state/app-store';
+import { AuthService } from '../../core/auth/auth.service';
 import { CustomSelectComponent } from '../../shared/ui/custom-select/custom-select';
 import { DispatchesApi, DispatchResponse } from '../../core/api/dispatches.api';
 import { DriversApi, DeliveryDriverResponse } from '../../core/api/drivers.api';
@@ -102,11 +103,19 @@ type RoleView = 'dispatcher' | 'delivery';
 })
 export class DispatchesView implements OnInit {
   protected readonly store = inject(AppStore);
+  private readonly auth = inject(AuthService);
   private readonly dispatchesApi = inject(DispatchesApi);
   private readonly driversApi = inject(DriversApi);
   private readonly ordersApi = inject(OrdersApi);
   private readonly customersApi = inject(CustomersApi);
   private readonly usersApi = inject(UsersApi);
+
+  protected readonly canCreate = computed(() =>
+    this.auth.currentUser()?.permissions?.includes('DISPATCH_CREATE') ?? false
+  );
+  protected readonly canAssign = computed(() =>
+    this.auth.currentUser()?.permissions?.includes('DISPATCH_CREATE') ?? false
+  );
 
   protected readonly dispatches = signal<DispatchResponse[]>([]);
   protected readonly drivers = signal<DeliveryDriverResponse[]>([]);

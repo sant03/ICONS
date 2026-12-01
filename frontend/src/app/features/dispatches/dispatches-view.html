@@ -49,7 +49,7 @@
         </button>
       </div>
 
-      @if (activeRoleView() === 'dispatcher') {
+      @if (activeRoleView() === 'dispatcher' && canCreate()) {
         <button
           type="button"
           (click)="openNewDispatchModal()"
@@ -291,16 +291,18 @@
                         </div>
                         <h4 class="text-sm font-bold text-[var(--text-primary)]">No hay despachos creados</h4>
                         <p class="text-xs text-[var(--text-muted)] mt-1 max-w-sm">
-                          Aún no se han generado despachos en el sistema. Puedes crear un nuevo despacho para asignarle domiciliario.
+                          Aún no se han generado despachos en el sistema.
                         </p>
-                        <button
-                          type="button"
-                          (click)="openNewDispatchModal()"
-                          class="mt-4 px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs font-semibold shadow-md shadow-cyan-500/20 flex items-center gap-2 transition-all cursor-pointer hover:scale-105 active:scale-95"
-                        >
-                          <svg lucidePlus class="w-4 h-4"></svg>
-                          <span>Crear Nuevo Despacho</span>
-                        </button>
+                        @if (canCreate()) {
+                          <button
+                            type="button"
+                            (click)="openNewDispatchModal()"
+                            class="mt-4 px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs font-semibold shadow-md shadow-cyan-500/20 flex items-center gap-2 transition-all cursor-pointer hover:scale-105 active:scale-95"
+                          >
+                            <svg lucidePlus class="w-4 h-4"></svg>
+                            <span>Crear Nuevo Despacho</span>
+                          </button>
+                        }
                       </div>
                     } @else {
                       <!-- No coincidences -->
@@ -399,7 +401,7 @@
                     <!-- Acciones -->
                     <td class="py-4 px-4 align-top text-right">
                       <div class="inline-flex items-center gap-2">
-                        @if (dsp.status === 'POR_ASIGNAR' || dsp.status === 'RECHAZADO') {
+                        @if (canAssign() && (dsp.status === 'POR_ASIGNAR' || dsp.status === 'RECHAZADO')) {
                           <button
                             type="button"
                             (click)="openAssignModal(dsp, 'assign')"
@@ -410,7 +412,7 @@
                           </button>
                         }
 
-                        @if (dsp.status === 'ASIGNADO' || dsp.status === 'EN_CAMINO') {
+                        @if (canAssign() && (dsp.status === 'ASIGNADO' || dsp.status === 'EN_CAMINO')) {
                           <button
                             type="button"
                             (click)="openAssignModal(dsp, 'reassign')"
@@ -455,16 +457,18 @@
                 </div>
                 <h4 class="text-sm font-bold text-[var(--text-primary)]">No hay despachos creados</h4>
                 <p class="text-xs text-[var(--text-muted)] mt-1 max-w-sm">
-                  Aún no se han generado despachos en el sistema. Puedes crear un nuevo despacho para asignarle domiciliario.
+                  Aún no se han generado despachos en el sistema.
                 </p>
-                <button
-                  type="button"
-                  (click)="openNewDispatchModal()"
-                  class="mt-4 px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs font-semibold shadow-md shadow-cyan-500/20 flex items-center gap-2 transition-all cursor-pointer hover:scale-105 active:scale-95"
-                >
-                  <svg lucidePlus class="w-4 h-4"></svg>
-                  <span>Crear Nuevo Despacho</span>
-                </button>
+                @if (canCreate()) {
+                  <button
+                    type="button"
+                    (click)="openNewDispatchModal()"
+                    class="mt-4 px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs font-semibold shadow-md shadow-cyan-500/20 flex items-center gap-2 transition-all cursor-pointer hover:scale-105 active:scale-95"
+                  >
+                    <svg lucidePlus class="w-4 h-4"></svg>
+                    <span>Crear Nuevo Despacho</span>
+                  </button>
+                }
               </div>
             } @else {
               <!-- No coincidences -->
@@ -570,7 +574,7 @@
 
                 <!-- Actions -->
                 <div class="flex items-center gap-1.5 shrink-0">
-                  @if (dsp.status === 'POR_ASIGNAR' || dsp.status === 'RECHAZADO') {
+                  @if (canAssign() && (dsp.status === 'POR_ASIGNAR' || dsp.status === 'RECHAZADO')) {
                     <button
                       type="button"
                       (click)="openAssignModal(dsp, 'assign')"
@@ -580,7 +584,7 @@
                       <span>Asignar</span>
                     </button>
                   }
-                  @if (dsp.status === 'ASIGNADO' || dsp.status === 'EN_CAMINO') {
+                  @if (canAssign() && (dsp.status === 'ASIGNADO' || dsp.status === 'EN_CAMINO')) {
                     <button
                       type="button"
                       (click)="openAssignModal(dsp, 'reassign')"
@@ -792,14 +796,16 @@
                     </button>
                   }
 
-                  <button
-                    type="button"
-                    (click)="openAssignModal(dsp, 'reassign')"
-                    class="py-2.5 px-3.5 rounded-xl bg-[var(--bg-tertiary)] hover:border-cyan-500 border border-[var(--border-color)] text-[var(--text-primary)] text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
-                  >
-                    <svg lucideRefreshCw class="w-3.5 h-3.5 text-cyan-500"></svg>
-                    <span>Reasignar</span>
-                  </button>
+                  @if (canAssign()) {
+                    <button
+                      type="button"
+                      (click)="openAssignModal(dsp, 'reassign')"
+                      class="py-2.5 px-3.5 rounded-xl bg-[var(--bg-tertiary)] hover:border-cyan-500 border border-[var(--border-color)] text-[var(--text-primary)] text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+                    >
+                      <svg lucideRefreshCw class="w-3.5 h-3.5 text-cyan-500"></svg>
+                      <span>Reasignar</span>
+                    </button>
+                  }
 
                   <button
                     type="button"
@@ -861,14 +867,16 @@
           <svg lucideTruck class="w-4 h-4"></svg>
           <span>Ir a Vista Despachador</span>
         </button>
-        <button
-          type="button"
-          (click)="activeRoleView.set('dispatcher'); openNewDispatchModal()"
-          class="px-4 py-2.5 rounded-xl bg-[var(--bg-tertiary)] hover:border-cyan-500 border border-[var(--border-color)] text-[var(--text-primary)] text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer"
-        >
-          <svg lucidePlus class="w-4 h-4 text-cyan-500"></svg>
-          <span>Crear Primer Despacho</span>
-        </button>
+        @if (canCreate()) {
+          <button
+            type="button"
+            (click)="activeRoleView.set('dispatcher'); openNewDispatchModal()"
+            class="px-4 py-2.5 rounded-xl bg-[var(--bg-tertiary)] hover:border-cyan-500 border border-[var(--border-color)] text-[var(--text-primary)] text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer"
+          >
+            <svg lucidePlus class="w-4 h-4 text-cyan-500"></svg>
+            <span>Crear Primer Despacho</span>
+          </button>
+        }
       </div>
     </div>
   }
