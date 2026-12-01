@@ -1,15 +1,29 @@
+<!-- Backdrop overlay -->
 @if (isOpen()) {
-  @let c = ctx();
-  <!-- Floating Right Sidebar Panel — no overlay -->
-  <aside
-    appSwipeDismiss
-    direction="right"
-    (dismiss)="close()"
-    class="fixed top-0 right-0 z-50 w-full max-w-md h-full bg-[var(--bg-card)] border-l border-[var(--border-color)] shadow-2xl flex flex-col animate-fade-down"
-    style="animation-duration: 200ms"
-  >
-    <!-- Drawer Header -->
-    <div class="shrink-0 px-6 py-5 border-b border-[var(--border-color)] flex items-start justify-between gap-4 bg-[var(--bg-secondary)]/60">
+  <div
+    class="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs animate-fade-in"
+    (click)="close()"
+    aria-hidden="true"
+  ></div>
+}
+
+<!-- Right Scheduled Orders Sidebar Panel (matches Notifications Sidebar transition) -->
+<aside
+  appSwipeDismiss
+  direction="right"
+  [enabled]="isOpen()"
+  (dismiss)="close()"
+  [attr.aria-hidden]="!isOpen()"
+  [class]="
+    'fixed inset-y-0 right-0 z-50 w-full sm:w-[440px] bg-[var(--bg-secondary)] border-l border-[var(--border-color)] flex flex-col shadow-2xl transition-transform duration-350 ease-[cubic-bezier(0.34,1.56,0.64,1)] ' +
+    (isOpen()
+      ? 'translate-x-0 pointer-events-auto'
+      : 'translate-x-full pointer-events-none')
+  "
+  aria-label="Programar Orden Automática"
+>
+  <!-- Drawer Header -->
+  <div class="shrink-0 px-6 py-5 border-b border-[var(--border-color)] flex items-start justify-between gap-4 bg-[var(--bg-card)]">
       <div class="space-y-1">
         <div class="flex items-center gap-2">
           <div class="p-1.5 rounded-lg bg-cyan-500/10 text-cyan-500">
@@ -97,44 +111,35 @@
           </div>
 
           <div class="space-y-1">
-            <label class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]" for="schedule-template">
               Orden Plantilla (Base)
             </label>
-            <select
+            <app-select
+              id="schedule-template"
               name="templateOrder"
-              [ngModel]="templateOrderId()"
-              (ngModelChange)="onTemplateChange($event)"
-              class="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] focus:outline-none focus:border-cyan-500"
-            >
-              <option [ngValue]="null">Sin plantilla (usar stock bajo)</option>
-              @for (t of templateOptions(); track t.id) {
-                <option [ngValue]="t.id">
-                  #{{ t.code }} · {{ t.supplierName }} · {{ t.itemsCount }} prod · ${{ t.total.toLocaleString() }}
-                </option>
-              }
-            </select>
+              [options]="templateSelectOptions()"
+              [ngModel]="templateSelectValue()"
+              (ngModelChange)="onTemplateSelectChange($event)"
+              placeholder="Seleccionar plantilla..."
+            />
             <p class="text-[10px] text-[var(--text-muted)]">
               Los productos y cantidades se toman de esta orden base; los precios se actualizan al generar.
             </p>
           </div>
 
           <div class="space-y-1">
-            <label class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]" for="schedule-supplier">
               Proveedor Destino
             </label>
-            <select
+            <app-select
+              id="schedule-supplier"
               name="supplier"
+              [options]="supplierSelectOptions()"
               [ngModel]="selectedSupplierId()"
               (ngModelChange)="selectedSupplierId.set($event)"
-              class="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] focus:outline-none focus:border-cyan-500"
-            >
-              @if (supplierOptions().length === 0) {
-                <option [ngValue]="0" disabled>Sin proveedores registrados</option>
-              }
-              @for (opt of supplierOptions(); track opt.id) {
-                <option [ngValue]="opt.id">{{ opt.name }}</option>
-              }
-            </select>
+              [disabled]="supplierOptions().length === 0"
+              placeholder="Sin proveedores registrados"
+            />
           </div>
         </div>
 
@@ -190,29 +195,26 @@
 
             <div class="grid grid-cols-2 gap-3">
               <div class="space-y-1">
-                <label class="text-[10px] font-semibold text-[var(--text-muted)]">Frecuencia</label>
-                <select
+                <label class="text-[10px] font-semibold text-[var(--text-muted)]" for="schedule-frequency">Frecuencia</label>
+                <app-select
+                  id="schedule-frequency"
                   name="frequency"
+                  [options]="frequencySelectOptions"
                   [ngModel]="frequency()"
                   (ngModelChange)="frequency.set($event)"
-                  class="w-full px-3 py-2 text-xs rounded-xl bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--border-color)] focus:outline-none focus:border-cyan-500"
-                >
-                  <option value="once">Una sola vez</option>
-                  <option value="daily">Diaria</option>
-                  <option value="weekly">Semanal</option>
-                  <option value="biweekly">Quincenal</option>
-                  <option value="monthly">Mensual</option>
-                </select>
+                />
               </div>
 
               <div class="space-y-1">
-                <label class="text-[10px] font-semibold text-[var(--text-muted)]">Hora de Ejecución</label>
-                <input
-                  type="time"
+                <label class="text-[10px] font-semibold text-[var(--text-muted)]" for="schedule-execution-time">Hora de Ejecución</label>
+                <app-datepicker
+                  id="schedule-execution-time"
                   name="executionTime"
+                  [timeOnly]="true"
+                  hourFormat="24"
+                  placeholder="HH:MM"
                   [ngModel]="executionTime()"
                   (ngModelChange)="executionTime.set($event)"
-                  class="w-full px-3 py-2 text-xs rounded-xl bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--border-color)] font-mono focus:outline-none focus:border-cyan-500"
                 />
               </div>
             </div>
@@ -238,13 +240,12 @@
             }
 
             <div class="space-y-1">
-              <label class="text-[10px] font-semibold text-[var(--text-muted)]">Fecha de Inicio</label>
-              <input
-                type="date"
+              <label class="text-[10px] font-semibold text-[var(--text-muted)]" for="schedule-start-date">Fecha de Inicio</label>
+              <app-datepicker
+                id="schedule-start-date"
                 name="startDate"
                 [ngModel]="startDate()"
                 (ngModelChange)="startDate.set($event)"
-                class="w-full px-3 py-2 text-xs rounded-xl bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--border-color)] font-mono focus:outline-none focus:border-cyan-500"
               />
             </div>
           </div>
@@ -329,7 +330,7 @@
         </div>
 
         <!-- Live Summary Preview -->
-        @if (c) {
+        @if (ctx(); as c) {
           <div class="p-3.5 rounded-2xl bg-cyan-500/5 border border-cyan-500/20 space-y-1 text-xs">
             <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-500">
               Resumen de Automatización
@@ -615,9 +616,15 @@
   @if (ruleReassigning(); as rule) {
     <div
       class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] flex items-center justify-center p-4"
+      [class.animate-fade-in]="!isReassignAnimatingOut()"
+      [class.animate-fade-out]="isReassignAnimatingOut()"
       (click)="onReassignBackdrop($event)"
     >
-      <div class="bg-[var(--bg-card)] rounded-3xl border border-[var(--border-color)] shadow-2xl w-full max-w-sm p-6 space-y-5">
+      <div
+        class="bg-[var(--bg-card)] rounded-3xl border border-[var(--border-color)] shadow-2xl w-full max-w-sm p-6 space-y-5"
+        [class.animate-modal-in]="!isReassignAnimatingOut()"
+        [class.animate-modal-out]="isReassignAnimatingOut()"
+      >
         <div class="flex flex-col items-center text-center space-y-2">
           <div class="w-12 h-12 rounded-full bg-amber-500/10 flex items-center justify-center">
             <svg lucideAlertTriangle class="w-6 h-6 text-amber-500"></svg>
@@ -633,23 +640,17 @@
         </div>
 
         <div class="space-y-1">
-          <label class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+          <label class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]" for="schedule-reassign-template">
             Orden Plantilla
           </label>
-          <select
-            [ngModel]="reassignTemplateId()"
-            (ngModelChange)="reassignTemplateId.set($event)"
-            class="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] focus:outline-none focus:border-cyan-500"
-          >
-            <option [ngValue]="null" [disabled]="!reassignAllowsNoTemplate()">
-              {{ reassignAllowsNoTemplate() ? 'Sin plantilla (usar stock bajo)' : 'Selecciona una orden' }}
-            </option>
-            @for (t of reassignOptions(); track t.id) {
-              <option [ngValue]="t.id">
-                #{{ t.code }} · {{ t.supplierName }} · {{ t.itemsCount }} prod · ${{ t.total.toLocaleString() }}
-              </option>
-            }
-          </select>
+          <app-select
+            id="schedule-reassign-template"
+            name="reassignTemplate"
+            [options]="reassignSelectOptions()"
+            [ngModel]="reassignSelectValue()"
+            (ngModelChange)="onReassignSelectChange($event)"
+            placeholder="Selecciona una orden"
+          />
           @if (reassignOptions().length === 0) {
             <p
               [class]="'text-[10px] ' + (reassignAllowsNoTemplate() ? 'text-[var(--text-muted)]' : 'text-rose-500')"
@@ -689,4 +690,3 @@
       </div>
     </div>
   }
-}

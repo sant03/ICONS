@@ -55,6 +55,15 @@ public class CustomerOrderController {
         return ResponseEntity.ok(orderService.linkSale(orderId, saleId));
     }
 
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('ORDERS_EDIT')")
+    @Operation(summary = "Editar un pedido existente")
+    public ResponseEntity<CustomerOrderResponse> update(
+            @PathVariable Long id,
+            @Valid @RequestBody CreateOrderRequest request) {
+        return ResponseEntity.ok(orderService.update(id, request));
+    }
+
     @PatchMapping("/{id}/status")
     @PreAuthorize("hasAuthority('ORDERS_EDIT')")
     @Operation(summary = "Actualizar estado de un pedido")
@@ -62,5 +71,28 @@ public class CustomerOrderController {
             @PathVariable Long id,
             @RequestBody java.util.Map<String, String> body) {
         return ResponseEntity.ok(orderService.updateStatus(id, body.get("status")));
+    }
+
+    @PatchMapping("/{id}/toggle-dispatch")
+    @PreAuthorize("hasAuthority('ORDERS_EDIT')")
+    @Operation(summary = "Activar/desactivar disponible para despacho")
+    public ResponseEntity<CustomerOrderResponse> toggleDispatch(@PathVariable Long id) {
+        return ResponseEntity.ok(orderService.toggleAvailableForDispatch(id));
+    }
+
+    @PostMapping("/bulk-send-to-dispatch")
+    @PreAuthorize("hasAuthority('ORDERS_EDIT')")
+    @Operation(summary = "Enviar todos los pedidos pendientes a despacho")
+    public ResponseEntity<java.util.Map<String, Integer>> bulkSendToDispatch() {
+        int count = orderService.bulkSendPendingToDispatch();
+        return ResponseEntity.ok(java.util.Map.of("updated", count));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('ORDERS_EDIT')")
+    @Operation(summary = "Eliminar un pedido")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        orderService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }

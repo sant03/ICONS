@@ -196,7 +196,7 @@ export class DispatchesView implements OnInit {
       this.dispatches().map((d) => d.orderId).filter((id): id is number => id != null),
     );
     return this.availableOrders()
-      .filter((o) => !dispatchedOrderIds.has(o.id))
+      .filter((o) => o.availableForDispatch && !dispatchedOrderIds.has(o.id))
       .map((o) => ({
         value: o.id,
         label: `${o.code} — ${o.customerName} (${o.totalUnits} uds)`,

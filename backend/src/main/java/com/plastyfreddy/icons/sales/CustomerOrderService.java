@@ -2,6 +2,7 @@ package com.plastyfreddy.icons.sales;
 
 import com.plastyfreddy.icons.catalog.domain.Product;
 import com.plastyfreddy.icons.catalog.domain.ProductRepository;
+import com.plastyfreddy.icons.dispatches.domain.DispatchRepository;
 import com.plastyfreddy.icons.sales.domain.*;
 import com.plastyfreddy.icons.sales.dto.*;
 import com.plastyfreddy.icons.sequence.SequenceService;
@@ -24,6 +25,7 @@ public class CustomerOrderService {
     private final SaleRepository saleRepository;
     private final ProductRepository productRepository;
     private final SequenceService sequenceService;
+    private final DispatchRepository dispatchRepository;
 
     @Transactional(readOnly = true)
     public Page<CustomerOrderResponse> list(String search, String status, Pageable pageable) {
@@ -134,7 +136,99 @@ public class CustomerOrderService {
         CustomerOrder order = orderRepository.findByIdAndTenantId(id, tenantId)
             .orElseThrow(() -> BusinessException.notFound("Pedido", id));
         order.setStatus(status);
+        if ("COMPLETED".equals(status) || "CANCELLED".equals(status)) {
+            order.setAvailableForDispatch(false);
+        }
         return toResponse(order);
+    }
+
+    @Transactional
+    public CustomerOrderResponse update(Long id, CreateOrderRequest request) {
+        Long tenantId = TenantContext.require();
+        CustomerOrder order = orderRepository.findByIdAndTenantId(id, tenantId)
+            .orElseThrow(() -> BusinessException.notFound("Pedido", id));
+
+        if (dispatchRepository.existsByTenantIdAndOrderId(tenantId, id)) {
+            throw new BusinessException("No se puede editar un pedido que ya tiene despacho asignado");
+        }
+
+        order.setCustomerId(request.customerId());
+        order.setCustomerName(request.customerName());
+        order.setDate(request.date());
+        if (request.paymentStatus() != null) order.setPaymentStatus(request.paymentStatus());
+        order.setComments(request.comments());
+
+        order.getItems().clear();
+        int totalUnits = 0;
+        BigDecimal totalAmount = BigDecimal.ZERO;
+
+        if (request.items() != null && !request.items().isEmpty()) {
+            StringBuilder summary = new StringBuilder();
+            for (int i = 0; i < request.items().size(); i++) {
+                var itemReq = request.items().get(i);
+                Product product = productRepository
+                    .findByIdAndTenantIdAndDeletedAtIsNull(itemReq.productId(), tenantId)
+                    .orElseThrow(() -> BusinessException.notFound("Producto", itemReq.productId()));
+
+                BigDecimal lineTotal = itemReq.unitPrice()
+                    .multiply(BigDecimal.valueOf(itemReq.quantity()));
+
+                CustomerOrderItem item = CustomerOrderItem.builder()
+                    .productId(product.getId())
+                    .productName(product.getReference())
+                    .productCode(product.getCode())
+                    .quantity(itemReq.quantity())
+                    .unitPrice(itemReq.unitPrice())
+                    .total(lineTotal)
+                    .build();
+
+                order.addItem(item);
+                totalUnits += itemReq.quantity();
+                totalAmount = totalAmount.add(lineTotal);
+
+                if (i > 0) summary.append(", ");
+                summary.append(product.getReference()).append(" × ").append(itemReq.quantity());
+            }
+            String s = summary.toString();
+            order.setItemsSummary(s.length() > 500 ? s.substring(0, 500) : s);
+        }
+
+        order.setTotalUnits(totalUnits);
+        order.setTotalAmount(totalAmount);
+
+        String paymentStatus = (request.paymentStatus() != null && !request.paymentStatus().isBlank())
+            ? request.paymentStatus().trim() : order.getPaymentStatus();
+        order.setStatus("Pagado".equalsIgnoreCase(paymentStatus) ? "COMPLETED" : "PENDING");
+
+        return toResponse(order);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        Long tenantId = TenantContext.require();
+        CustomerOrder order = orderRepository.findByIdAndTenantId(id, tenantId)
+            .orElseThrow(() -> BusinessException.notFound("Pedido", id));
+
+        if (dispatchRepository.existsByTenantIdAndOrderId(tenantId, id)) {
+            throw new BusinessException("No se puede eliminar un pedido que ya tiene despacho asignado");
+        }
+
+        orderRepository.delete(order);
+    }
+
+    @Transactional
+    public CustomerOrderResponse toggleAvailableForDispatch(Long id) {
+        Long tenantId = TenantContext.require();
+        CustomerOrder order = orderRepository.findByIdAndTenantId(id, tenantId)
+            .orElseThrow(() -> BusinessException.notFound("Pedido", id));
+        order.setAvailableForDispatch(!order.isAvailableForDispatch());
+        return toResponse(order);
+    }
+
+    @Transactional
+    public int bulkSendPendingToDispatch() {
+        Long tenantId = TenantContext.require();
+        return orderRepository.bulkSetAvailableForDispatch(tenantId, "PENDING");
     }
 
     private void recalculate(CustomerOrder order) {
@@ -163,17 +257,28 @@ public class CustomerOrderService {
 
     private CustomerOrderResponse toResponse(CustomerOrder o) {
         var saleIds = o.getSales().stream().map(Sale::getId).toList();
-        var items = o.getItems() == null ? List.<CustomerOrderItemResponse>of()
-            : o.getItems().stream()
+        List<CustomerOrderItemResponse> items;
+        if (o.getItems() != null && !o.getItems().isEmpty()) {
+            items = o.getItems().stream()
                 .map(i -> new CustomerOrderItemResponse(
                     i.getId(), i.getProductId(), i.getProductName(), i.getProductCode(),
                     i.getQuantity(), i.getUnitPrice(), i.getTotal()))
                 .toList();
+        } else {
+            items = o.getSales().stream()
+                .filter(s -> !s.isCancelled())
+                .flatMap(s -> s.getItems().stream())
+                .map(si -> new CustomerOrderItemResponse(
+                    si.getId(), si.getProductId(), si.getProductName(), null,
+                    si.getQuantity(), si.getUnitPrice(), si.getTotal()))
+                .toList();
+        }
         return new CustomerOrderResponse(
             o.getId(), o.getCode(), o.getCustomerId(), o.getCustomerName(),
             o.getDate(), o.getStatus(), o.getPaymentStatus(),
             o.getTotalUnits(), o.getTotalAmount(),
             o.getItemsSummary(), o.getComments(),
+            o.isAvailableForDispatch(),
             items, saleIds, o.getCreatedAt()
         );
     }

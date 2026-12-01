@@ -71,7 +71,7 @@ export interface SaleRecord {
 export interface OrderItem {
   id: string;
   orderNumber: string;
-  status: 'COMPLETED' | 'PENDING' | 'SHIPPED' | 'CANCELLED';
+  status: 'COMPLETED' | 'PENDING' | 'CANCELLED';
   client: string;
   date: string;
   units: number;
@@ -79,6 +79,8 @@ export interface OrderItem {
   itemsSummary?: string;
   paymentStatus?: string;
   comments?: string;
+  availableForDispatch?: boolean;
+  customerId?: number;
   items?: { productId: number; productName: string; productCode?: string | null; quantity: number; unitPrice: number; total: number }[];
 }
 

@@ -1,6 +1,6 @@
-<div class="h-full flex flex-col min-h-0">
-  <!-- Page header + search + role filters (FIJO) -->
-  <div class="shrink-0 p-4 lg:p-8 pb-4 bg-[var(--bg-primary)] animate-fade-down">
+<div class="h-full overflow-y-auto overflow-x-hidden lg:overflow-hidden lg:flex lg:flex-col lg:min-h-0">
+  <!-- Page header + search + role filters (scrolls with content on mobile, fixed on desktop) -->
+  <div class="lg:shrink-0 p-4 lg:p-8 pb-4 bg-[var(--bg-primary)] animate-fade-down">
     <div
       class="flex flex-col lg:flex-row lg:items-center justify-between gap-4"
     >
@@ -56,8 +56,8 @@
     </div>
   </div>
 
-  <!-- Contenido principal (en desktop sin scroll global, cada columna maneja su propio scroll) -->
-  <div class="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden px-4 lg:px-8 pb-8 flex flex-col">
+  <!-- Contenido principal (en móvil fluye con el scroll general; en desktop cada columna maneja su propio scroll) -->
+  <div class="lg:flex-1 lg:min-h-0 lg:overflow-hidden px-4 lg:px-8 pb-8 lg:flex lg:flex-col">
 
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:flex-1 lg:min-h-0 lg:h-full">
     <!-- Personal list (columna izquierda con su propio scroll en desktop) -->

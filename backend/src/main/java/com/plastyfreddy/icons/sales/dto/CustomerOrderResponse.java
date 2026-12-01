@@ -17,6 +17,7 @@ public record CustomerOrderResponse(
     BigDecimal totalAmount,
     String itemsSummary,
     String comments,
+    boolean availableForDispatch,
     List<CustomerOrderItemResponse> items,
     List<Long> saleIds,
     Instant createdAt

@@ -87,10 +87,12 @@ app-welcome-auth {
   display: block;
   height: 100%;
   height: 100dvh;
+  max-height: 100dvh;
   width: 100%;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
+  background-color: var(--bg-primary);
 }
 
 app-dashboard,
@@ -347,6 +349,35 @@ p-datepicker,
   color: #ffffff !important;
   font-weight: bold !important;
   border-radius: 0.5rem !important;
+}
+
+.p-datepicker-input-icon-container {
+  color: var(--accent-cyan) !important;
+}
+
+.p-datepicker-time-picker {
+  border-top-color: var(--border-color) !important;
+  color: var(--text-primary) !important;
+  padding: 0.5rem !important;
+  gap: 0.5rem !important;
+}
+
+.p-datepicker-hour-picker,
+.p-datepicker-minute-picker,
+.p-datepicker-second-picker,
+.p-datepicker-ampm-picker {
+  color: var(--text-primary) !important;
+  font-family: monospace !important;
+  font-weight: 700 !important;
+}
+
+.p-datepicker-time-picker button {
+  color: var(--accent-cyan) !important;
+  border-radius: 0.5rem !important;
+}
+
+.p-datepicker-time-picker button:hover {
+  background: rgba(6, 182, 212, 0.15) !important;
 }
 
 /* ==========================================================================

@@ -26,6 +26,8 @@ import {
   SuppliersApi,
 } from '../../../core/api';
 import { SwipeDismissDirective } from '../../directives/swipe-dismiss.directive';
+import { CustomSelectComponent, SelectOption } from '../custom-select/custom-select';
+import { CustomDatePickerComponent } from '../custom-datepicker/custom-datepicker';
 
 const WEEK_DAYS = [
   { id: 'L', label: 'L' },
@@ -57,6 +59,8 @@ interface TemplateOption {
   imports: [
     FormsModule,
     SwipeDismissDirective,
+    CustomSelectComponent,
+    CustomDatePickerComponent,
     LucideAlertTriangle,
     LucideBell,
     LucideCalendar,
@@ -120,6 +124,7 @@ export class ScheduleOrderDrawer {
   protected readonly isDeletePopupAnimatingOut = signal(false);
   protected readonly isDeleting = signal(false);
   protected readonly ruleReassigning = signal<ScheduledOrderRule | null>(null);
+  protected readonly isReassignAnimatingOut = signal(false);
   protected readonly reassignTemplateId = signal<number | null>(null);
   protected readonly reassignExtraOptions = signal<TemplateOption[]>([]);
   protected readonly isReassigning = signal(false);
@@ -148,8 +153,49 @@ export class ScheduleOrderDrawer {
     return [...base, ...extra];
   });
 
+  protected readonly NO_TEMPLATE_VALUE = '__NONE__';
+
+  protected readonly frequencySelectOptions: SelectOption[] = [
+    { value: 'once', label: 'Una sola vez' },
+    { value: 'daily', label: 'Diaria' },
+    { value: 'weekly', label: 'Semanal' },
+    { value: 'biweekly', label: 'Quincenal' },
+    { value: 'monthly', label: 'Mensual' },
+  ];
+
+  protected readonly templateSelectOptions = computed<SelectOption[]>(() => [
+    { value: this.NO_TEMPLATE_VALUE, label: 'Sin plantilla (usar stock bajo)' },
+    ...this.templateOptions().map((t) => ({
+      value: t.id,
+      label: `#${t.code} · ${t.supplierName} · ${t.itemsCount} prod · $${t.total.toLocaleString()}`,
+    })),
+  ]);
+
+  protected readonly templateSelectValue = computed<string | number>(
+    () => this.templateOrderId() ?? this.NO_TEMPLATE_VALUE,
+  );
+
+  protected readonly supplierSelectOptions = computed<SelectOption[]>(() =>
+    this.supplierOptions().map((opt) => ({ value: opt.id, label: opt.name })),
+  );
+
   protected readonly reassignAllowsNoTemplate = computed(
     () => this.ruleReassigning()?.triggerMode !== 'schedule',
+  );
+
+  protected readonly reassignSelectOptions = computed<SelectOption[]>(() => {
+    const items = this.reassignOptions().map((t) => ({
+      value: t.id,
+      label: `#${t.code} · ${t.supplierName} · ${t.itemsCount} prod · $${t.total.toLocaleString()}`,
+    }));
+    if (this.reassignAllowsNoTemplate()) {
+      return [{ value: this.NO_TEMPLATE_VALUE, label: 'Sin plantilla (usar stock bajo)' }, ...items];
+    }
+    return items;
+  });
+
+  protected readonly reassignSelectValue = computed<string | number | null>(
+    () => this.reassignTemplateId() ?? (this.reassignAllowsNoTemplate() ? this.NO_TEMPLATE_VALUE : null),
   );
 
   protected readonly frequencyLabel = computed(() => {
@@ -248,6 +294,14 @@ export class ScheduleOrderDrawer {
 
   protected onTemplateChange(id: number | null): void {
     this.templateOrderId.set(id ?? null);
+  }
+
+  protected onTemplateSelectChange(val: string | number | null): void {
+    this.onTemplateChange(val === this.NO_TEMPLATE_VALUE || val == null ? null : Number(val));
+  }
+
+  protected onReassignSelectChange(val: string | number | null): void {
+    this.reassignTemplateId.set(val === this.NO_TEMPLATE_VALUE || val == null ? null : Number(val));
   }
 
   protected exceedsBudget(rule: ScheduledOrderRule): boolean {
@@ -433,6 +487,7 @@ export class ScheduleOrderDrawer {
     this.reassignError.set('');
     this.reassignExtraOptions.set([]);
     this.reassignTemplateId.set(rule.templateOrderId ?? null);
+    this.isReassignAnimatingOut.set(false);
     this.ruleReassigning.set(rule);
 
     const currentId = rule.templateOrderId ?? null;
@@ -457,7 +512,12 @@ export class ScheduleOrderDrawer {
   }
 
   protected closeReassignTemplate(): void {
-    this.ruleReassigning.set(null);
+    if (!this.ruleReassigning() || this.isReassignAnimatingOut()) return;
+    this.isReassignAnimatingOut.set(true);
+    setTimeout(() => {
+      this.ruleReassigning.set(null);
+      this.isReassignAnimatingOut.set(false);
+    }, 220);
   }
 
   protected onReassignBackdrop(event: MouseEvent): void {

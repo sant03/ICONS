@@ -25,6 +25,7 @@ export interface CustomerOrderResponse {
   totalAmount: number;
   itemsSummary: string | null;
   comments: string | null;
+  availableForDispatch: boolean;
   items: CustomerOrderItemResponse[];
   saleIds: number[];
   createdAt: string;
@@ -72,7 +73,23 @@ export class OrdersApi {
     return this.http.post<CustomerOrderResponse>(`${this.base}/${orderId}/sales/${saleId}`, {});
   }
 
+  update(id: number, body: CreateOrderRequest) {
+    return this.http.put<CustomerOrderResponse>(`${this.base}/${id}`, body);
+  }
+
   updateStatus(id: number, status: string) {
     return this.http.patch<CustomerOrderResponse>(`${this.base}/${id}/status`, { status });
+  }
+
+  toggleDispatch(id: number) {
+    return this.http.patch<CustomerOrderResponse>(`${this.base}/${id}/toggle-dispatch`, {});
+  }
+
+  bulkSendToDispatch() {
+    return this.http.post<{ updated: number }>(`${this.base}/bulk-send-to-dispatch`, {});
+  }
+
+  delete(id: number) {
+    return this.http.delete<void>(`${this.base}/${id}`);
   }
 }

@@ -4,6 +4,8 @@ import com.plastyfreddy.icons.auth.domain.User;
 import com.plastyfreddy.icons.auth.domain.UserRepository;
 import com.plastyfreddy.icons.dispatches.domain.*;
 import com.plastyfreddy.icons.dispatches.dto.*;
+import com.plastyfreddy.icons.sales.domain.CustomerOrder;
+import com.plastyfreddy.icons.sales.domain.CustomerOrderRepository;
 import com.plastyfreddy.icons.sequence.SequenceService;
 import com.plastyfreddy.icons.shared.exception.BusinessException;
 import com.plastyfreddy.icons.shared.security.CurrentUser;
@@ -24,6 +26,7 @@ public class DispatchService {
     private final DeliveryDriverRepository driverRepository;
     private final UserRepository userRepository;
     private final SequenceService sequenceService;
+    private final CustomerOrderRepository customerOrderRepository;
 
     @Transactional(readOnly = true)
     public Page<DispatchResponse> list(String search, String status, Pageable pageable) {
@@ -168,6 +171,14 @@ public class DispatchService {
             dispatch.setRejectionReason(rejectionReason);
             dispatch.setDriver(null);
             dispatch.setAssignedAt(null);
+        }
+
+        if (newStatus == DispatchStatus.ENTREGADO && dispatch.getOrderId() != null) {
+            customerOrderRepository.findByIdAndTenantId(dispatch.getOrderId(), tenantId)
+                .ifPresent(order -> {
+                    order.setStatus("COMPLETED");
+                    order.setAvailableForDispatch(false);
+                });
         }
 
         DispatchHistory entry = DispatchHistory.builder()

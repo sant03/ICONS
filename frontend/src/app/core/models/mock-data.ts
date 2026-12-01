@@ -85,10 +85,10 @@ export const historicalSalesRecords: SaleRecord[] = [
 export const initialOrders: OrderItem[] = [
   { id: '1', orderNumber: 'Pedido 1', status: 'COMPLETED', client: 'Juan Lopez', date: '16/02/2022', units: 12, totalAmount: 4800 },
   { id: '2', orderNumber: 'Pedido 2', status: 'PENDING', client: 'Pedro Gomez', date: '17/02/2022', units: 5, totalAmount: 2100 },
-  { id: '3', orderNumber: 'Pedido 3', status: 'SHIPPED', client: 'Esther Ruiz', date: '17/02/2022', units: 24, totalAmount: 9600 },
+  { id: '3', orderNumber: 'Pedido 3', status: 'COMPLETED', client: 'Esther Ruiz', date: '17/02/2022', units: 24, totalAmount: 9600 },
   { id: '4', orderNumber: 'Pedido 4', status: 'COMPLETED', client: 'Elizabeth Suarez', date: '17/02/2022', units: 8, totalAmount: 3200 },
   { id: '5', orderNumber: 'Pedido 5', status: 'PENDING', client: 'Andrea Marin', date: '18/02/2022', units: 15, totalAmount: 6000 },
-  { id: '6', orderNumber: 'Pedido 6', status: 'SHIPPED', client: 'Armando Ortiz', date: '19/02/2022', units: 3, totalAmount: 1200 },
+  { id: '6', orderNumber: 'Pedido 6', status: 'COMPLETED', client: 'Armando Ortiz', date: '19/02/2022', units: 3, totalAmount: 1200 },
   { id: '7', orderNumber: 'Pedido 7', status: 'COMPLETED', client: 'Carlos Salazar', date: '19/02/2022', units: 10, totalAmount: 4000 },
   { id: '8', orderNumber: 'Pedido 8', status: 'PENDING', client: 'Sofia Vergara', date: '20/02/2022', units: 7, totalAmount: 2800 }
 ];

@@ -3,8 +3,10 @@ package com.plastyfreddy.icons.sales.domain;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Long> {
@@ -19,4 +21,12 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
     Page<CustomerOrder> searchByTenantId(Long tenantId, String search, Pageable pageable);
 
     Page<CustomerOrder> findByTenantIdAndStatus(Long tenantId, String status, Pageable pageable);
+
+    @Query("SELECT o FROM CustomerOrder o WHERE o.tenantId = :tenantId AND o.availableForDispatch = true")
+    List<CustomerOrder> findAvailableForDispatch(Long tenantId);
+
+    @Modifying
+    @Query("UPDATE CustomerOrder o SET o.availableForDispatch = true " +
+           "WHERE o.tenantId = :tenantId AND o.status = :status AND o.availableForDispatch = false")
+    int bulkSetAvailableForDispatch(Long tenantId, String status);
 }

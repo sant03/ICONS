@@ -17,17 +17,28 @@
         </p>
       </div>
 
-      <div class="flex items-center gap-3">
-        <span class="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-xs font-mono font-semibold flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span>SYSTEM SYNCHRONIZED</span>
-        </span>
-      </div>
+      @if (canEdit() && pendingCount() > 0) {
+        <div class="flex items-center gap-3">
+          <button
+            type="button"
+            (click)="bulkSendToDispatch()"
+            class="px-3 py-1.5 rounded-xl bg-violet-500/10 border border-violet-500/30 text-violet-400 text-xs font-semibold flex items-center gap-1.5 hover:bg-violet-500/20 transition-colors cursor-pointer"
+          >
+            <svg lucideSend class="w-3.5 h-3.5"></svg>
+            <span>Enviar {{ pendingCount() }} pendientes a despacho</span>
+          </button>
+        </div>
+      }
     </div>
   </div>
 
+  <!-- Click-outside backdrop for Sort & Filter Popovers (outside transform stacking contexts) -->
+  @if (isSortModalOpen() || isFilterModalOpen()) {
+    <div class="fixed inset-0 z-20" (click)="closeSortModal(); closeFilterModal()"></div>
+  }
+
   <!-- Top Filter and Search Control Bar -->
-  <div class="shrink-0 flex flex-col sm:flex-row items-center justify-between gap-4 animate-fade-down stagger-1">
+  <div class="relative z-30 shrink-0 flex flex-col sm:flex-row items-center justify-between gap-4 animate-fade-down stagger-1">
     <div class="flex items-center gap-2">
       <h2 class="text-base font-bold text-[var(--text-primary)]">Todos los Pedidos</h2>
       <span class="px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-500 text-xs font-mono font-semibold">
@@ -52,20 +63,23 @@
       <div class="relative">
         <button
           type="button"
-          (click)="isSortModalOpen.set(!isSortModalOpen()); isFilterModalOpen.set(false)"
-          [class]="'relative z-50 p-2 rounded-xl border transition-colors cursor-pointer ' + (isSortModalOpen() ? 'bg-cyan-500/10 border-cyan-500 text-cyan-500' : 'bg-[var(--bg-card)] border-[var(--border-color)] text-[var(--text-primary)] hover:border-cyan-500')"
+          (click)="toggleSortModal()"
+          [class]="'relative z-30 p-2 rounded-xl border transition-colors cursor-pointer ' + (isSortModalOpen() ? 'bg-cyan-500/10 border-cyan-500 text-cyan-500' : 'bg-[var(--bg-card)] border-[var(--border-color)] text-[var(--text-primary)] hover:border-cyan-500')"
         >
           <svg lucideArrowUpDown [class]="'w-4 h-4 ' + (isSortModalOpen() ? 'text-cyan-500' : 'text-[var(--text-muted)]')"></svg>
         </button>
 
         @if (isSortModalOpen()) {
-          <div class="fixed inset-0 z-40" (click)="isSortModalOpen.set(false)"></div>
-          <div class="absolute right-0 top-full mt-2 z-50 bg-[var(--bg-card)] opacity-100 border border-[var(--border-color)] rounded-xl shadow-xl p-2 space-y-1 min-w-[180px]">
+          <div
+            class="absolute right-0 top-full mt-2 z-50 bg-[var(--bg-card)] opacity-100 border border-[var(--border-color)] rounded-xl shadow-xl p-2 space-y-1 min-w-[180px]"
+            [class.animate-dropdown-in]="!sortModalAnimatingOut()"
+            [class.animate-dropdown-out]="sortModalAnimatingOut()"
+          >
             <p class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Ordenar por</p>
             @for (opt of sortOptions; track opt.value) {
               <button
                 type="button"
-                (click)="sortOption.set(opt.value); isSortModalOpen.set(false)"
+                (click)="selectSortOption(opt.value)"
                 [class]="'w-full text-left px-3 py-1.5 text-xs rounded-lg cursor-pointer transition-colors ' + (sortOption() === opt.value ? 'bg-cyan-500/10 text-cyan-500 font-semibold' : 'text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]')"
               >
                 {{ opt.label }}
@@ -79,20 +93,23 @@
       <div class="relative">
         <button
           type="button"
-          (click)="isFilterModalOpen.set(!isFilterModalOpen()); isSortModalOpen.set(false)"
-          [class]="'relative z-50 p-2 rounded-xl border transition-colors cursor-pointer ' + (isFilterModalOpen() || filterStatus() !== 'all' ? 'bg-cyan-500/10 border-cyan-500 text-cyan-500' : 'bg-[var(--bg-card)] border-[var(--border-color)] text-[var(--text-primary)] hover:border-cyan-500')"
+          (click)="toggleFilterModal()"
+          [class]="'relative z-30 p-2 rounded-xl border transition-colors cursor-pointer ' + (isFilterModalOpen() || filterStatus() !== 'all' ? 'bg-cyan-500/10 border-cyan-500 text-cyan-500' : 'bg-[var(--bg-card)] border-[var(--border-color)] text-[var(--text-primary)] hover:border-cyan-500')"
         >
           <svg lucideFilter [class]="'w-4 h-4 ' + (isFilterModalOpen() || filterStatus() !== 'all' ? 'text-cyan-500' : 'text-[var(--text-muted)]')"></svg>
         </button>
 
         @if (isFilterModalOpen()) {
-          <div class="fixed inset-0 z-40" (click)="isFilterModalOpen.set(false)"></div>
-          <div class="absolute right-0 top-full mt-2 z-50 bg-[var(--bg-card)] opacity-100 border border-[var(--border-color)] rounded-xl shadow-xl p-2 space-y-1 min-w-[180px]">
+          <div
+            class="absolute right-0 top-full mt-2 z-50 bg-[var(--bg-card)] opacity-100 border border-[var(--border-color)] rounded-xl shadow-xl p-2 space-y-1 min-w-[180px]"
+            [class.animate-dropdown-in]="!filterModalAnimatingOut()"
+            [class.animate-dropdown-out]="filterModalAnimatingOut()"
+          >
             <p class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Filtrar por estado</p>
             @for (opt of filterStatusOptions; track opt.value) {
               <button
                 type="button"
-                (click)="filterStatus.set(opt.value); isFilterModalOpen.set(false)"
+                (click)="selectFilterStatus(opt.value)"
                 [class]="'w-full text-left px-3 py-1.5 text-xs rounded-lg cursor-pointer transition-colors ' + (filterStatus() === opt.value ? 'bg-cyan-500/10 text-cyan-500 font-semibold' : 'text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]')"
               >
                 {{ opt.label }}
@@ -114,14 +131,14 @@
     </div>
   } @else {
     <!-- Order Cards Grid -->
-    <div class="md:flex-1 md:min-h-0 md:overflow-y-auto pr-1 pt-1 pb-2">
+    <div class="relative z-10 md:flex-1 md:min-h-0 md:overflow-y-auto pr-1 pt-1 pb-2">
       <div class="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3 sm:gap-4 pb-6">
         @for (order of filteredOrders(); track order.id) {
           @let isCompleted = order.status === 'COMPLETED';
           @let isPending = order.status === 'PENDING';
           @let isCancelled = order.status === 'CANCELLED';
           <div
-            (click)="selectedOrder.set(order)"
+            (click)="openOrderDetail(order)"
             [style.animation-delay.ms]="$index * 45 + 100"
             class="p-3 sm:p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm hover:border-cyan-500 hover:shadow-lg transition-all cursor-pointer flex flex-col space-y-2.5 sm:space-y-3 group w-full animate-spring-bounce"
           >
@@ -133,20 +150,28 @@
 
               <div class="space-y-0.5 sm:space-y-1 min-w-0 flex-1 sm:w-full">
                 <h3 class="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">{{ order.orderNumber }}</h3>
-                <span
-                  [class]="
-                    'inline-block px-2 sm:px-2.5 py-0.5 text-[9px] sm:text-[10px] font-mono font-extrabold uppercase rounded-full truncate max-w-full ' +
-                    (isCompleted
-                      ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
-                      : isCancelled
-                        ? 'bg-red-500/10 text-red-500 border border-red-500/20'
-                        : isPending
-                          ? 'bg-amber-500/10 text-amber-500 border border-amber-500/20'
-                          : 'bg-cyan-500/10 text-cyan-500 border border-cyan-500/20')
-                  "
-                >
-                  {{ order.status }}
-                </span>
+                <div class="flex items-center gap-1 flex-wrap sm:justify-center">
+                  <span
+                    [class]="
+                      'px-1.5 sm:px-2.5 py-0.5 text-[8px] sm:text-[10px] font-mono font-extrabold uppercase rounded-full whitespace-nowrap shrink-0 ' +
+                      (isCompleted
+                        ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
+                        : isCancelled
+                          ? 'bg-red-500/10 text-red-500 border border-red-500/20'
+                          : isPending
+                            ? 'bg-amber-500/10 text-amber-500 border border-amber-500/20'
+                            : 'bg-cyan-500/10 text-cyan-500 border border-cyan-500/20')
+                    "
+                  >
+                    {{ order.status }}
+                  </span>
+                  @if (order.availableForDispatch) {
+                    <span class="inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[8px] sm:text-[10px] font-mono font-bold rounded-full bg-violet-500/10 text-violet-400 border border-violet-500/20 whitespace-nowrap shrink-0">
+                      <svg lucideTruck class="w-2.5 h-2.5 sm:w-3 sm:h-3"></svg>
+                      DESPACHO
+                    </span>
+                  }
+                </div>
               </div>
             </div>
 
@@ -268,37 +293,54 @@
     </button>
   }
 
-  <!-- Modal for creating new multi-product Order -->
+  <!-- Modal / Mobile Bottom Drawer for creating or editing Order -->
   @if (isModalOpen()) {
     <div
-      class="fixed inset-0 z-[60] flex flex-col sm:bg-black/60 sm:backdrop-blur-sm sm:flex-row sm:items-center sm:justify-center sm:p-4"
-      (click)="$event.target === $event.currentTarget && isModalOpen.set(false)"
+      class="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      [class.animate-fade-in]="!orderModalAnimatingOut()"
+      [class.animate-fade-out]="orderModalAnimatingOut()"
+      (click)="onOrderModalBackdrop($event)"
     >
-      <div class="w-full h-screen overflow-y-auto bg-[var(--bg-card)] rounded-t-3xl border-t border-[var(--border-color)] p-6 sm:p-7 space-y-6 sm:h-auto sm:max-w-3xl sm:rounded-3xl sm:border sm:shadow-2xl">
-        <!-- Modal Header -->
-        <div class="flex items-center justify-between border-b border-[var(--border-color)] pb-3.5">
+      <div
+        appSwipeDismiss
+        direction="down"
+        (dismiss)="closeOrderModal()"
+        class="bg-[var(--bg-card)] rounded-t-3xl sm:rounded-3xl border-t sm:border border-[var(--border-color)] shadow-2xl w-full max-h-[92dvh] sm:max-h-[92vh] sm:max-w-3xl flex flex-col overflow-hidden"
+        [class.animate-drawer-in]="!orderModalAnimatingOut()"
+        [class.animate-drawer-out]="orderModalAnimatingOut()"
+      >
+        <!-- Mobile Drawer Pull Indicator -->
+        <div class="sm:hidden pt-2.5 pb-1 flex justify-center bg-[var(--bg-secondary)]/80 shrink-0">
+          <div class="w-10 h-1 rounded-full bg-[var(--border-color)]"></div>
+        </div>
+
+        <!-- Sticky Modal Header -->
+        <div class="px-5 sm:px-7 py-3.5 sm:py-5 border-b border-[var(--border-color)] bg-[var(--bg-secondary)]/80 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2.5">
             <div class="p-2 rounded-xl bg-cyan-500/10 text-cyan-500">
               <svg lucideShoppingBag class="w-4 h-4"></svg>
             </div>
             <div>
-              <h3 class="text-lg font-extrabold text-[var(--text-primary)]">Crear Pedido</h3>
+              <h3 class="text-base sm:text-lg font-extrabold text-[var(--text-primary)]">{{ isEditMode() ? 'Editar Pedido' : 'Crear Pedido' }}</h3>
               <p class="text-[11px] text-[var(--text-muted)]">
-                Registra un pedido con múltiples productos a la vez
+                {{ isEditMode() ? 'Modifica los datos del pedido seleccionado' : 'Registra un pedido con múltiples productos a la vez' }}
               </p>
             </div>
           </div>
           <button
             type="button"
-            (click)="isModalOpen.set(false)"
-            class="p-1.5 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] cursor-pointer"
+            (click)="closeOrderModal()"
+            aria-label="Cerrar"
+            class="p-1.5 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] transition-colors cursor-pointer"
           >
             <svg lucideX class="w-5 h-5"></svg>
           </button>
         </div>
 
-        <form (ngSubmit)="handleCreateOrderSubmit()" class="space-y-6">
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+        <form (ngSubmit)="isEditMode() ? handleEditOrderSubmit() : handleCreateOrderSubmit()" class="flex-1 flex flex-col min-h-0">
+          <!-- Scrollable Inner Form Content -->
+          <div class="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-7">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
             <!-- Left Column: Cliente, Fecha, Pedido, Estado de pago, Comentarios -->
             <div class="md:col-span-5 space-y-3.5">
               <div class="grid grid-cols-12 items-center gap-2">
@@ -465,24 +507,25 @@
                 </div>
               </div>
             </div>
+            </div>
           </div>
 
-          <!-- Footer Buttons -->
-          <div class="pt-4 border-t border-[var(--border-color)] flex items-center justify-between gap-4">
+          <!-- Fixed Footer Buttons -->
+          <div class="px-5 sm:px-7 py-3.5 sm:py-4 border-t border-[var(--border-color)] bg-[var(--bg-secondary)]/90 backdrop-blur-md flex items-center justify-between gap-4 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
-              (click)="isModalOpen.set(false)"
+              (click)="closeOrderModal()"
               class="px-6 py-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-tertiary)] hover:bg-[var(--border-color)] text-xs font-bold text-[var(--text-primary)] transition-colors cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="button"
-              (click)="handleCreateOrderSubmit()"
+              (click)="isEditMode() ? handleEditOrderSubmit() : handleCreateOrderSubmit()"
               [disabled]="submitting()"
               class="px-7 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold shadow-lg shadow-cyan-500/20 transition-all cursor-pointer"
             >
-              {{ submitting() ? 'Creando...' : 'Crear pedido' }}
+              {{ submitting() ? (isEditMode() ? 'Guardando...' : 'Creando...') : (isEditMode() ? 'Guardar cambios' : 'Crear pedido') }}
             </button>
           </div>
         </form>
@@ -490,127 +533,225 @@
     </div>
   }
 
-  <!-- Selected Order Detail Modal -->
+  <!-- Selected Order Detail Modal / Mobile Bottom Drawer -->
   @if (selectedOrder(); as order) {
     <div
-      class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-150"
-      (click)="$event.target === $event.currentTarget && selectedOrder.set(null)"
+      class="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+      [class.animate-fade-in]="!detailAnimatingOut()"
+      [class.animate-fade-out]="detailAnimatingOut()"
+      (click)="onOrderDetailBackdrop($event)"
     >
-      <div class="bg-[var(--bg-card)] rounded-3xl border border-[var(--border-color)] shadow-2xl w-full max-w-md p-6 space-y-5">
-        <div class="flex items-center justify-between border-b border-[var(--border-color)] pb-3">
+      <div
+        appSwipeDismiss
+        direction="down"
+        (dismiss)="closeOrderDetail()"
+        class="bg-[var(--bg-card)] rounded-t-3xl sm:rounded-3xl border-t sm:border border-[var(--border-color)] shadow-2xl w-full max-h-[90dvh] sm:max-h-[90vh] sm:max-w-md flex flex-col overflow-hidden"
+        [class.animate-drawer-in]="!detailAnimatingOut()"
+        [class.animate-drawer-out]="detailAnimatingOut()"
+      >
+        <!-- Mobile Drawer Pull Indicator -->
+        <div class="sm:hidden pt-2.5 pb-1 flex justify-center bg-[var(--bg-secondary)]/80 shrink-0">
+          <div class="w-10 h-1 rounded-full bg-[var(--border-color)]"></div>
+        </div>
+
+        <!-- Header -->
+        <div class="px-5 sm:px-6 py-3.5 sm:py-4 border-b border-[var(--border-color)] flex items-center justify-between bg-[var(--bg-secondary)]/80 shrink-0">
           <div class="flex items-center gap-2">
             <svg lucideBox class="w-5 h-5 text-cyan-500"></svg>
-            <h3 class="text-lg font-bold text-[var(--text-primary)]">{{ order.orderNumber }}</h3>
+            <h3 class="text-base sm:text-lg font-bold text-[var(--text-primary)]">{{ order.orderNumber }}</h3>
           </div>
           <button
             type="button"
-            (click)="selectedOrder.set(null)"
-            class="text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+            (click)="closeOrderDetail()"
+            aria-label="Cerrar detalle"
+            class="p-1.5 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] transition-colors cursor-pointer"
           >
             <svg lucideX class="w-5 h-5"></svg>
           </button>
         </div>
 
-        <div class="space-y-3 text-xs">
-          <div class="flex justify-between py-2 border-b border-[var(--border-color)]">
-            <span class="text-[var(--text-muted)]">Estado:</span>
-            <span
-              [class]="
-                'font-bold font-mono ' +
-                (order.status === 'COMPLETED'
-                  ? 'text-emerald-500'
-                  : order.status === 'CANCELLED'
-                    ? 'text-red-500'
-                    : order.status === 'PENDING'
-                      ? 'text-amber-500'
-                      : 'text-cyan-500')
-              "
+        <!-- Scrollable Body -->
+        <div class="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-5">
+          <div class="space-y-3 text-xs">
+            <div class="flex justify-between py-2 border-b border-[var(--border-color)]">
+              <span class="text-[var(--text-muted)]">Estado:</span>
+              <span
+                [class]="
+                  'font-bold font-mono ' +
+                  (order.status === 'COMPLETED'
+                    ? 'text-emerald-500'
+                    : order.status === 'CANCELLED'
+                      ? 'text-red-500'
+                      : order.status === 'PENDING'
+                        ? 'text-amber-500'
+                        : 'text-cyan-500')
+                "
+              >
+                {{ order.status }}
+              </span>
+            </div>
+            <div class="flex justify-between py-2 border-b border-[var(--border-color)]">
+              <span class="text-[var(--text-muted)]">Cliente:</span>
+              <span class="font-semibold text-[var(--text-primary)]">{{ order.client }}</span>
+            </div>
+            <div class="flex justify-between py-2 border-b border-[var(--border-color)]">
+              <span class="text-[var(--text-muted)]">Fecha de Registro:</span>
+              <span class="font-mono text-[var(--text-primary)]">{{ order.date }}</span>
+            </div>
+            <div class="flex justify-between py-2 border-b border-[var(--border-color)]">
+              <span class="text-[var(--text-muted)]">Estado de pago:</span>
+              <span class="font-semibold text-[var(--text-primary)]">{{ order.paymentStatus || '—' }}</span>
+            </div>
+            <div class="flex justify-between py-2 border-b border-[var(--border-color)]">
+              <span class="text-[var(--text-muted)]">Unidades Solicitadas:</span>
+              <span class="font-bold text-[var(--text-primary)]">{{ order.units }} Unidades</span>
+            </div>
+            @if (order.items?.length) {
+              <div class="py-2 border-b border-[var(--border-color)] space-y-1.5">
+                <span class="text-[var(--text-muted)] block">Productos:</span>
+                @for (item of order.items; track item.productId) {
+                  <div class="flex justify-between text-[11px]">
+                    <span class="text-[var(--text-primary)] truncate pr-2">{{ item.productName }} × {{ item.quantity }}</span>
+                    <span class="font-mono text-[var(--text-muted)] shrink-0">{{ formatMoney(item.total) }}</span>
+                  </div>
+                }
+              </div>
+            } @else if (order.itemsSummary) {
+              <div class="flex justify-between py-2 border-b border-[var(--border-color)]">
+                <span class="text-[var(--text-muted)]">Resumen:</span>
+                <span class="font-semibold text-[var(--text-primary)] text-right max-w-[60%]">{{ order.itemsSummary }}</span>
+              </div>
+            }
+            @if (order.comments) {
+              <div class="flex justify-between py-2 border-b border-[var(--border-color)]">
+                <span class="text-[var(--text-muted)]">Comentarios:</span>
+                <span class="font-semibold text-[var(--text-primary)] text-right max-w-[60%]">{{ order.comments }}</span>
+              </div>
+            }
+            <div class="flex justify-between py-2">
+              <span class="text-[var(--text-muted)]">Monto Total:</span>
+              <span class="font-mono font-black text-cyan-500 text-sm">
+                {{ formatMoney(order.totalAmount ?? 0) }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Status Update Buttons -->
+          @if (canEdit() && order.status !== 'CANCELLED') {
+            <div class="space-y-2">
+              <label class="text-xs font-semibold text-[var(--text-muted)]">Cambiar estado:</label>
+              <div class="flex gap-2 flex-wrap">
+                @for (opt of statusOptions; track opt) {
+                  @if (opt !== order.status && !(opt === 'COMPLETED' && order.availableForDispatch)) {
+                    <button
+                      type="button"
+                      (click)="updateOrderStatus(order, opt)"
+                      [class]="
+                        'px-3 py-1.5 text-[10px] font-mono font-bold rounded-lg border cursor-pointer transition-colors ' +
+                        (opt === 'COMPLETED'
+                          ? 'border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/10'
+                          : opt === 'CANCELLED'
+                            ? 'border-red-500/30 text-red-500 hover:bg-red-500/10'
+                            : opt === 'PENDING'
+                              ? 'border-amber-500/30 text-amber-500 hover:bg-amber-500/10'
+                              : 'border-cyan-500/30 text-cyan-500 hover:bg-cyan-500/10')
+                      "
+                    >
+                      {{ opt }}
+                    </button>
+                  }
+                }
+              </div>
+            </div>
+          }
+
+          <!-- Dispatch Button -->
+          @if (canEdit() && order.status !== 'COMPLETED' && order.status !== 'CANCELLED') {
+            <button
+              type="button"
+              (click)="toggleDispatch(order)"
+              [class]="'w-full py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ' +
+                (order.availableForDispatch
+                  ? 'bg-violet-500/10 border-violet-500/30 text-violet-400 hover:bg-violet-500/20'
+                  : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-muted)] hover:border-violet-500/30 hover:text-violet-400')"
             >
-              {{ order.status }}
-            </span>
-          </div>
-          <div class="flex justify-between py-2 border-b border-[var(--border-color)]">
-            <span class="text-[var(--text-muted)]">Cliente:</span>
-            <span class="font-semibold text-[var(--text-primary)]">{{ order.client }}</span>
-          </div>
-          <div class="flex justify-between py-2 border-b border-[var(--border-color)]">
-            <span class="text-[var(--text-muted)]">Fecha de Registro:</span>
-            <span class="font-mono text-[var(--text-primary)]">{{ order.date }}</span>
-          </div>
-          <div class="flex justify-between py-2 border-b border-[var(--border-color)]">
-            <span class="text-[var(--text-muted)]">Estado de pago:</span>
-            <span class="font-semibold text-[var(--text-primary)]">{{ order.paymentStatus || '—' }}</span>
-          </div>
-          <div class="flex justify-between py-2 border-b border-[var(--border-color)]">
-            <span class="text-[var(--text-muted)]">Unidades Solicitadas:</span>
-            <span class="font-bold text-[var(--text-primary)]">{{ order.units }} Unidades</span>
-          </div>
-          @if (order.items?.length) {
-            <div class="py-2 border-b border-[var(--border-color)] space-y-1.5">
-              <span class="text-[var(--text-muted)] block">Productos:</span>
-              @for (item of order.items; track item.productId) {
-                <div class="flex justify-between text-[11px]">
-                  <span class="text-[var(--text-primary)] truncate pr-2">{{ item.productName }} × {{ item.quantity }}</span>
-                  <span class="font-mono text-[var(--text-muted)] shrink-0">{{ formatMoney(item.total) }}</span>
-                </div>
-              }
-            </div>
-          } @else if (order.itemsSummary) {
-            <div class="flex justify-between py-2 border-b border-[var(--border-color)]">
-              <span class="text-[var(--text-muted)]">Resumen:</span>
-              <span class="font-semibold text-[var(--text-primary)] text-right max-w-[60%]">{{ order.itemsSummary }}</span>
-            </div>
+              <svg lucideTruck class="w-3.5 h-3.5"></svg>
+              {{ order.availableForDispatch ? 'En despacho' : 'Enviar a despacho' }}
+            </button>
           }
-          @if (order.comments) {
-            <div class="flex justify-between py-2 border-b border-[var(--border-color)]">
-              <span class="text-[var(--text-muted)]">Comentarios:</span>
-              <span class="font-semibold text-[var(--text-primary)] text-right max-w-[60%]">{{ order.comments }}</span>
-            </div>
-          }
-          <div class="flex justify-between py-2">
-            <span class="text-[var(--text-muted)]">Monto Total:</span>
-            <span class="font-mono font-black text-cyan-500 text-sm">
-              {{ formatMoney(order.totalAmount ?? 0) }}
-            </span>
-          </div>
         </div>
 
-        <!-- Status Update Buttons -->
-        @if (canEdit() && order.status !== 'CANCELLED') {
-          <div class="space-y-2">
-            <label class="text-xs font-semibold text-[var(--text-muted)]">Cambiar estado:</label>
-            <div class="flex gap-2 flex-wrap">
-              @for (opt of statusOptions; track opt) {
-                @if (opt !== order.status) {
-                  <button
-                    type="button"
-                    (click)="updateOrderStatus(order, opt)"
-                    [class]="
-                      'px-3 py-1.5 text-[10px] font-mono font-bold rounded-lg border cursor-pointer transition-colors ' +
-                      (opt === 'COMPLETED'
-                        ? 'border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/10'
-                        : opt === 'CANCELLED'
-                          ? 'border-red-500/30 text-red-500 hover:bg-red-500/10'
-                          : opt === 'PENDING'
-                            ? 'border-amber-500/30 text-amber-500 hover:bg-amber-500/10'
-                            : 'border-cyan-500/30 text-cyan-500 hover:bg-cyan-500/10')
-                    "
-                  >
-                    {{ opt }}
-                  </button>
-                }
-              }
-            </div>
-          </div>
-        }
+        <!-- Sticky Footer Action Buttons -->
+        <div class="px-5 sm:px-6 py-3.5 sm:py-4 border-t border-[var(--border-color)] bg-[var(--bg-secondary)]/90 backdrop-blur-md flex gap-2 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+          @if (canEdit() && order.status !== 'COMPLETED' && order.status !== 'CANCELLED') {
+            <button
+              type="button"
+              (click)="openEditModal(order)"
+              class="flex-1 py-2.5 rounded-xl bg-[var(--bg-tertiary)] hover:bg-[var(--border-color)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <svg lucideEdit class="w-3.5 h-3.5"></svg>
+              Editar
+            </button>
+          }
+          @if (canEdit()) {
+            <button
+              type="button"
+              (click)="openDeleteConfirm(order)"
+              class="flex-1 py-2.5 rounded-xl bg-[var(--bg-tertiary)] hover:bg-rose-500/10 border border-[var(--border-color)] hover:border-rose-500/30 text-xs font-semibold text-rose-500 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <svg lucideTrash2 class="w-3.5 h-3.5"></svg>
+              Eliminar
+            </button>
+          }
+          <button
+            type="button"
+            (click)="closeOrderDetail()"
+            class="flex-1 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white font-semibold text-xs transition-colors cursor-pointer"
+          >
+            Cerrar Detalle
+          </button>
+        </div>
+      </div>
+    </div>
+  }
 
-        <button
-          type="button"
-          (click)="selectedOrder.set(null)"
-          class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white font-semibold text-xs transition-colors cursor-pointer"
-        >
-          Cerrar Detalle
-        </button>
+  <!-- Delete Confirmation Dialog -->
+  @if (confirmDeleteOrder(); as delOrder) {
+    <div
+      class="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm z-[70] flex items-center justify-center p-4"
+      [class.animate-fade-in]="!deleteDialogAnimatingOut()"
+      [class.animate-fade-out]="deleteDialogAnimatingOut()"
+      (click)="onDeleteBackdrop($event)"
+    >
+      <div
+        class="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] shadow-2xl w-full max-w-sm p-6 space-y-4 text-center"
+        [class.animate-modal-in]="!deleteDialogAnimatingOut()"
+        [class.animate-modal-out]="deleteDialogAnimatingOut()"
+      >
+        <div class="w-12 h-12 mx-auto rounded-full bg-rose-500/10 border border-rose-500/20 flex items-center justify-center">
+          <svg lucideTrash2 class="w-6 h-6 text-rose-500"></svg>
+        </div>
+        <h3 class="text-base font-bold text-[var(--text-primary)]">Eliminar pedido</h3>
+        <p class="text-xs text-[var(--text-muted)]">
+          ¿Estás seguro de eliminar el pedido <span class="font-bold text-[var(--text-primary)]">{{ delOrder.orderNumber }}</span>?
+          Esta acción no se puede deshacer.
+        </p>
+        <div class="flex gap-3 pt-2">
+          <button
+            type="button"
+            (click)="closeDeleteConfirm()"
+            class="flex-1 py-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-tertiary)] hover:bg-[var(--border-color)] text-xs font-bold text-[var(--text-primary)] transition-colors cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            (click)="deleteOrder(delOrder)"
+            class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold shadow-lg shadow-rose-500/20 transition-all cursor-pointer"
+          >
+            Eliminar
+          </button>
+        </div>
       </div>
     </div>
   }
@@ -618,7 +759,8 @@
   <!-- Toast Notification -->
   @if (toastOpen()) {
     <div
-      [class]="'fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-3 px-5 py-3 rounded-2xl shadow-2xl border backdrop-blur-sm text-sm font-semibold animate-fade-up ' +
+      [class]="'fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-3 px-5 py-3 rounded-2xl shadow-2xl border backdrop-blur-sm text-sm font-semibold ' +
+        (toastAnimatingOut() ? 'animate-fade-out ' : 'animate-fade-up ') +
         (toastType() === 'success'
           ? 'bg-emerald-500/90 border-emerald-400/30 text-white'
           : 'bg-red-500/90 border-red-400/30 text-white')"

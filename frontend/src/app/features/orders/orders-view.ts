@@ -2,6 +2,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CustomSelectComponent } from '../../shared/ui/custom-select/custom-select';
+import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
 import {
   LucideAlertCircle,
   LucideArrowUpDown,
@@ -9,11 +10,14 @@ import {
   LucideCalendar,
   LucideCheckCircle,
   LucideDatabase,
+  LucideEdit,
   LucideFilter,
   LucidePlus,
   LucideSearch,
+  LucideSend,
   LucideShoppingBag,
   LucideTrash2,
+  LucideTruck,
   LucideUser,
   LucideX,
 } from '@lucide/angular';
@@ -42,17 +46,21 @@ type ModalPaymentStatus = 'Pagado' | 'Pendiente' | 'Abono';
     DecimalPipe,
     FormsModule,
     CustomSelectComponent,
+    SwipeDismissDirective,
     LucideAlertCircle,
     LucideArrowUpDown,
     LucideBox,
     LucideCalendar,
     LucideCheckCircle,
     LucideDatabase,
+    LucideEdit,
     LucideFilter,
     LucidePlus,
     LucideSearch,
+    LucideSend,
     LucideShoppingBag,
     LucideTrash2,
+    LucideTruck,
     LucideUser,
     LucideX,
   ],
@@ -76,18 +84,27 @@ export class OrdersView implements OnInit {
   protected readonly orders = signal<OrderItem[]>([]);
   protected readonly searchTerm = signal('');
   protected readonly selectedOrder = signal<OrderItem | null>(null);
+  protected readonly detailAnimatingOut = signal(false);
   protected readonly isModalOpen = signal(false);
+  protected readonly orderModalAnimatingOut = signal(false);
+  protected readonly isEditMode = signal(false);
+  protected readonly editingOrderId = signal<number | null>(null);
+  protected readonly confirmDeleteOrder = signal<OrderItem | null>(null);
+  protected readonly deleteDialogAnimatingOut = signal(false);
   protected readonly sortOption = signal<SortOption>('date_desc');
   protected readonly isSortModalOpen = signal(false);
+  protected readonly sortModalAnimatingOut = signal(false);
 
   protected readonly apiCustomers = signal<CustomerResponse[]>([]);
   protected readonly clientName = signal('');
   protected readonly submitting = signal(false);
 
   protected readonly toastOpen = signal(false);
+  protected readonly toastAnimatingOut = signal(false);
   protected readonly toastMessage = signal('');
   protected readonly toastType = signal<'success' | 'error'>('success');
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
+  private toastOutTimer: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly customerOptions = computed(() =>
     this.apiCustomers().map((c) => c.name),
@@ -100,14 +117,14 @@ export class OrdersView implements OnInit {
     { value: 'alpha_desc', label: 'Cliente Z-A' },
   ];
 
-  protected readonly statusOptions = ['PENDING', 'SHIPPED', 'COMPLETED', 'CANCELLED'];
+  protected readonly statusOptions = ['PENDING', 'COMPLETED', 'CANCELLED'];
   protected readonly filterStatus = signal<string>('all');
   protected readonly isFilterModalOpen = signal(false);
+  protected readonly filterModalAnimatingOut = signal(false);
 
   protected readonly filterStatusOptions: { value: string; label: string }[] = [
     { value: 'all', label: 'Todos' },
     { value: 'PENDING', label: 'Pendiente' },
-    { value: 'SHIPPED', label: 'Enviado' },
     { value: 'COMPLETED', label: 'Completado' },
     { value: 'CANCELLED', label: 'Cancelado' },
   ];
@@ -171,12 +188,14 @@ export class OrdersView implements OnInit {
       orderNumber: o.code,
       status: (o.status as OrderItem['status']) ?? 'PENDING',
       client: o.customerName,
+      customerId: o.customerId,
       date: o.date,
       units: o.totalUnits,
       totalAmount: o.totalAmount,
       itemsSummary: o.itemsSummary ?? undefined,
       paymentStatus: o.paymentStatus ?? undefined,
       comments: o.comments ?? undefined,
+      availableForDispatch: o.availableForDispatch,
       items: (o.items ?? []).map((i) => ({
         productId: i.productId,
         productName: i.productName,
@@ -250,7 +269,7 @@ export class OrdersView implements OnInit {
       next: () => {
         this.showToast('Pedido creado exitosamente', 'success');
         this.loadOrders();
-        this.isModalOpen.set(false);
+        this.closeOrderModal();
         this.submitting.set(false);
       },
       error: (err) => {
@@ -260,7 +279,77 @@ export class OrdersView implements OnInit {
     });
   }
 
+  protected openOrderDetail(order: OrderItem): void {
+    this.detailAnimatingOut.set(false);
+    this.selectedOrder.set(order);
+  }
+
+  protected closeOrderDetail(): void {
+    if (!this.selectedOrder() || this.detailAnimatingOut()) return;
+    this.detailAnimatingOut.set(true);
+    setTimeout(() => {
+      this.selectedOrder.set(null);
+      this.detailAnimatingOut.set(false);
+    }, 220);
+  }
+
+  protected onOrderDetailBackdrop(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.closeOrderDetail();
+    }
+  }
+
+  protected toggleSortModal(): void {
+    if (this.isSortModalOpen()) {
+      this.closeSortModal();
+    } else {
+      if (this.isFilterModalOpen()) this.isFilterModalOpen.set(false);
+      this.sortModalAnimatingOut.set(false);
+      this.isSortModalOpen.set(true);
+    }
+  }
+
+  protected closeSortModal(): void {
+    if (!this.isSortModalOpen() || this.sortModalAnimatingOut()) return;
+    this.sortModalAnimatingOut.set(true);
+    setTimeout(() => {
+      this.isSortModalOpen.set(false);
+      this.sortModalAnimatingOut.set(false);
+    }, 180);
+  }
+
+  protected selectSortOption(value: SortOption): void {
+    this.sortOption.set(value);
+    this.closeSortModal();
+  }
+
+  protected toggleFilterModal(): void {
+    if (this.isFilterModalOpen()) {
+      this.closeFilterModal();
+    } else {
+      if (this.isSortModalOpen()) this.isSortModalOpen.set(false);
+      this.filterModalAnimatingOut.set(false);
+      this.isFilterModalOpen.set(true);
+    }
+  }
+
+  protected closeFilterModal(): void {
+    if (!this.isFilterModalOpen() || this.filterModalAnimatingOut()) return;
+    this.filterModalAnimatingOut.set(true);
+    setTimeout(() => {
+      this.isFilterModalOpen.set(false);
+      this.filterModalAnimatingOut.set(false);
+    }, 180);
+  }
+
+  protected selectFilterStatus(value: string): void {
+    this.filterStatus.set(value);
+    this.closeFilterModal();
+  }
+
   protected openCreateModal(): void {
+    this.isEditMode.set(false);
+    this.editingOrderId.set(null);
     this.modalClientName.set('');
     this.modalOrderDate.set(new Date().toISOString().split('T')[0]);
     this.modalOrderCode.set(String(this.orders().length + 1));
@@ -269,7 +358,45 @@ export class OrdersView implements OnInit {
     this.modalSelectedProductId.set(null);
     this.modalItemQty.set(1);
     this.modalOrderLineItems.set([]);
+    this.orderModalAnimatingOut.set(false);
     this.isModalOpen.set(true);
+  }
+
+  protected closeOrderModal(): void {
+    if (!this.isModalOpen() || this.orderModalAnimatingOut()) return;
+    this.orderModalAnimatingOut.set(true);
+    setTimeout(() => {
+      this.isModalOpen.set(false);
+      this.isEditMode.set(false);
+      this.editingOrderId.set(null);
+      this.orderModalAnimatingOut.set(false);
+    }, 220);
+  }
+
+  protected onOrderModalBackdrop(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.closeOrderModal();
+    }
+  }
+
+  protected openDeleteConfirm(order: OrderItem): void {
+    this.deleteDialogAnimatingOut.set(false);
+    this.confirmDeleteOrder.set(order);
+  }
+
+  protected closeDeleteConfirm(): void {
+    if (!this.confirmDeleteOrder() || this.deleteDialogAnimatingOut()) return;
+    this.deleteDialogAnimatingOut.set(true);
+    setTimeout(() => {
+      this.confirmDeleteOrder.set(null);
+      this.deleteDialogAnimatingOut.set(false);
+    }, 220);
+  }
+
+  protected onDeleteBackdrop(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.closeDeleteConfirm();
+    }
   }
 
   protected setModalItemQty(value: number): void {
@@ -324,20 +451,138 @@ export class OrdersView implements OnInit {
     });
   }
 
+  protected openEditModal(order: OrderItem): void {
+    this.isEditMode.set(true);
+    this.editingOrderId.set(Number(order.id));
+    this.modalClientName.set(order.client);
+    this.modalOrderDate.set(order.date);
+    this.modalOrderCode.set(order.orderNumber);
+    this.modalPaymentStatus.set((order.paymentStatus as ModalPaymentStatus) ?? 'Pagado');
+    this.modalComments.set(order.comments ?? '');
+    this.modalSelectedProductId.set(null);
+    this.modalItemQty.set(1);
+    this.modalOrderLineItems.set(
+      (order.items ?? []).map((i) => ({
+        productId: i.productId,
+        name: i.productName,
+        code: i.productCode ?? '',
+        quantity: i.quantity,
+        unitPrice: i.unitPrice,
+      })),
+    );
+    this.detailAnimatingOut.set(false);
+    this.selectedOrder.set(null);
+    this.orderModalAnimatingOut.set(false);
+    this.isModalOpen.set(true);
+  }
+
+  protected handleEditOrderSubmit(): void {
+    const id = this.editingOrderId();
+    if (!id || this.submitting()) return;
+    if (!this.modalClientName().trim()) {
+      this.showToast('Selecciona un cliente', 'error');
+      return;
+    }
+    if (this.modalOrderLineItems().length === 0) {
+      this.showToast('Añade al menos un producto al pedido', 'error');
+      return;
+    }
+
+    this.submitting.set(true);
+    const customer = this.apiCustomers().find((c) => c.name === this.modalClientName().trim());
+    const lineItems = this.modalOrderLineItems();
+    const date = this.modalOrderDate() || new Date().toISOString().split('T')[0];
+
+    this.api.update(id, {
+      customerId: customer?.id,
+      customerName: this.modalClientName().trim(),
+      date,
+      paymentStatus: this.modalPaymentStatus(),
+      comments: this.modalComments().trim() || undefined,
+      items: lineItems.map((i) => ({
+        productId: i.productId,
+        quantity: i.quantity,
+        unitPrice: i.unitPrice,
+      })),
+    }).subscribe({
+      next: () => {
+        this.showToast('Pedido actualizado exitosamente', 'success');
+        this.loadOrders();
+        this.closeOrderModal();
+        this.submitting.set(false);
+      },
+      error: (err) => {
+        this.showToast(err?.error?.message ?? 'Error al actualizar el pedido', 'error');
+        this.submitting.set(false);
+      },
+    });
+  }
+
+  protected deleteOrder(order: OrderItem): void {
+    this.api.delete(Number(order.id)).subscribe({
+      next: () => {
+        this.orders.update((list) => list.filter((o) => o.id !== order.id));
+        this.closeDeleteConfirm();
+        this.closeOrderDetail();
+        this.showToast('Pedido eliminado exitosamente', 'success');
+      },
+      error: (err) => {
+        this.closeDeleteConfirm();
+        this.showToast(err?.error?.message ?? 'Error al eliminar el pedido', 'error');
+      },
+    });
+  }
+
+  protected toggleDispatch(order: OrderItem): void {
+    this.api.toggleDispatch(Number(order.id)).subscribe({
+      next: (res) => {
+        const updated = OrdersView.mapOrder(res);
+        this.orders.update((list) => list.map((o) => (o.id === updated.id ? updated : o)));
+        this.selectedOrder.set(updated);
+        this.showToast(
+          updated.availableForDispatch ? 'Pedido disponible para despacho' : 'Pedido retirado de despacho',
+          'success',
+        );
+      },
+      error: (err) => this.showToast(err?.error?.message ?? 'Error al cambiar estado de despacho', 'error'),
+    });
+  }
+
+  protected bulkSendToDispatch(): void {
+    this.api.bulkSendToDispatch().subscribe({
+      next: (res) => {
+        this.loadOrders();
+        this.showToast(`${res.updated} pedido(s) enviados a despacho`, 'success');
+      },
+      error: (err) => this.showToast(err?.error?.message ?? 'Error al enviar a despacho', 'error'),
+    });
+  }
+
+  protected readonly pendingCount = computed(() =>
+    this.orders().filter((o) => o.status === 'PENDING' && !o.availableForDispatch).length,
+  );
+
   protected formatMoney(value: number): string {
     return `$${value.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
   }
 
   private showToast(message: string, type: 'success' | 'error'): void {
     if (this.toastTimer) clearTimeout(this.toastTimer);
+    if (this.toastOutTimer) clearTimeout(this.toastOutTimer);
+    this.toastAnimatingOut.set(false);
     this.toastMessage.set(message);
     this.toastType.set(type);
     this.toastOpen.set(true);
-    this.toastTimer = setTimeout(() => this.toastOpen.set(false), 4000);
+    this.toastTimer = setTimeout(() => this.closeToast(), 4000);
   }
 
   protected closeToast(): void {
     if (this.toastTimer) clearTimeout(this.toastTimer);
-    this.toastOpen.set(false);
+    if (!this.toastOpen() || this.toastAnimatingOut()) return;
+    this.toastAnimatingOut.set(true);
+    this.toastOutTimer = setTimeout(() => {
+      this.toastOpen.set(false);
+      this.toastAnimatingOut.set(false);
+    }, 220);
   }
 }

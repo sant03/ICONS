@@ -22,10 +22,11 @@ import {
   LucideTrendingUp,
   LucideX,
 } from '@lucide/angular';
-import { OrderItem, PaymentStatus, SaleRecord } from '../../core/models/types';
+import { concat, EMPTY, last, of, switchMap, finalize } from 'rxjs';
+import { PaymentStatus, SaleRecord } from '../../core/models/types';
 import { AppStore } from '../../core/state/app-store';
 import { AuthService } from '../../core/auth/auth.service';
-import { SalesApi, SaleResponse } from '../../core/api';
+import { SalesApi, SaleResponse, OrdersApi, CreateOrderRequest } from '../../core/api';
 
 type SortOption =
   | 'date_desc'
@@ -65,6 +66,7 @@ type SortOption =
 export class SalesView implements OnInit {
   protected readonly store = inject(AppStore);
   private readonly api = inject(SalesApi);
+  private readonly ordersApi = inject(OrdersApi);
   private readonly auth = inject(AuthService);
 
   protected readonly canCreate = computed(() =>
@@ -97,6 +99,7 @@ export class SalesView implements OnInit {
   protected readonly groupPaymentStatus = signal<PaymentStatus>('Pagado');
   protected readonly paymentStatusOptions = ['Pagado', 'Debe'];
 
+  protected readonly isSaving = signal(false);
   protected readonly toastOpen = signal(false);
   protected readonly toastMessage = signal('');
   protected readonly toastType = signal<'success' | 'error'>('success');
@@ -250,21 +253,40 @@ export class SalesView implements OnInit {
     const selected = this.selectedSales();
     if (selected.length === 0) return;
 
-    const order: OrderItem = {
-      id: `g-${Date.now()}`,
-      orderNumber: `Pedido ${Date.now()}`,
-      status: this.groupPaymentStatus() === 'Pagado' ? 'COMPLETED' : 'PENDING',
-      client: this.groupClient() || 'Cliente Varios',
-      date: new Date().toLocaleDateString('es-ES'),
-      units: this.selectedUnits(),
-      totalAmount: this.selectedTotal(),
+    this.isSaving.set(true);
+
+    const request: CreateOrderRequest = {
+      customerName: this.groupClient() || 'Cliente Varios',
+      date: new Date().toISOString().slice(0, 10),
+      paymentStatus: this.groupPaymentStatus(),
       itemsSummary: selected.map((s) => `${s.quantity} x ${s.product}`).join(', '),
     };
 
-    this.store.createOrderFromSales(order, this.selectedSaleIds());
-    this.selectedSaleIds.set([]);
-    this.isGroupModalOpen.set(false);
-    this.store.navigate('orders');
+    this.ordersApi.create(request).pipe(
+      switchMap((order) => {
+        const saleBackendIds = selected
+          .map((s) => s.backendId)
+          .filter((id): id is number => id != null);
+
+        if (saleBackendIds.length > 0) {
+          return concat(
+            ...saleBackendIds.map((saleId) => this.ordersApi.linkSale(order.id, saleId))
+          ).pipe(last());
+        }
+        return of(null);
+      }),
+      finalize(() => this.isSaving.set(false)),
+    ).subscribe({
+      next: () => {
+        this.selectedSaleIds.set([]);
+        this.isGroupModalOpen.set(false);
+        this.showToast('Pedido creado exitosamente', 'success');
+        this.store.navigate('orders');
+      },
+      error: (err) => {
+        this.showToast(err?.error?.detail ?? 'Error al crear el pedido', 'error');
+      },
+    });
   }
 
   protected openEditModal(sale: SaleRecord): void {

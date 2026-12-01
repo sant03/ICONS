@@ -87,7 +87,7 @@
   <!-- Product grid + detail -->
   <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8 lg:items-stretch items-start lg:!mb-0">
     <!-- Product grid -->
-    <div [class]="(hasDetailVisible() ? '' : 'lg:col-span-2') + ' lg:h-full lg:min-h-0 lg:overflow-y-auto pr-2 space-y-8 pb-16 transition-all duration-300'">
+    <div [class]="(hasDetailVisible() ? '' : 'lg:col-span-2') + ' lg:h-full lg:min-h-0 lg:overflow-y-auto px-1 lg:pl-1.5 lg:pr-2 space-y-8 pb-16 transition-all duration-300'">
 
       <!-- Loading State -->
       @if (isLoading()) {
@@ -184,7 +184,7 @@
               </span>
             </div>
 
-            <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4 pt-1 pb-2">
+            <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4 px-1 pt-1.5 pb-2.5">
               @for (p of group.products; track p.id) {
                 <button
                   type="button"

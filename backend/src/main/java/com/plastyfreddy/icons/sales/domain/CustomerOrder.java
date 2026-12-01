@@ -58,6 +58,10 @@ public class CustomerOrder extends TenantAwareEntity {
     @Column(length = 500)
     private String comments;
 
+    @Column(name = "available_for_dispatch", nullable = false)
+    @Builder.Default
+    private boolean availableForDispatch = false;
+
     @ManyToMany
     @JoinTable(
         name = "customer_order_sales",
