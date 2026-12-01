@@ -19,6 +19,7 @@ import {
 } from '@lucide/angular';
 import { OrderItem } from '../../core/models/types';
 import { AppStore } from '../../core/state/app-store';
+import { AuthService } from '../../core/auth/auth.service';
 import { OrdersApi, CustomerOrderResponse } from '../../core/api';
 import { CustomersApi, CustomerResponse } from '../../core/api/customers.api';
 import { ProductsApi, ProductResponse } from '../../core/api/products.api';
@@ -59,9 +60,17 @@ type ModalPaymentStatus = 'Pagado' | 'Pendiente' | 'Abono';
 })
 export class OrdersView implements OnInit {
   protected readonly store = inject(AppStore);
+  private readonly auth = inject(AuthService);
   private readonly api = inject(OrdersApi);
   private readonly customersApi = inject(CustomersApi);
   private readonly productsApi = inject(ProductsApi);
+
+  protected readonly canCreate = computed(() =>
+    this.auth.currentUser()?.permissions?.includes('ORDERS_CREATE') ?? false
+  );
+  protected readonly canEdit = computed(() =>
+    this.auth.currentUser()?.permissions?.includes('ORDERS_EDIT') ?? false
+  );
 
   protected readonly isLoading = signal(true);
   protected readonly orders = signal<OrderItem[]>([]);
