@@ -12,10 +12,10 @@
           <span>VOLVER A ORDENES</span>
         </button>
         <h1 class="text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
-          Nueva Orden de Compra
+          {{ isEditMode() ? 'Editar Orden de Compra' : 'Nueva Orden de Compra' }}
         </h1>
         <p class="text-xs text-[var(--text-muted)]">
-          Crear una nueva orden de compra a proveedor.
+          {{ isEditMode() ? 'Actualiza los datos y productos de la orden.' : 'Crear una nueva orden de compra a proveedor.' }}
         </p>
       </div>
 
@@ -30,12 +30,12 @@
         </button>
         <button
           type="button"
-          (click)="createOrder()"
-          [disabled]="lineItems().length === 0 || !supplier() || !madeBy().trim()"
+          (click)="submitOrder()"
+          [disabled]="isSubmitting() || isLoadingOrder() || lineItems().length === 0 || !supplier() || !madeBy().trim()"
           class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-600 disabled:opacity-40 disabled:hover:bg-cyan-500 text-white text-xs font-semibold shadow-lg shadow-cyan-500/20 flex items-center gap-2 transition-all cursor-pointer hover:scale-105 active:scale-95"
         >
           <svg lucideFileCheck class="w-4 h-4"></svg>
-          <span>Crear Orden</span>
+          <span>{{ isSubmitting() ? (isEditMode() ? 'Guardando...' : 'Creando...') : (isEditMode() ? 'Guardar Cambios' : 'Crear Orden') }}</span>
         </button>
       </div>
     </div>

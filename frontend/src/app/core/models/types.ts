@@ -20,6 +20,7 @@ export type ViewMode =
   | 'orders'
   | 'purchase-orders'
   | 'purchase-order-detail'
+  | 'purchase-order-restock'
   | 'purchase-order'
   | 'users'
   | 'profile'
@@ -211,6 +212,7 @@ export interface PurchaseOrder {
   madeOn: string;
   receptionDate: string;
   status: 'Disponible' | 'Usada' | 'Pendiente' | 'Cancelada';
+  supplierId?: number | null;
   supplier: string;
   supplierAddress?: string;
   supplierPhone?: string;
@@ -295,8 +297,12 @@ export type RecurrenceFrequency = 'once' | 'daily' | 'weekly' | 'biweekly' | 'mo
 
 export interface ScheduledOrderRule {
   id: string;
+  backendId?: number;
   name: string;
   supplier: string;
+  templateOrderId?: number | null;
+  templateCode?: string | null;
+  templateMissing?: boolean;
   triggerMode: TriggerMode;
   frequency: RecurrenceFrequency;
   startDate: string;

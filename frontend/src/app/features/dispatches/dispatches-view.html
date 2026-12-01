@@ -1063,10 +1063,12 @@
               Cancelar
             </button>
             <button
-              type="submit"
-              class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold shadow-md shadow-rose-500/20 cursor-pointer"
+              type="button"
+              (click)="handleConfirmReject()"
+              [disabled]="isRejecting()"
+              class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-md shadow-rose-500/20 cursor-pointer"
             >
-              Confirmar Rechazo
+              {{ isRejecting() ? 'Rechazando...' : 'Confirmar Rechazo' }}
             </button>
           </div>
         </form>

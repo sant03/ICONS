@@ -33,6 +33,9 @@ export type { PurchaseResponse, PurchaseItemResponse, CreatePurchaseRequest } fr
 export { PurchaseOrdersApi } from './purchase-orders.api';
 export type { PurchaseOrderResponse, PurchaseOrderItemResponse, CreatePurchaseOrderRequest } from './purchase-orders.api';
 
+export { ScheduledOrderRulesApi } from './scheduled-order-rules.api';
+export type { ScheduledOrderRuleResponse, CreateScheduledOrderRuleRequest } from './scheduled-order-rules.api';
+
 export { NotificationsApi } from './notifications.api';
 export type { NotificationResponse } from './notifications.api';
 

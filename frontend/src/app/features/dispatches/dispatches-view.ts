@@ -134,6 +134,7 @@ export class DispatchesView implements OnInit {
   protected readonly targetPriority = signal<'NORMAL' | 'URGENTE'>('NORMAL');
   protected readonly assignNote = signal('');
   protected readonly isAssigning = signal(false);
+  protected readonly isRejecting = signal(false);
 
   protected readonly rejectModalDispatch = signal<DispatchResponse | null>(null);
   protected readonly rejectModalAnimatingOut = signal(false);
@@ -419,6 +420,7 @@ export class DispatchesView implements OnInit {
     this.rejectModalAnimatingOut.set(false);
     this.rejectModalDispatch.set(dispatch);
     this.rejectionReason.set('');
+    this.isRejecting.set(false);
   }
 
   protected closeRejectModal(): void {
@@ -430,13 +432,26 @@ export class DispatchesView implements OnInit {
   }
 
   protected handleConfirmReject(): void {
+    if (this.isRejecting()) return;
     const dispatch = this.rejectModalDispatch();
-    if (!dispatch || !this.rejectionReason().trim()) return;
+    const reason = this.rejectionReason().trim();
+    if (!dispatch) return;
+    if (!reason) {
+      this.showToast('Indica el motivo del rechazo', 'error');
+      return;
+    }
 
-    this.dispatchesApi.updateStatus(dispatch.id, 'RECHAZADO', this.rejectionReason().trim()).subscribe({
+    this.isRejecting.set(true);
+    this.dispatchesApi.updateStatus(dispatch.id, 'RECHAZADO', reason).subscribe({
       next: () => {
+        this.isRejecting.set(false);
         this.closeRejectModal();
+        this.showToast('Despacho rechazado. Vuelve a la cola para reasignar.', 'success');
         this.loadData();
+      },
+      error: (err) => {
+        this.isRejecting.set(false);
+        this.showToast(err?.error?.detail ?? 'Error al rechazar el despacho', 'error');
       },
     });
   }
@@ -555,6 +570,7 @@ export class DispatchesView implements OnInit {
   protected handleUpdateStatus(dispatchId: number, status: string): void {
     this.dispatchesApi.updateStatus(dispatchId, status).subscribe({
       next: () => this.loadData(),
+      error: (err) => this.showToast(err?.error?.detail ?? 'Error al actualizar el estado', 'error'),
     });
   }
 

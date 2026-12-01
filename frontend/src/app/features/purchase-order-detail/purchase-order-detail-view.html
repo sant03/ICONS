@@ -57,14 +57,27 @@
             }
           </button>
 
-          <button
-            type="button"
-            (click)="store.navigate('purchase-order')"
-            class="px-4 py-2.5 rounded-xl bg-[var(--text-primary)] text-[var(--bg-card)] hover:opacity-90 text-xs font-bold flex items-center gap-1.5 transition-opacity cursor-pointer shadow-md"
-          >
-            <svg lucideEdit class="w-3.5 h-3.5"></svg>
-            <span>Editar orden</span>
-          </button>
+          @if (po.status === 'Disponible') {
+            <button
+              type="button"
+              (click)="goToRestock()"
+              class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-md shadow-emerald-500/20"
+            >
+              <svg lucidePackageCheck class="w-3.5 h-3.5"></svg>
+              <span>Reabastecer stock</span>
+            </button>
+          }
+
+          @if (po.status === 'Pendiente' || po.status === 'Disponible') {
+            <button
+              type="button"
+              (click)="editOrder()"
+              class="px-4 py-2.5 rounded-xl bg-[var(--text-primary)] text-[var(--bg-card)] hover:opacity-90 text-xs font-bold flex items-center gap-1.5 transition-opacity cursor-pointer shadow-md"
+            >
+              <svg lucideEdit class="w-3.5 h-3.5"></svg>
+              <span>Editar orden</span>
+            </button>
+          }
 
           <button
             type="button"

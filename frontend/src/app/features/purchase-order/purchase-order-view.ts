@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import {
   LucideAlertCircle,
   LucideArrowLeft,
@@ -84,6 +85,13 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
   private readonly api = inject(PurchaseOrdersApi);
   private readonly suppliersApi = inject(SuppliersApi);
   private readonly productsApi = inject(ProductsApi);
+  private readonly route = inject(ActivatedRoute);
+
+  protected readonly editingOrderId = signal<number | null>(null);
+  protected readonly isEditMode = computed(() => this.editingOrderId() !== null);
+  protected readonly isLoadingOrder = signal(false);
+  protected readonly isSubmitting = signal(false);
+  private readonly editSupplierFallback = signal<{ id?: number; name: string; address?: string; phone?: string; email?: string } | null>(null);
 
   private readonly apiSuppliers = signal<SupplierResponse[]>([]);
   protected readonly supplierOptions = computed(() => this.apiSuppliers().map((s) => s.name));
@@ -189,6 +197,55 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
       error: (err) => {
         this.isLoadingProducts.set(false);
         this.showToast(err?.error?.detail ?? 'Error al cargar productos', 'error');
+      },
+    });
+
+    const idParam = this.route.snapshot.paramMap.get('id');
+    const editId = idParam ? parseInt(idParam, 10) : NaN;
+    if (editId && !isNaN(editId)) {
+      this.loadOrderForEdit(editId);
+    }
+  }
+
+  private loadOrderForEdit(id: number): void {
+    this.isLoadingOrder.set(true);
+    this.api.getById(id).subscribe({
+      next: (po) => {
+        if (po.status !== 'PENDIENTE' && po.status !== 'DISPONIBLE') {
+          this.isLoadingOrder.set(false);
+          this.showToast('Solo se pueden editar órdenes en estado Pendiente o Disponible', 'error');
+          setTimeout(() => this.store.navigate('purchase-orders'), 600);
+          return;
+        }
+        this.editingOrderId.set(id);
+        this.supplier.set(po.supplierName ?? '');
+        this.editSupplierFallback.set({
+          id: po.supplierId ?? undefined,
+          name: po.supplierName ?? '',
+          address: po.supplierAddress ?? undefined,
+          phone: po.supplierPhone ?? undefined,
+          email: po.supplierEmail ?? undefined,
+        });
+        this.creationDate.set(po.date ?? new Date().toISOString().slice(0, 10));
+        this.receptionDate.set(po.receptionDate ?? '');
+        this.madeBy.set(po.madeBy ?? '');
+        this.department.set(po.area ?? '');
+        this.paymentMethod.set(po.paymentMethod ?? '');
+        this.lineItems.set(
+          po.items.map((item, idx) => ({
+            id: String(item.id ?? `${Date.now()}-${idx}`),
+            productId: item.productId,
+            description: item.productName,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+          })),
+        );
+        this.isLoadingOrder.set(false);
+      },
+      error: (err) => {
+        this.isLoadingOrder.set(false);
+        this.showToast(err?.error?.detail ?? 'Error al cargar la orden para edición', 'error');
+        setTimeout(() => this.store.navigate('purchase-orders'), 600);
       },
     });
   }
@@ -309,9 +366,10 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
     this.lineItems.update((items) => items.filter((i) => i.id !== id));
   }
 
-  protected createOrder(): void {
-    const supplierObj = this.selectedSupplier();
-    if (!supplierObj) {
+  protected submitOrder(): void {
+    if (this.isSubmitting()) return;
+    const supplierObj = this.selectedSupplier() ?? this.editSupplierFallback();
+    if (!supplierObj || !supplierObj.name?.trim()) {
       this.showToast('Selecciona un proveedor', 'error');
       return;
     }
@@ -325,7 +383,7 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
     }
 
     const request: CreatePurchaseOrderRequest = {
-      supplierId: supplierObj.id,
+      supplierId: supplierObj.id ?? 0,
       supplierName: supplierObj.name,
       supplierAddress: supplierObj.address,
       supplierPhone: supplierObj.phone,
@@ -343,12 +401,23 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
       })),
     };
 
-    this.api.create(request).subscribe({
+    this.isSubmitting.set(true);
+    const editId = this.editingOrderId();
+    const req$ = editId ? this.api.update(editId, request) : this.api.create(request);
+
+    req$.subscribe({
       next: () => {
-        this.showToast('Orden de compra creada exitosamente', 'success');
+        this.isSubmitting.set(false);
+        this.showToast(
+          editId ? 'Orden de compra actualizada exitosamente' : 'Orden de compra creada exitosamente',
+          'success',
+        );
         setTimeout(() => this.store.navigate('purchase-orders'), 500);
       },
-      error: (err) => this.showToast(err?.error?.detail ?? 'Error al crear la orden', 'error'),
+      error: (err) => {
+        this.isSubmitting.set(false);
+        this.showToast(err?.error?.detail ?? (editId ? 'Error al actualizar la orden' : 'Error al crear la orden'), 'error');
+      },
     });
   }
 
@@ -367,8 +436,10 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
 
   protected openScheduleDrawer(): void {
     this.store.openScheduleDrawer({
+      supplierId: this.selectedSupplier()?.id ?? null,
       supplier: this.supplier() || 'Global Logistics S.A.',
       orderNumber: 'Nueva',
+      templateOrderId: null,
       paymentMethod: this.paymentMethod() || 'Transferencia',
       itemsCount: this.lineItems().length,
       estimatedTotal: this.totalEstimate(),

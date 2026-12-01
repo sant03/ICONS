@@ -80,6 +80,9 @@ public class PurchaseOrder extends TenantAwareEntity {
     @Column(name = "scheduled_date")
     private LocalDate scheduledDate;
 
+    @Column(name = "scheduled_rule_id")
+    private Long scheduledRuleId;
+
     @OneToMany(mappedBy = "purchaseOrder", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<PurchaseOrderItem> items = new ArrayList<>();

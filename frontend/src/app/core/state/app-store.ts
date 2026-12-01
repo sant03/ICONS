@@ -14,7 +14,6 @@ import {
   ProductCatalogItem,
   PurchaseOrder,
   SaleRecord,
-  ScheduledOrderRule,
   StaffMember,
   Supplier,
   ThemeMode,
@@ -27,7 +26,6 @@ import {
   initialClients,
   initialDeliveryDrivers,
   initialDispatches,
-  initialScheduledOrderRules,
   initialOrders,
   initialProducts,
   initialProductCategories,
@@ -50,6 +48,7 @@ const ALL_VIEW_MODES: ViewMode[] = [
   'orders',
   'purchase-orders',
   'purchase-order-detail',
+  'purchase-order-restock',
   'purchase-order',
   'users',
   'profile',
@@ -143,6 +142,7 @@ export class AppStore {
       return (
         current === 'purchase-orders' ||
         current === 'purchase-order-detail' ||
+        current === 'purchase-order-restock' ||
         current === 'purchase-order'
       );
     }
@@ -499,11 +499,10 @@ export class AppStore {
   }
 
   // ── Scheduled Order Rules ──────────────────────────────────
-  readonly scheduledOrderRules = signal<ScheduledOrderRule[]>(structuredClone(initialScheduledOrderRules));
   readonly isScheduleDrawerOpen = signal(false);
-  readonly scheduleDrawerContext = signal<{ supplier: string; orderNumber: string; paymentMethod: string; itemsCount: number; estimatedTotal: number } | null>(null);
+  readonly scheduleDrawerContext = signal<ScheduleDrawerContext | null>(null);
 
-  openScheduleDrawer(ctx: { supplier: string; orderNumber: string; paymentMethod: string; itemsCount: number; estimatedTotal: number }): void {
+  openScheduleDrawer(ctx: ScheduleDrawerContext): void {
     this.scheduleDrawerContext.set(ctx);
     this.isScheduleDrawerOpen.set(true);
   }
@@ -511,18 +510,14 @@ export class AppStore {
   closeScheduleDrawer(): void {
     this.isScheduleDrawerOpen.set(false);
   }
+}
 
-  addScheduledRule(rule: ScheduledOrderRule): void {
-    this.scheduledOrderRules.update((list) => [rule, ...list]);
-  }
-
-  toggleScheduledRuleActive(id: string): void {
-    this.scheduledOrderRules.update((list) =>
-      list.map((r) => (r.id === id ? { ...r, active: !r.active } : r)),
-    );
-  }
-
-  deleteScheduledRule(id: string): void {
-    this.scheduledOrderRules.update((list) => list.filter((r) => r.id !== id));
-  }
+export interface ScheduleDrawerContext {
+  supplierId: number | null;
+  supplier: string;
+  orderNumber: string;
+  templateOrderId: number | null;
+  paymentMethod: string;
+  itemsCount: number;
+  estimatedTotal: number;
 }

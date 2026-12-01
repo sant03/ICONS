@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
+import java.util.List;
+import java.util.Collection;
 
 public interface UserRepository extends JpaRepository<User, Long> {
 
@@ -30,6 +32,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByTenantIdAndEmail(Long tenantId, String email);
 
     long countByTenantId(Long tenantId);
+
+    @Query("SELECT u FROM User u JOIN u.role r WHERE u.tenantId = :tenantId " +
+           "AND LOWER(r.name) = LOWER(:roleName) AND u.deletedAt IS NULL")
+    List<User> findByTenantIdAndRoleName(@Param("tenantId") Long tenantId,
+                                         @Param("roleName") String roleName);
+
+    @Query("SELECT u FROM User u JOIN u.role r WHERE u.tenantId = :tenantId " +
+           "AND LOWER(r.name) IN :roleNames AND u.deletedAt IS NULL")
+    List<User> findByTenantIdAndRoleNameIn(@Param("tenantId") Long tenantId,
+                                           @Param("roleNames") Collection<String> roleNames);
 
     @Query(value = """
         SELECT CASE WHEN EXISTS (

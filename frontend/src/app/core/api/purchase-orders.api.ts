@@ -53,6 +53,11 @@ export interface CreatePurchaseOrderRequest {
   items: { productId: number; quantity: number; unitPrice: number }[];
 }
 
+export interface RestockPurchaseOrderRequest {
+  items: { productId: number; receivedQty: number; included: boolean }[];
+  notes?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PurchaseOrdersApi {
   private readonly http = inject(HttpClient);
@@ -75,10 +80,18 @@ export class PurchaseOrdersApi {
     return this.http.post<PurchaseOrderResponse>(this.base, body);
   }
 
+  update(id: number, body: CreatePurchaseOrderRequest) {
+    return this.http.put<PurchaseOrderResponse>(`${this.base}/${id}`, body);
+  }
+
   updateStatus(id: number, status: string) {
     return this.http.patch<PurchaseOrderResponse>(`${this.base}/${id}/status`, null, {
       params: new HttpParams().set('status', status),
     });
+  }
+
+  restock(id: number, body: RestockPurchaseOrderRequest) {
+    return this.http.post<PurchaseOrderResponse>(`${this.base}/${id}/restock`, body);
   }
 
   delete(id: number) {

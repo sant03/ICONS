@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.Optional;
+import java.util.List;
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
 
@@ -36,4 +37,6 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                    "FROM products WHERE tenant_id = :tenantId AND code LIKE CONCAT(:prefix, '-%')",
            nativeQuery = true)
     int findMaxCodeNumberByPrefix(Long tenantId, String prefix);
+
+    List<Product> findByTenantIdAndDeletedAtIsNullAndStockLessThanEqual(Long tenantId, int stock);
 }

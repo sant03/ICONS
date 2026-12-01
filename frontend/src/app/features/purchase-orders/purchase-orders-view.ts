@@ -73,6 +73,7 @@ export class PurchaseOrdersView implements OnInit {
       madeOn: po.madeOn,
       receptionDate: po.receptionDate ?? '',
       status: statusMap[po.status] ?? 'Pendiente',
+      supplierId: po.supplierId,
       supplier: po.supplierName,
       supplierAddress: po.supplierAddress ?? undefined,
       supplierPhone: po.supplierPhone ?? undefined,
@@ -144,12 +145,15 @@ export class PurchaseOrdersView implements OnInit {
   }
 
   protected openScheduleDrawer(): void {
+    const template = this.purchaseOrders()[0];
     this.store.openScheduleDrawer({
-      supplier: 'Global Logistics S.A.',
-      orderNumber: 'Nueva',
-      paymentMethod: 'Transferencia',
-      itemsCount: 0,
-      estimatedTotal: 0,
+      supplierId: template?.supplierId ?? null,
+      supplier: template?.supplier ?? '',
+      orderNumber: template?.orderNo ?? 'Nueva',
+      templateOrderId: template ? Number(template.orderNo) : null,
+      paymentMethod: template?.paymentMethod || 'Transferencia',
+      itemsCount: template?.items.length ?? 0,
+      estimatedTotal: template?.total ?? 0,
     });
   }
 }

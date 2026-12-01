@@ -66,6 +66,12 @@ icons:
     private-key: ${VAPID_PRIVATE_KEY:}
     subject: mailto:noreply@plastyfreddy.com
 
+  scheduling:
+    purchase-orders:
+      enabled: ${PURCHASE_ORDERS_SCHEDULER_ENABLED:true}
+      delay-ms: ${PURCHASE_ORDERS_SCHEDULER_DELAY_MS:60000}
+      initial-delay-ms: ${PURCHASE_ORDERS_SCHEDULER_INITIAL_DELAY_MS:30000}
+
 management:
   endpoints:
     web:

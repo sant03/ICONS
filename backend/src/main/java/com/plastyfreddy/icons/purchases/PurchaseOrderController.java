@@ -2,6 +2,7 @@ package com.plastyfreddy.icons.purchases;
 
 import com.plastyfreddy.icons.purchases.dto.CreatePurchaseOrderRequest;
 import com.plastyfreddy.icons.purchases.dto.PurchaseOrderResponse;
+import com.plastyfreddy.icons.purchases.dto.RestockPurchaseOrderRequest;
 import com.plastyfreddy.icons.shared.web.PageResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -39,12 +40,28 @@ public class PurchaseOrderController {
         return orderService.create(request);
     }
 
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('PURCHASE_ORDERS_EDIT')")
+    public PurchaseOrderResponse update(
+            @PathVariable Long id,
+            @Valid @RequestBody CreatePurchaseOrderRequest request) {
+        return orderService.update(id, request);
+    }
+
     @PatchMapping("/{id}/status")
     @PreAuthorize("hasAuthority('PURCHASE_ORDERS_EDIT')")
     public PurchaseOrderResponse updateStatus(
             @PathVariable Long id,
             @RequestParam String status) {
         return orderService.updateStatus(id, status);
+    }
+
+    @PostMapping("/{id}/restock")
+    @PreAuthorize("hasAuthority('PURCHASE_ORDERS_EDIT')")
+    public PurchaseOrderResponse restock(
+            @PathVariable Long id,
+            @Valid @RequestBody RestockPurchaseOrderRequest request) {
+        return orderService.restock(id, request);
     }
 
     @DeleteMapping("/{id}")

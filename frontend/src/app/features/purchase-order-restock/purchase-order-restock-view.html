@@ -1,0 +1,391 @@
+<div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 pb-20 overscroll-contain">
+  @if (loading()) {
+    <div class="flex items-center justify-center h-full py-20">
+      <div class="animate-spin w-8 h-8 border-2 border-cyan-500 border-t-transparent rounded-full"></div>
+    </div>
+  } @else if (!order()) {
+    <div class="py-16 text-center rounded-3xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-4 max-w-3xl mx-auto">
+      <p class="text-sm text-[var(--text-muted)]">No se encontró la orden solicitada.</p>
+      <button
+        type="button"
+        (click)="goToOrders()"
+        class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs font-bold cursor-pointer"
+      >
+        Volver a Órdenes de Compra
+      </button>
+    </div>
+  } @else if (isCompleted()) {
+    <div class="max-w-3xl mx-auto animate-in fade-in zoom-in-95 duration-200">
+      <div class="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-3xl p-8 text-center space-y-6 shadow-xl">
+        <div class="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 mx-auto flex items-center justify-center">
+          <svg lucidePackageCheck class="w-8 h-8"></svg>
+        </div>
+        <div class="space-y-2">
+          <span class="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-500 text-xs font-mono font-bold border border-emerald-500/20">
+            ORDEN CERRADA · ESTADO: USADA
+          </span>
+          <h2 class="text-2xl font-extrabold text-[var(--text-primary)] pt-2">
+            Reabastecimiento Automático Completado
+          </h2>
+          <p class="text-xs sm:text-sm text-[var(--text-muted)] max-w-md mx-auto">
+            Se sumaron <span class="font-bold text-[var(--text-primary)]">{{ totalUnitsToRestock() }} unidades</span> al inventario desde la
+            <span class="font-bold text-cyan-500">{{ orderNumber() }}</span> ({{ order()!.supplierName }}) y la orden quedó marcada como
+            <span class="font-bold text-[var(--text-primary)]">Usada</span>.
+          </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+          <button
+            type="button"
+            (click)="goToProducts()"
+            class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs font-bold shadow-lg shadow-cyan-500/20 flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <svg lucidePackage class="w-4 h-4"></svg>
+            <span>Ver Stock en Productos</span>
+          </button>
+          <button
+            type="button"
+            (click)="goToOrders()"
+            class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[var(--bg-tertiary)] hover:bg-[var(--border-color)] text-[var(--text-primary)] border border-[var(--border-color)] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>Volver a Órdenes de Compra</span>
+            <svg lucideArrowRight class="w-4 h-4"></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  } @else if (order()!.status !== 'DISPONIBLE') {
+    <div class="py-16 text-center rounded-3xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-4 max-w-3xl mx-auto">
+      <p class="text-sm text-[var(--text-muted)]">
+        La orden <span class="font-semibold text-[var(--text-primary)]">{{ orderNumber() }}</span> no está disponible para reabastecimiento.
+      </p>
+      <button
+        type="button"
+        (click)="backToDetail()"
+        class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs font-bold cursor-pointer"
+      >
+        Volver al Detalle de Orden
+      </button>
+    </div>
+  } @else {
+    <div class="space-y-6 max-w-6xl mx-auto animate-in fade-in duration-200">
+      <!-- Header -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border-color)] pb-6">
+        <div>
+          <button
+            type="button"
+            (click)="backToDetail()"
+            class="text-xs font-semibold text-cyan-500 hover:underline flex items-center gap-1 mb-2 cursor-pointer"
+          >
+            <svg lucideArrowLeft class="w-3.5 h-3.5"></svg>
+            <span>Volver al Detalle de Orden</span>
+          </button>
+          <div class="flex items-center gap-3 flex-wrap">
+            <h1 class="text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
+              Reabastecimiento Automático
+            </h1>
+            <span class="px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-500 border border-blue-500/20 text-xs font-bold">
+              {{ orderNumber() }} · {{ order()!.status }}
+            </span>
+          </div>
+          <p class="text-xs text-[var(--text-muted)] mt-1">
+            Verifica si ingresaron todos los productos y cantidades de
+            <span class="font-semibold text-[var(--text-primary)]">{{ order()!.supplierName }}</span>
+            para restablecer el stock y cerrar la orden.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            (click)="handleMarkAllComplete()"
+            class="px-3.5 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-500 border border-emerald-500/20 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+          >
+            <svg lucideCheck class="w-3.5 h-3.5"></svg>
+            <span>Marcar Todos Completos</span>
+          </button>
+          <button
+            type="button"
+            (click)="handleClearAll()"
+            class="px-3.5 py-2 rounded-xl bg-[var(--bg-tertiary)] hover:bg-[var(--border-color)] text-[var(--text-secondary)] border border-[var(--border-color)] text-xs font-semibold cursor-pointer"
+          >
+            Limpiar
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary KPIs -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-1">
+          <p class="text-[10px] font-bold uppercase text-[var(--text-muted)]">PRODUCTOS EN LA ORDEN</p>
+          <p class="text-2xl font-black text-[var(--text-primary)]">{{ restockRows().length }}</p>
+          <p class="text-[11px] text-[var(--text-muted)]">{{ totalUnitsRequested() }} unidades solicitadas</p>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-1">
+          <p class="text-[10px] font-bold uppercase text-[var(--text-muted)]">INGRESADOS COMPLETOS</p>
+          <p class="text-2xl font-black text-emerald-500">{{ completeCount() }}</p>
+          <p class="text-[11px] text-emerald-500 font-semibold">Cantidad exacta recibida</p>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-1">
+          <p class="text-[10px] font-bold uppercase text-[var(--text-muted)]">CON DIFERENCIA / FALTANTES</p>
+          <p class="text-2xl font-black text-amber-500">{{ partialOrDiffCount() }}</p>
+          <p class="text-[11px] text-[var(--text-muted)]">
+            {{ partialOrDiffCount() === 0 ? 'Recepción al 100%' : 'Requieren revisión' }}
+          </p>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-1">
+          <p class="text-[10px] font-bold uppercase text-[var(--text-muted)]">STOCK A REABASTECER</p>
+          <p class="text-2xl font-black text-cyan-500">+{{ totalUnitsToRestock() }}</p>
+          <p class="text-[11px] text-cyan-500 font-semibold">Unidades que sumarán</p>
+        </div>
+      </div>
+
+      <!-- Verification Checklist Table -->
+      <div class="bg-[var(--bg-card)] rounded-3xl border border-[var(--border-color)] shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-6 py-4 border-b border-[var(--border-color)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-2">
+          <div class="flex items-center gap-2">
+            <svg lucideClipboardCheck class="w-4 h-4 text-cyan-500 shrink-0"></svg>
+            <h2 class="text-sm font-bold text-[var(--text-primary)]">Verificación de Productos Recibidos</h2>
+          </div>
+          <span class="text-[11px] font-mono text-[var(--text-muted)]">Proveedor: {{ order()!.supplierName }}</span>
+        </div>
+
+        <!-- Mobile cards -->
+        <div class="md:hidden divide-y divide-[var(--border-color)]">
+          @for (row of restockRows(); track $index; let idx = $index) {
+            @let catalogProd = findCatalogProduct(row.name);
+            @let isExact = row.included && row.receivedQty === row.requestedQty;
+            @let isPartial = row.included && row.receivedQty > 0 && row.receivedQty < row.requestedQty;
+            @let isExcess = row.included && row.receivedQty > row.requestedQty;
+            @let d = diff(row);
+            <div [class]="'p-4 space-y-3 ' + (row.included ? '' : 'bg-rose-500/5 opacity-75')">
+              <div class="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  [checked]="row.included"
+                  (change)="handleToggleInclude(idx)"
+                  class="mt-0.5 w-4 h-4 accent-cyan-500 cursor-pointer shrink-0"
+                />
+                <div class="min-w-0 flex-1">
+                  <p class="font-bold text-sm text-[var(--text-primary)] leading-snug">{{ row.name }}</p>
+                  <p class="text-[10px] text-[var(--text-muted)] font-mono mt-0.5">
+                    @if (catalogProd) {
+                      {{ catalogProd.code }} · Stock actual: {{ catalogProd.stock }} uds
+                    } @else {
+                      Se registrará en inventario
+                    }
+                  </p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2">
+                <div class="rounded-xl bg-[var(--bg-tertiary)]/60 border border-[var(--border-color)] p-2 text-center">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Solicitado</p>
+                  <p class="text-xs font-mono font-bold text-[var(--text-secondary)] mt-1">{{ row.requestedQty }}</p>
+                </div>
+                <div class="rounded-xl bg-[var(--bg-tertiary)]/60 border border-[var(--border-color)] p-2 text-center">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Recibida</p>
+                  <input
+                    type="number"
+                    min="0"
+                    [value]="row.receivedQty"
+                    (input)="handleQtyChange(idx, $any($event.target).value)"
+                    class="mt-1 w-full py-1 px-1 text-center text-xs font-mono font-bold rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] focus:outline-none focus:border-cyan-500 text-[var(--text-primary)]"
+                  />
+                </div>
+                <div class="rounded-xl bg-[var(--bg-tertiary)]/60 border border-[var(--border-color)] p-2 text-center">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Impacto</p>
+                  <p class="text-xs font-mono font-bold mt-1">
+                    @if (catalogProd) {
+                      <span class="text-[var(--text-primary)]">{{ catalogProd.stock }}→</span><span class="text-emerald-500">{{ catalogProd.stock + (row.included ? row.receivedQty : 0) }}</span>
+                    } @else {
+                      <span class="text-cyan-500">+{{ row.included ? row.receivedQty : 0 }}</span>
+                    }
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                @if (isExact) {
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 text-[10px] font-bold">
+                    <svg lucideCheckCircle2 class="w-3 h-3"></svg>
+                    Completo
+                  </span>
+                }
+                @if (isPartial) {
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-500 border border-amber-500/20 text-[10px] font-bold">
+                    <svg lucideAlertTriangle class="w-3 h-3"></svg>
+                    Parcial ({{ d }} uds)
+                  </span>
+                }
+                @if (isExcess) {
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-500 border border-cyan-500/20 text-[10px] font-bold">
+                    Excedente (+{{ d }} uds)
+                  </span>
+                }
+                @if (!row.included || row.receivedQty === 0) {
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-500 border border-rose-500/20 text-[10px] font-bold">
+                    <svg lucideXCircle class="w-3 h-3"></svg>
+                    No ingresó
+                  </span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Desktop table -->
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border-color)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] bg-[var(--bg-tertiary)]/40">
+                <th class="py-3.5 px-4 w-12 text-center">Ingresó</th>
+                <th class="py-3.5 px-4">Producto</th>
+                <th class="py-3.5 px-4 text-center">Solicitado</th>
+                <th class="py-3.5 px-4 text-center">Cant. Recibida</th>
+                <th class="py-3.5 px-4">Estado de Recepción</th>
+                <th class="py-3.5 px-4 text-right">Impacto en Stock</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--border-color)] text-xs">
+              @for (row of restockRows(); track $index; let idx = $index) {
+                @let catalogProd = findCatalogProduct(row.name);
+                @let isExact = row.included && row.receivedQty === row.requestedQty;
+                @let isPartial = row.included && row.receivedQty > 0 && row.receivedQty < row.requestedQty;
+                @let isExcess = row.included && row.receivedQty > row.requestedQty;
+                @let d = diff(row);
+                <tr [class]="'transition-colors ' + (row.included ? 'hover:bg-[var(--bg-tertiary)]/40' : 'bg-rose-500/5 opacity-75')">
+                  <td class="py-4 px-4 text-center">
+                    <input
+                      type="checkbox"
+                      [checked]="row.included"
+                      (change)="handleToggleInclude(idx)"
+                      class="w-4 h-4 accent-cyan-500 cursor-pointer"
+                    />
+                  </td>
+
+                  <td class="py-4 px-4">
+                    <p class="font-bold text-[var(--text-primary)]">{{ row.name }}</p>
+                    <p class="text-[10px] text-[var(--text-muted)] font-mono">
+                      @if (catalogProd) {
+                        {{ catalogProd.code }} · Stock actual: {{ catalogProd.stock }} uds
+                      } @else {
+                        Se registrará en inventario
+                      }
+                    </p>
+                  </td>
+
+                  <td class="py-4 px-4 text-center font-mono font-bold text-[var(--text-secondary)]">
+                    {{ row.requestedQty }}
+                  </td>
+
+                  <td class="py-4 px-4 text-center">
+                    <input
+                      type="number"
+                      min="0"
+                      [value]="row.receivedQty"
+                      (input)="handleQtyChange(idx, $any($event.target).value)"
+                      class="w-20 py-1.5 px-2 text-center text-xs font-mono font-bold rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] focus:outline-none focus:border-cyan-500 text-[var(--text-primary)]"
+                    />
+                  </td>
+
+                  <td class="py-4 px-4">
+                    @if (isExact) {
+                      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 text-[10px] font-bold">
+                        <svg lucideCheckCircle2 class="w-3 h-3"></svg>
+                        Completo
+                      </span>
+                    }
+                    @if (isPartial) {
+                      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-500 border border-amber-500/20 text-[10px] font-bold">
+                        <svg lucideAlertTriangle class="w-3 h-3"></svg>
+                        Parcial ({{ d }} uds)
+                      </span>
+                    }
+                    @if (isExcess) {
+                      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-500 border border-cyan-500/20 text-[10px] font-bold">
+                        Excedente (+{{ d }} uds)
+                      </span>
+                    }
+                    @if (!row.included || row.receivedQty === 0) {
+                      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-500 border border-rose-500/20 text-[10px] font-bold">
+                        <svg lucideXCircle class="w-3 h-3"></svg>
+                        No ingresó
+                      </span>
+                    }
+                  </td>
+
+                  <td class="py-4 px-4 text-right font-mono">
+                    @if (catalogProd) {
+                      <span class="font-bold text-[var(--text-primary)]">
+                        {{ catalogProd.stock }} →
+                        <span class="text-emerald-500">{{ catalogProd.stock + (row.included ? row.receivedQty : 0) }} uds</span>
+                      </span>
+                    } @else {
+                      <span class="font-bold text-cyan-500">+{{ row.included ? row.receivedQty : 0 }} uds</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Notes & Confirm Footer -->
+      <div class="bg-[var(--bg-card)] rounded-3xl border border-[var(--border-color)] p-6 space-y-4">
+        <div class="space-y-1.5">
+          <label class="text-xs font-bold text-[var(--text-primary)]">Observaciones de Recepción (opcional)</label>
+          <textarea
+            rows="2"
+            [ngModel]="notes()"
+            (ngModelChange)="notes.set($event)"
+            placeholder="Ej: Ingresaron 2 unidades menos de P/B 1 Libra por empaque dañado..."
+            class="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] focus:outline-none focus:border-cyan-500 resize-none"
+          ></textarea>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 border-t border-[var(--border-color)]">
+          <div class="space-y-1">
+            <p class="text-xs text-[var(--text-muted)]">
+              Al confirmar, el stock se actualizará automáticamente y la orden pasará a estado
+              <span class="font-bold text-[var(--text-primary)]">Usada</span>.
+            </p>
+            @if (submitError()) {
+              <p class="text-xs text-rose-500 font-semibold">{{ submitError() }}</p>
+            }
+          </div>
+
+          <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
+            <button
+              type="button"
+              (click)="backToDetail()"
+              [disabled]="isSubmitting()"
+              class="flex-1 sm:flex-initial px-4 sm:px-5 py-2.5 rounded-xl border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              (click)="handleSubmitRestock()"
+              [disabled]="isSubmitting()"
+              class="flex-1 sm:flex-initial px-4 sm:px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              @if (isSubmitting()) {
+                <div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0"></div>
+                <span>Procesando...</span>
+              } @else {
+                <svg lucideRefreshCw class="w-4 h-4 shrink-0"></svg>
+                <span class="sm:hidden">Confirmar y cerrar</span>
+                <span class="hidden sm:inline">Confirmar Reabastecimiento y Cerrar Orden</span>
+              }
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

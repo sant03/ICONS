@@ -53,6 +53,7 @@ export class Header {
       products: 'Productos',
       'purchase-orders': 'Orden de Compra',
       'purchase-order-detail': 'Orden de Compra',
+      'purchase-order-restock': 'Reabastecer Stock',
       'purchase-order': 'Orden de Compra',
       clients: 'Clientes',
       suppliers: 'Proveedores',

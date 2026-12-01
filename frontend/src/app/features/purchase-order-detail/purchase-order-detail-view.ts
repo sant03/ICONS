@@ -1,5 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   LucideAlertCircle,
   LucideArrowLeft,
@@ -11,6 +11,7 @@ import {
   LucideMail,
   LucideMapPin,
   LucidePackage,
+  LucidePackageCheck,
   LucidePhone,
   LucideShare2,
   LucideShieldCheck,
@@ -35,6 +36,7 @@ import { PurchaseOrdersApi, PurchaseOrderResponse } from '../../core/api';
     LucideMail,
     LucideMapPin,
     LucidePackage,
+    LucidePackageCheck,
     LucidePhone,
     LucideShare2,
     LucideShieldCheck,
@@ -47,6 +49,7 @@ import { PurchaseOrdersApi, PurchaseOrderResponse } from '../../core/api';
 export class PurchaseOrderDetailView implements OnInit {
   protected readonly store = inject(AppStore);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly api = inject(PurchaseOrdersApi);
 
   private rawId = 0;
@@ -146,6 +149,16 @@ export class PurchaseOrderDetailView implements OnInit {
         this.confirmDelete.set(false);
       },
     });
+  }
+
+  protected goToRestock(): void {
+    if (!this.rawId) return;
+    void this.router.navigate(['/purchase-order-restock', this.rawId]);
+  }
+
+  protected editOrder(): void {
+    if (!this.rawId) return;
+    void this.router.navigate(['/purchase-order', this.rawId]);
   }
 
   protected statusBadgeClass(status: PurchaseOrder['status']): string {

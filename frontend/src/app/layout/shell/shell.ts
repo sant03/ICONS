@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AppStore } from '../../core/state/app-store';
 import { Header } from '../header/header';
@@ -14,4 +14,12 @@ import { ToastNotifications } from '../../shared/ui/toast-notifications/toast-no
 })
 export class Shell {
   protected readonly store = inject(AppStore);
+  private readonly destroyRef = inject(DestroyRef);
+
+  constructor() {
+    // Refresca el badge/lista para que las notificaciones generadas por el
+    // job automático aparezcan sin tener que reabrir la campana.
+    const timer = setInterval(() => this.store.loadNotifications(), 30_000);
+    this.destroyRef.onDestroy(() => clearInterval(timer));
+  }
 }
