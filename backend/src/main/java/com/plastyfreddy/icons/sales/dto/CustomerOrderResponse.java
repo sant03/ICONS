@@ -15,6 +15,8 @@ public record CustomerOrderResponse(
     String paymentStatus,
     int totalUnits,
     BigDecimal totalAmount,
+    BigDecimal amountPaid,
+    BigDecimal amountDue,
     String itemsSummary,
     String comments,
     boolean availableForDispatch,

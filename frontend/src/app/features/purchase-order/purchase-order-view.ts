@@ -32,6 +32,7 @@ import { CustomDatePickerComponent } from '../../shared/ui/custom-datepicker/cus
 import { ScheduleOrderDrawer } from '../../shared/ui/schedule-order-drawer/schedule-order-drawer';
 import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
 import { AppStore } from '../../core/state/app-store';
+import { AuthService } from '../../core/auth/auth.service';
 import { PurchaseOrdersApi, CreatePurchaseOrderRequest } from '../../core/api/purchase-orders.api';
 import { SuppliersApi, SupplierResponse } from '../../core/api/suppliers.api';
 import { ProductsApi } from '../../core/api/products.api';
@@ -82,10 +83,18 @@ interface CatalogProduct {
 })
 export class PurchaseOrderView implements OnInit, AfterViewInit {
   protected readonly store = inject(AppStore);
+  private readonly auth = inject(AuthService);
   private readonly api = inject(PurchaseOrdersApi);
   private readonly suppliersApi = inject(SuppliersApi);
   private readonly productsApi = inject(ProductsApi);
   private readonly route = inject(ActivatedRoute);
+
+  protected readonly canCreate = computed(() =>
+    this.auth.currentUser()?.permissions?.includes('PURCHASE_ORDERS_CREATE') ?? false
+  );
+  protected readonly canEdit = computed(() =>
+    this.auth.currentUser()?.permissions?.includes('PURCHASE_ORDERS_EDIT') ?? false
+  );
 
   protected readonly editingOrderId = signal<number | null>(null);
   protected readonly isEditMode = computed(() => this.editingOrderId() !== null);

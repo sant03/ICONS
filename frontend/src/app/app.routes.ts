@@ -15,6 +15,7 @@ import { PurchaseOrdersView } from './features/purchase-orders/purchase-orders-v
 import { PurchaseOrderDetailView } from './features/purchase-order-detail/purchase-order-detail-view';
 import { PurchaseOrderRestockView } from './features/purchase-order-restock/purchase-order-restock-view';
 import { DispatchesView } from './features/dispatches/dispatches-view';
+import { ReconciliationView } from './features/reconciliation/reconciliation-view';
 import { authGuard } from './core/auth/auth.guard';
 
 /**
@@ -63,6 +64,7 @@ export const routes: Routes = [
       { path: 'clients', component: ClientsView },
       { path: 'suppliers', component: SuppliersView },
       { path: 'dispatches', component: DispatchesView },
+      { path: 'reconciliation', component: ReconciliationView },
     ],
   },
 

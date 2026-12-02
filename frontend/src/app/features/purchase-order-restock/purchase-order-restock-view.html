@@ -1,3 +1,14 @@
+@if (!canRestock()) {
+  <div class="flex-1 min-h-0 flex items-center justify-center p-8">
+    <div class="text-center space-y-4">
+      <p class="text-sm text-[var(--text-muted)]">No tienes permisos para reabastecer stock.</p>
+      <button type="button" (click)="goToOrders()"
+        class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs font-bold cursor-pointer">
+        Volver a Órdenes de Compra
+      </button>
+    </div>
+  </div>
+} @else {
 <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 pb-20 overscroll-contain">
   @if (loading()) {
     <div class="flex items-center justify-center h-full py-20">
@@ -389,3 +400,4 @@
     </div>
   }
 </div>
+}

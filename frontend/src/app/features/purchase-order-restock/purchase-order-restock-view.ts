@@ -13,6 +13,7 @@ import {
   LucideRefreshCw,
   LucideXCircle,
 } from '@lucide/angular';
+import { AuthService } from '../../core/auth/auth.service';
 import { PurchaseOrdersApi, PurchaseOrderResponse, ProductsApi, ProductResponse } from '../../core/api';
 
 interface RestockItemRow {
@@ -44,8 +45,13 @@ interface RestockItemRow {
 export class PurchaseOrderRestockView implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
   private readonly ordersApi = inject(PurchaseOrdersApi);
   private readonly productsApi = inject(ProductsApi);
+
+  protected readonly canRestock = computed(() =>
+    this.auth.currentUser()?.permissions?.includes('PURCHASE_ORDERS_RESTOCK') ?? false
+  );
 
   protected readonly loading = signal(true);
   protected readonly order = signal<PurchaseOrderResponse | null>(null);

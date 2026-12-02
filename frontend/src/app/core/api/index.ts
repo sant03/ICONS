@@ -43,7 +43,7 @@ export { AuditApi } from './audit.api';
 export type { AuditLogResponse } from './audit.api';
 
 export { DashboardApi } from './dashboard.api';
-export type { DashboardStats, RecentTransaction } from './dashboard.api';
+export type { DashboardStats, RecentTransaction, ReconciliationResponse, ReconciliationSummary, OrdersSummary, DailyRow } from './dashboard.api';
 
 export { StorageApi } from './storage.api';
 export type { UploadResponse, UploadProgress } from './storage.api';

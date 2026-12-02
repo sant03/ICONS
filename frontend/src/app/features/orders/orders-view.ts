@@ -135,6 +135,7 @@ export class OrdersView implements OnInit {
   protected readonly modalOrderDate = signal(new Date().toISOString().split('T')[0]);
   protected readonly modalOrderCode = signal('');
   protected readonly modalPaymentStatus = signal<ModalPaymentStatus>('Pagado');
+  protected readonly modalPartialAmount = signal('');
   protected readonly modalComments = signal('');
   protected readonly modalSelectedProductId = signal<number | null>(null);
   protected readonly modalItemQty = signal(1);
@@ -192,6 +193,8 @@ export class OrdersView implements OnInit {
       date: o.date,
       units: o.totalUnits,
       totalAmount: o.totalAmount,
+      amountPaid: o.amountPaid,
+      amountDue: o.amountDue,
       itemsSummary: o.itemsSummary ?? undefined,
       paymentStatus: o.paymentStatus ?? undefined,
       comments: o.comments ?? undefined,
@@ -253,11 +256,18 @@ export class OrdersView implements OnInit {
     const itemsSummary = lineItems.map((i) => `${i.name} × ${i.quantity}`).join(', ');
     const date = this.modalOrderDate() || new Date().toISOString().split('T')[0];
 
+    const paymentStatus = this.modalPaymentStatus();
+    const totalAmount = this.modalComputedTotalAmount();
+    const amountPaid = paymentStatus === 'Pagado' ? totalAmount
+      : paymentStatus === 'Abono' ? (parseFloat(this.modalPartialAmount()) || 0)
+      : 0;
+
     this.api.create({
       customerId: customer?.id,
       customerName: this.modalClientName().trim(),
       date,
-      paymentStatus: this.modalPaymentStatus(),
+      paymentStatus,
+      amountPaid,
       comments: this.modalComments().trim() || undefined,
       itemsSummary,
       items: lineItems.map((i) => ({
@@ -354,6 +364,7 @@ export class OrdersView implements OnInit {
     this.modalOrderDate.set(new Date().toISOString().split('T')[0]);
     this.modalOrderCode.set(String(this.orders().length + 1));
     this.modalPaymentStatus.set('Pagado');
+    this.modalPartialAmount.set('');
     this.modalComments.set('');
     this.modalSelectedProductId.set(null);
     this.modalItemQty.set(1);
@@ -458,6 +469,7 @@ export class OrdersView implements OnInit {
     this.modalOrderDate.set(order.date);
     this.modalOrderCode.set(order.orderNumber);
     this.modalPaymentStatus.set((order.paymentStatus as ModalPaymentStatus) ?? 'Pagado');
+    this.modalPartialAmount.set(order.amountPaid != null && order.paymentStatus === 'Abono' ? String(order.amountPaid) : '');
     this.modalComments.set(order.comments ?? '');
     this.modalSelectedProductId.set(null);
     this.modalItemQty.set(1);
@@ -492,12 +504,18 @@ export class OrdersView implements OnInit {
     const customer = this.apiCustomers().find((c) => c.name === this.modalClientName().trim());
     const lineItems = this.modalOrderLineItems();
     const date = this.modalOrderDate() || new Date().toISOString().split('T')[0];
+    const editPaymentStatus = this.modalPaymentStatus();
+    const editTotal = this.modalComputedTotalAmount();
+    const editAmountPaid = editPaymentStatus === 'Pagado' ? editTotal
+      : editPaymentStatus === 'Abono' ? (parseFloat(this.modalPartialAmount()) || 0)
+      : 0;
 
     this.api.update(id, {
       customerId: customer?.id,
       customerName: this.modalClientName().trim(),
       date,
-      paymentStatus: this.modalPaymentStatus(),
+      paymentStatus: editPaymentStatus,
+      amountPaid: editAmountPaid,
       comments: this.modalComments().trim() || undefined,
       items: lineItems.map((i) => ({
         productId: i.productId,

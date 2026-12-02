@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   LucideAlertCircle,
@@ -21,6 +21,7 @@ import {
 } from '@lucide/angular';
 import { PurchaseOrder } from '../../core/models/types';
 import { AppStore } from '../../core/state/app-store';
+import { AuthService } from '../../core/auth/auth.service';
 import { PurchaseOrdersApi, PurchaseOrderResponse } from '../../core/api';
 
 @Component({
@@ -50,7 +51,18 @@ export class PurchaseOrderDetailView implements OnInit {
   protected readonly store = inject(AppStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
   private readonly api = inject(PurchaseOrdersApi);
+
+  protected readonly canEdit = computed(() =>
+    this.auth.currentUser()?.permissions?.includes('PURCHASE_ORDERS_EDIT') ?? false
+  );
+  protected readonly canDelete = computed(() =>
+    this.auth.currentUser()?.permissions?.includes('PURCHASE_ORDER_DELETE') ?? false
+  );
+  protected readonly canRestock = computed(() =>
+    this.auth.currentUser()?.permissions?.includes('PURCHASE_ORDERS_RESTOCK') ?? false
+  );
 
   private rawId = 0;
 

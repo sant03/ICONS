@@ -122,8 +122,8 @@
             <div
               class="flex-1 flex items-center justify-between min-w-0 overflow-hidden whitespace-nowrap transition-all duration-500 ease-in-out"
               [class]="store.sidebarCollapsed()
-                ? 'lg:max-w-0 lg:opacity-0 lg:ml-0 pointer-events-none'
-                : 'max-w-[200px] opacity-100 ml-3'"
+                ? 'lg:max-w-0 lg:opacity-0 lg:ml-0 lg:pr-0 pointer-events-none'
+                : 'max-w-[200px] opacity-100 ml-3 pr-1.5 py-1'"
             >
               <span class="truncate font-medium text-xs">{{ item.label }}</span>
 
@@ -141,7 +141,10 @@
                   </span>
                 }
                 @if (item.highlight && !isActive) {
-                  <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                  <span class="relative flex h-2 w-2 shrink-0">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                  </span>
                 }
                 @if (isActive) {
                   <svg lucideChevronRight class="w-3.5 h-3.5 text-cyan-500/80 dark:text-cyan-400/80"></svg>

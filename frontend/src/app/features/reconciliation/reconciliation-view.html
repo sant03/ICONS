@@ -1,0 +1,584 @@
+<div class="h-full flex flex-col min-h-0 overflow-hidden">
+  <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 lg:p-8 space-y-6 pb-6 lg:pb-10">
+
+  <!-- Header -->
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[var(--border-color)] pb-6 animate-fade-down">
+    <div class="space-y-1">
+      <div class="flex items-center gap-2 text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">
+        <button type="button" (click)="goBack()" class="hover:text-cyan-500 cursor-pointer flex items-center gap-1">
+          <svg lucideArrowLeft class="w-3.5 h-3.5"></svg>
+          <span>FINANZAS</span>
+        </button>
+        <span>&gt;</span>
+        <span class="text-cyan-500">CONCILIACIÓN Y ARQUEO</span>
+      </div>
+      <h1 class="text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
+        Conciliación de Ventas y Pedidos
+      </h1>
+      <p class="text-xs text-[var(--text-muted)]">
+        Unifica ingresos de ventas directas y pedidos para realizar el arqueo diario o semanal.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <!-- Period Switcher -->
+      <div class="inline-flex p-1 rounded-2xl bg-[var(--bg-tertiary)] border border-[var(--border-color)]">
+        @for (p of [
+          { id: 'daily', label: 'Hoy (Día)' },
+          { id: 'weekly', label: 'Semanal' },
+          { id: 'all', label: 'Todo' }
+        ]; track p.id) {
+          <button type="button" (click)="setPeriod($any(p.id))"
+            [class]="'px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ' +
+              (period() === p.id
+                ? 'bg-cyan-500 text-white shadow-sm'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]')">
+            <svg lucideCalendar class="w-3.5 h-3.5"></svg>
+            <span>{{ p.label }}</span>
+          </button>
+        }
+      </div>
+
+      <button type="button" (click)="exportCsv()"
+        class="px-4 py-2 rounded-xl bg-[var(--bg-card)] hover:bg-[var(--bg-tertiary)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] flex items-center gap-2 transition-colors cursor-pointer">
+        <svg lucideDownload class="w-3.5 h-3.5 text-cyan-500"></svg>
+        <span>Exportar Arqueo</span>
+      </button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <!-- Loading State -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      @for (i of [1,2,3,4]; track i) {
+        <div class="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-3 animate-pulse">
+          <div class="h-3 w-24 rounded bg-[var(--bg-tertiary)]"></div>
+          <div class="h-7 w-32 rounded bg-[var(--bg-tertiary)]"></div>
+          <div class="h-3 w-20 rounded bg-[var(--bg-tertiary)]"></div>
+        </div>
+      }
+    </div>
+  } @else if (error()) {
+    <!-- Error State -->
+    <div class="p-6 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-center space-y-2">
+      <p class="text-rose-500 font-semibold text-sm">{{ error() }}</p>
+      <button type="button" (click)="fetchData()"
+        class="px-4 py-2 rounded-xl bg-rose-500 text-white text-xs font-semibold cursor-pointer">
+        Reintentar
+      </button>
+    </div>
+  } @else {
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-fade-down stagger-1">
+      <!-- Total Ingresos Conciliados -->
+      <div class="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-2 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">TOTAL INGRESOS CONCILIADOS</span>
+          <div class="p-2 rounded-xl bg-emerald-500/10 text-emerald-500">
+            <svg lucideDollarSign class="w-4 h-4"></svg>
+          </div>
+        </div>
+        <p class="text-2xl font-black font-mono text-emerald-500">{{ formatMoney(expectedTotal()) }}</p>
+        <p class="text-[11px] text-[var(--text-muted)]">{{ periodLabels[period()] }}</p>
+      </div>
+
+      <!-- Ventas Directas -->
+      <div class="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-2 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">VENTAS DIRECTAS</span>
+          <div class="p-2 rounded-xl bg-cyan-500/10 text-cyan-500">
+            <svg lucideTrendingUp class="w-4 h-4"></svg>
+          </div>
+        </div>
+        <p class="text-2xl font-black font-mono text-[var(--text-primary)]">{{ formatMoney(salesTotal()) }}</p>
+        <p class="text-[11px] text-cyan-500 font-semibold">{{ salesCount() }} ventas registradas</p>
+      </div>
+
+      <!-- Pedidos Cobrados -->
+      <div class="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-2 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">PEDIDOS COBRADOS</span>
+          <div class="p-2 rounded-xl bg-indigo-500/10 text-indigo-500">
+            <svg lucideShoppingBag class="w-4 h-4"></svg>
+          </div>
+        </div>
+        <p class="text-2xl font-black font-mono text-[var(--text-primary)]">{{ formatMoney(ordersPaidTotal()) }}</p>
+        <p class="text-[11px] text-indigo-500 font-semibold">{{ ordersPaidCount() }} pedidos pagados</p>
+      </div>
+
+      <!-- Pendiente por Cobrar -->
+      <div class="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-2 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">PENDIENTE POR COBRAR</span>
+          <div class="p-2 rounded-xl bg-amber-500/10 text-amber-500">
+            <svg lucideTriangleAlert class="w-4 h-4"></svg>
+          </div>
+        </div>
+        <p class="text-2xl font-black font-mono text-amber-500">{{ formatMoney(pendingTotal()) }}</p>
+        <p class="text-[11px] text-[var(--text-muted)]">{{ pendingCount() }} pendientes/abono</p>
+      </div>
+    </div>
+
+    <!-- Main Split: Unified Table (Left) + Arqueo Panel (Right on desktop / Bottom Drawer on mobile) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left: Unified Movements Table -->
+      <div class="lg:col-span-8 bg-[var(--bg-card)] rounded-3xl border border-[var(--border-color)] shadow-sm overflow-hidden flex flex-col animate-fade-down stagger-2">
+        <div class="p-5 border-b border-[var(--border-color)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <!-- Source Filter Tabs -->
+          <div class="flex flex-wrap items-center gap-1.5 bg-[var(--bg-tertiary)] p-1 rounded-xl border border-[var(--border-color)]">
+            @for (tab of [
+              { id: 'all', label: 'Todos' },
+              { id: 'Venta', label: 'Ventas' },
+              { id: 'Pedido', label: 'Pedidos' },
+              { id: 'pending', label: 'Por Cobrar' }
+            ]; track tab.id) {
+              <button type="button" (click)="setSourceFilter($any(tab.id))"
+                [class]="'px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ' +
+                  (sourceFilter() === tab.id
+                    ? 'bg-cyan-500 text-white'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]')">
+                {{ tab.label }}
+              </button>
+            }
+          </div>
+
+          <!-- Search -->
+          <div class="relative w-full sm:w-56">
+            <svg lucideSearch class="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--text-muted)]"></svg>
+            <input type="text" [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)"
+              placeholder="Buscar cliente o ref..."
+              class="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] focus:outline-none focus:border-cyan-500" />
+          </div>
+        </div>
+
+        <!-- Desktop Table -->
+        <div class="hidden md:block overflow-x-auto flex-1">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border-color)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] bg-[var(--bg-tertiary)]/40">
+                <th class="py-3 px-4">Referencia</th>
+                <th class="py-3 px-4">Origen</th>
+                <th class="py-3 px-4">Cliente & Detalle</th>
+                <th class="py-3 px-4">Estado</th>
+                <th class="py-3 px-4 text-right">Monto</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--border-color)] text-xs">
+              @if (visibleRows().length === 0) {
+                <tr>
+                  <td colspan="5" class="py-10 px-4 text-center">
+                    <ng-container [ngTemplateOutlet]="movementsEmptyState" />
+                  </td>
+                </tr>
+              } @else {
+                @for (row of visibleRows(); track row.id) {
+                  <tr class="hover:bg-[var(--bg-tertiary)]/40 transition-colors">
+                    <td class="py-3.5 px-4 font-mono font-bold text-cyan-500">
+                      {{ row.reference }}
+                      <p class="text-[10px] font-normal text-[var(--text-muted)]">{{ row.date }}</p>
+                    </td>
+                    <td class="py-3.5 px-4">
+                      <span [class]="'px-2.5 py-0.5 rounded-full text-[10px] font-bold ' +
+                        (row.source === 'Venta'
+                          ? 'bg-cyan-500/10 text-cyan-500 border border-cyan-500/20'
+                          : 'bg-indigo-500/10 text-indigo-500 border border-indigo-500/20')">
+                        {{ row.source }}
+                      </span>
+                    </td>
+                    <td class="py-3.5 px-4">
+                      <p class="font-semibold text-[var(--text-primary)]">{{ row.client }}</p>
+                      <p class="text-[11px] text-[var(--text-muted)]">{{ row.detail }}</p>
+                    </td>
+                    <td class="py-3.5 px-4">
+                      <span [class]="'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ' +
+                        (row.isPaid ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500')">
+                        {{ row.statusLabel }}
+                      </span>
+                    </td>
+                    <td class="py-3.5 px-4 text-right font-mono font-bold text-[var(--text-primary)]">
+                      {{ formatMoney(row.amount) }}
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Mobile Cards -->
+        <div class="md:hidden flex-1 overflow-y-auto divide-y divide-[var(--border-color)]">
+          @if (visibleRows().length === 0) {
+            <div class="py-10 px-4 text-center">
+              <ng-container [ngTemplateOutlet]="movementsEmptyState" />
+            </div>
+          } @else {
+            @for (row of visibleRows(); track row.id) {
+              <div class="p-4 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono font-bold text-cyan-500 text-sm">{{ row.reference }}</span>
+                  <span [class]="'px-2.5 py-0.5 rounded-full text-[10px] font-bold ' +
+                    (row.source === 'Venta'
+                      ? 'bg-cyan-500/10 text-cyan-500 border border-cyan-500/20'
+                      : 'bg-indigo-500/10 text-indigo-500 border border-indigo-500/20')">
+                    {{ row.source }}
+                  </span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <div>
+                    <p class="text-xs font-semibold text-[var(--text-primary)]">{{ row.client }}</p>
+                    <p class="text-[11px] text-[var(--text-muted)]">{{ row.detail }}</p>
+                  </div>
+                  <p class="font-mono font-bold text-sm text-[var(--text-primary)]">{{ formatMoney(row.amount) }}</p>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] text-[var(--text-muted)]">{{ row.date }}</span>
+                  <span [class]="'px-2 py-0.5 rounded-full text-[10px] font-bold ' +
+                    (row.isPaid ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500')">
+                    {{ row.statusLabel }}
+                  </span>
+                </div>
+              </div>
+            }
+          }
+        </div>
+      </div>
+
+      <!-- Shared Empty State / No Coincidence Template for Movements Table -->
+      <ng-template #movementsEmptyState>
+        <div class="flex flex-col items-center justify-center p-4 text-center animate-fade-up">
+          @if (periodRows().length === 0) {
+            <div class="w-44 h-36 sm:w-52 sm:h-40 mb-3 flex items-center justify-center">
+              <img
+                src="/illustrations/undraw_no_data.svg"
+                alt="Sin movimientos registrados"
+                class="max-w-full max-h-full object-contain"
+              />
+            </div>
+            <h4 class="text-sm sm:text-base font-bold text-[var(--text-primary)]">
+              {{ unifiedRows().length > 0 && period() !== 'all' ? 'Sin movimientos en este período' : 'No hay movimientos registrados' }}
+            </h4>
+            <p class="mt-1 text-xs text-[var(--text-muted)] max-w-sm">
+              @if (unifiedRows().length > 0 && period() !== 'all') {
+                No se registraron ventas ni pedidos dentro de "{{ periodLabels[period()] }}".
+              } @else {
+                Aún no existen ventas directas ni pedidos para conciliar en el sistema.
+              }
+            </p>
+            @if (unifiedRows().length > 0 && period() !== 'all') {
+              <button
+                type="button"
+                (click)="setPeriod('all')"
+                class="mt-4 px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs font-semibold shadow-md shadow-cyan-500/20 transition-all cursor-pointer hover:scale-105 active:scale-95"
+              >
+                Ver todo el historial
+              </button>
+            }
+          } @else {
+            <div class="w-40 h-32 sm:w-48 sm:h-36 mb-3 flex items-center justify-center">
+              <img
+                src="/illustrations/undraw_no_results.svg"
+                alt="Sin coincidencias"
+                class="max-w-full max-h-full object-contain"
+              />
+            </div>
+            <h4 class="text-sm sm:text-base font-bold text-[var(--text-primary)]">
+              No se encontraron coincidencias
+            </h4>
+            <p class="mt-1 text-xs text-[var(--text-muted)] max-w-sm">
+              @if (searchTerm().trim()) {
+                No hay movimientos que coincidan con <span class="font-semibold text-cyan-500">"{{ searchTerm() }}"</span>.
+              } @else {
+                No hay movimientos para el filtro seleccionado.
+              }
+            </p>
+            <button
+              type="button"
+              (click)="clearFilters()"
+              class="mt-4 px-4 py-2 rounded-xl bg-[var(--bg-tertiary)] hover:bg-[var(--border-color)] border border-[var(--border-color)] text-xs font-semibold text-cyan-500 transition-colors cursor-pointer"
+            >
+              Restablecer filtros
+            </button>
+          }
+        </div>
+      </ng-template>
+
+      <!-- Right: Arqueo de Caja (Inline card on desktop, Mobile Bottom Drawer <lg) -->
+      @if (isArqueoDrawerOpen()) {
+        <div
+          class="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs lg:hidden animate-fade-in"
+          (click)="closeArqueoDrawer()"
+          aria-hidden="true"
+        ></div>
+      }
+
+      <div
+        appSwipeDismiss
+        direction="down"
+        (dismiss)="closeArqueoDrawer()"
+        [class]="
+          'fixed inset-x-0 bottom-0 top-16 z-50 flex flex-col overflow-hidden bg-[var(--bg-primary)] rounded-t-3xl shadow-2xl border-t border-[var(--border-color)] ' +
+          'lg:static lg:inset-auto lg:z-auto lg:col-span-4 lg:translate-y-0 lg:pointer-events-auto lg:bg-transparent lg:rounded-none lg:border-t-0 lg:shadow-none lg:overflow-visible lg:block ' +
+          (isArqueoDrawerReady() ? 'transition-transform duration-300 ease-out ' : '') +
+          (isArqueoDrawerOpen()
+            ? 'translate-y-0 pointer-events-auto'
+            : 'translate-y-full pointer-events-none' + (isArqueoDrawerReady() ? '' : ' max-lg:hidden'))
+        "
+      >
+        <!-- Mobile Drawer Top Bar -->
+        <div class="lg:hidden shrink-0 px-5 pt-2.5 pb-3 border-b border-[var(--border-color)] bg-[var(--bg-card)] rounded-t-3xl space-y-2">
+          <div class="flex justify-center">
+            <div class="w-10 h-1 rounded-full bg-[var(--border-color)]"></div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-full bg-cyan-500/10 text-cyan-500 flex items-center justify-center">
+                <svg lucideCalculator class="w-4 h-4"></svg>
+              </div>
+              <div>
+                <h2 class="text-sm font-bold text-[var(--text-primary)]">Arqueo de Caja</h2>
+                <p class="text-[10px] text-[var(--text-muted)]">{{ periodLabels[period()] }}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" (click)="autofillExpected()"
+                class="px-2.5 py-1.5 rounded-lg bg-cyan-500/10 text-cyan-500 text-[11px] font-semibold cursor-pointer">
+                Autocompletar
+              </button>
+              <button
+                type="button"
+                (click)="closeArqueoDrawer()"
+                aria-label="Cerrar arqueo de caja"
+                class="p-2 rounded-xl bg-[var(--bg-tertiary)] hover:bg-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              >
+                <svg lucideX class="w-4 h-4"></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 lg:p-0 lg:overflow-visible">
+          <div class="lg:bg-[var(--bg-card)] lg:rounded-3xl lg:border lg:border-[var(--border-color)] lg:p-6 space-y-5 lg:shadow-sm lg:animate-fade-down stagger-2">
+            <div class="hidden lg:flex items-center justify-between border-b border-[var(--border-color)] pb-3">
+              <div class="flex items-center gap-2">
+                <svg lucideCalculator class="w-5 h-5 text-cyan-500"></svg>
+                <h2 class="text-base font-bold text-[var(--text-primary)]">Arqueo de Caja</h2>
+              </div>
+              <button type="button" (click)="autofillExpected()"
+                class="text-[11px] font-semibold text-cyan-500 hover:underline cursor-pointer">
+                Autocompletar
+              </button>
+            </div>
+
+            @if (justClosed()) {
+              <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-xs font-semibold flex items-center gap-2 animate-fade-down">
+                <svg lucideCheckCircle class="w-4 h-4 shrink-0"></svg>
+                <span>Arqueo cerrado y registrado en el historial.</span>
+              </div>
+            }
+
+            <div class="space-y-4">
+              <!-- Efectivo -->
+              <div class="space-y-1">
+                <label class="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                  <svg lucideWallet class="w-3.5 h-3.5 text-emerald-500"></svg>
+                  Efectivo Contado ($)
+                </label>
+                <input type="number" min="0" [ngModel]="cashCounted()" (ngModelChange)="cashCounted.set($event)"
+                  placeholder="0"
+                  class="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] font-mono font-bold focus:outline-none focus:border-cyan-500" />
+              </div>
+
+              <!-- Transferencias -->
+              <div class="space-y-1">
+                <label class="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                  <svg lucideCreditCard class="w-3.5 h-3.5 text-cyan-500"></svg>
+                  Transferencias / Datáfono ($)
+                </label>
+                <input type="number" min="0" [ngModel]="bankTransfers()" (ngModelChange)="bankTransfers.set($event)"
+                  placeholder="0"
+                  class="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] font-mono font-bold focus:outline-none focus:border-cyan-500" />
+              </div>
+
+              <!-- Gastos -->
+              <div class="space-y-1">
+                <label class="text-xs font-semibold text-[var(--text-primary)]">
+                  Gastos / Egresos Menores ($)
+                </label>
+                <input type="number" min="0" [ngModel]="minorExpenses()" (ngModelChange)="minorExpenses.set($event)"
+                  class="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] font-mono focus:outline-none focus:border-cyan-500" />
+              </div>
+
+              <!-- Live Comparison -->
+              <div class="p-4 rounded-2xl bg-[var(--bg-tertiary)]/70 border border-[var(--border-color)] space-y-2 text-xs">
+                <div class="flex justify-between">
+                  <span class="text-[var(--text-muted)]">Esperado en Sistema:</span>
+                  <span class="font-mono font-bold text-[var(--text-primary)]">{{ formatMoney(expectedTotal()) }}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-[var(--text-muted)]">Total Reportado:</span>
+                  <span class="font-mono font-bold text-cyan-500">{{ formatMoney(reportedTotal()) }}</span>
+                </div>
+                <div class="pt-2 border-t border-[var(--border-color)] flex justify-between items-center">
+                  <span class="font-bold text-[var(--text-primary)]">Diferencia:</span>
+                  @if (!hasCountInput()) {
+                    <span class="font-mono font-black text-sm text-emerald-500">Pendiente conteo</span>
+                  } @else if (difference() === 0) {
+                    <span class="font-mono font-black text-sm text-emerald-500">$0 (Cuadrado)</span>
+                  } @else if (difference() > 0) {
+                    <span class="font-mono font-black text-sm text-cyan-500">+{{ formatMoney(difference()) }} (Sobrante)</span>
+                  } @else {
+                    <span class="font-mono font-black text-sm text-rose-500">-{{ formatMoney(-difference()) }} (Faltante)</span>
+                  }
+                </div>
+              </div>
+
+              <!-- Observaciones -->
+              <div class="space-y-1">
+                <label class="text-xs font-semibold text-[var(--text-primary)]">
+                  Observaciones del Cierre
+                </label>
+                <textarea rows="2" [ngModel]="closingNotes()" (ngModelChange)="closingNotes.set($event)"
+                  placeholder="Notas sobre billetes, transferencias o novedades..."
+                  class="w-full px-3 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] focus:outline-none focus:border-cyan-500 resize-none">
+                </textarea>
+              </div>
+
+              <!-- Close button -->
+              <button
+                type="button"
+                (click)="closeArqueo()"
+                [disabled]="isClosing()"
+                class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold shadow-lg shadow-cyan-500/20 flex items-center justify-center gap-2 transition-all cursor-pointer"
+              >
+                @if (isClosing()) {
+                  <div class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                  <span>Registrando arqueo...</span>
+                } @else {
+                  <svg lucideLock class="w-3.5 h-3.5"></svg>
+                  <span>Cerrar y Registrar Arqueo</span>
+                }
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Closed Audits History (Inline card on desktop when >0, Mobile Bottom Drawer <lg) -->
+    @if (isHistoryDrawerOpen()) {
+      <div
+        class="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs lg:hidden animate-fade-in"
+        (click)="closeHistoryDrawer()"
+        aria-hidden="true"
+      ></div>
+    }
+
+    <div
+      appSwipeDismiss
+      direction="down"
+      (dismiss)="closeHistoryDrawer()"
+      [class]="
+        'fixed inset-x-0 bottom-0 top-16 z-50 flex flex-col overflow-hidden bg-[var(--bg-primary)] rounded-t-3xl shadow-2xl border-t border-[var(--border-color)] ' +
+        'lg:static lg:inset-auto lg:z-auto lg:translate-y-0 lg:pointer-events-auto lg:bg-transparent lg:rounded-none lg:border-t-0 lg:shadow-none lg:overflow-visible ' +
+        (closedHistory().length > 0 ? 'lg:block ' : 'lg:hidden ') +
+        (isHistoryDrawerReady() ? 'transition-transform duration-300 ease-out ' : '') +
+        (isHistoryDrawerOpen()
+          ? 'translate-y-0 pointer-events-auto'
+          : 'translate-y-full pointer-events-none' + (isHistoryDrawerReady() ? '' : ' max-lg:hidden'))
+      "
+    >
+      <!-- Mobile Drawer Top Bar -->
+      <div class="lg:hidden shrink-0 px-5 pt-2.5 pb-3 border-b border-[var(--border-color)] bg-[var(--bg-card)] rounded-t-3xl space-y-2">
+        <div class="flex justify-center">
+          <div class="w-10 h-1 rounded-full bg-[var(--border-color)]"></div>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full bg-cyan-500/10 text-cyan-500 flex items-center justify-center">
+              <svg lucideHistory class="w-4 h-4"></svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-[var(--text-primary)]">
+                Historial de Arqueos Cerrados ({{ closedHistory().length }})
+              </h3>
+              <p class="text-[10px] text-[var(--text-muted)]">Registros de cierres de caja</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            (click)="closeHistoryDrawer()"
+            aria-label="Cerrar historial de arqueos"
+            class="p-2 rounded-xl bg-[var(--bg-tertiary)] hover:bg-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+          >
+            <svg lucideX class="w-4 h-4"></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 lg:p-0 lg:overflow-visible">
+        <div class="lg:bg-[var(--bg-card)] lg:rounded-3xl lg:border lg:border-[var(--border-color)] lg:p-6 space-y-4 lg:animate-fade-down">
+          <h3 class="hidden lg:flex text-sm font-bold text-[var(--text-primary)] items-center gap-2">
+            <svg lucideHistory class="w-4 h-4 text-cyan-500"></svg>
+            Historial de Arqueos Cerrados ({{ closedHistory().length }})
+          </h3>
+
+          @if (closedHistory().length === 0) {
+            <div class="py-12 px-4 text-center space-y-2 rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--bg-card)]">
+              <div class="w-12 h-12 rounded-2xl bg-cyan-500/10 text-cyan-500 flex items-center justify-center mx-auto">
+                <svg lucideHistory class="w-6 h-6"></svg>
+              </div>
+              <p class="text-sm font-bold text-[var(--text-primary)]">Sin arqueos cerrados</p>
+              <p class="text-xs text-[var(--text-muted)] max-w-xs mx-auto">
+                Cuando registres un cierre en Arqueo de Caja aparecerá listado aquí.
+              </p>
+            </div>
+          } @else {
+            <div class="divide-y divide-[var(--border-color)] text-xs">
+              @for (item of closedHistory(); track item.id) {
+                <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <span class="font-mono font-bold text-cyan-500 mr-2">{{ item.id }}</span>
+                    <span class="font-semibold text-[var(--text-primary)]">{{ item.periodLabel }}</span>
+                    <span class="text-[var(--text-muted)] ml-2">• {{ item.closedAt }} ({{ item.responsible }})</span>
+                    <p class="text-[11px] text-[var(--text-muted)] mt-0.5">{{ item.notes }}</p>
+                  </div>
+                  <div class="flex items-center gap-4 font-mono shrink-0">
+                    <span class="text-[var(--text-secondary)]">Esperado: {{ formatMoney(item.expectedAmount) }}</span>
+                    <span [class]="'font-bold ' +
+                      (item.difference === 0 ? 'text-emerald-500' : item.difference > 0 ? 'text-cyan-500' : 'text-rose-500')">
+                      Dif: {{ formatMoney(item.difference) }}
+                    </span>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+  </div>
+
+  <!-- Fixed Mobile Footer Actions (lg:hidden) -->
+  @if (!loading() && !error()) {
+    <div class="lg:hidden shrink-0 px-4 py-3 border-t border-[var(--border-color)] bg-[var(--bg-secondary)]/95 backdrop-blur-md flex items-center gap-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] z-30">
+      <button
+        type="button"
+        (click)="openArqueoDrawer()"
+        class="flex-1 py-2.5 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs font-bold shadow-lg shadow-cyan-500/20 flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer"
+      >
+        <svg lucideCalculator class="w-4 h-4"></svg>
+        <span>Arqueo de Caja</span>
+      </button>
+      <button
+        type="button"
+        (click)="openHistoryDrawer()"
+        class="flex-1 py-2.5 px-3 rounded-xl bg-[var(--bg-card)] hover:bg-[var(--bg-tertiary)] border border-[var(--border-color)] text-[var(--text-primary)] text-xs font-bold flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer"
+      >
+        <svg lucideHistory class="w-4 h-4 text-cyan-500"></svg>
+        <span>Historial ({{ closedHistory().length }})</span>
+      </button>
+    </div>
+  }
+</div>

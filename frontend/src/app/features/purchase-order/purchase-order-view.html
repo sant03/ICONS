@@ -1,3 +1,14 @@
+@if (!(isEditMode() ? canEdit() : canCreate())) {
+  <div class="h-full flex items-center justify-center p-8">
+    <div class="text-center space-y-4">
+      <p class="text-sm text-[var(--text-muted)]">No tienes permisos para {{ isEditMode() ? 'editar' : 'crear' }} órdenes de compra.</p>
+      <button type="button" (click)="store.navigate('purchase-orders')"
+        class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs font-bold cursor-pointer">
+        Volver a Órdenes de Compra
+      </button>
+    </div>
+  </div>
+} @else {
 <div class="h-full overflow-y-auto overflow-x-hidden md:overflow-hidden md:flex md:flex-col md:min-h-0 animate-fade-in">
   <!-- Header -->
   <div class="shrink-0 p-4 lg:p-8 pb-6 border-b border-[var(--border-color)] bg-[var(--bg-primary)] animate-fade-down">
@@ -687,3 +698,4 @@
 </div>
 
 <app-schedule-order-drawer />
+}

@@ -52,6 +52,14 @@ public class CustomerOrder extends TenantAwareEntity {
     @Builder.Default
     private BigDecimal totalAmount = BigDecimal.ZERO;
 
+    @Column(name = "amount_paid", nullable = false, precision = 12, scale = 2)
+    @Builder.Default
+    private BigDecimal amountPaid = BigDecimal.ZERO;
+
+    @Column(name = "amount_due", nullable = false, precision = 12, scale = 2)
+    @Builder.Default
+    private BigDecimal amountDue = BigDecimal.ZERO;
+
     @Column(name = "items_summary", length = 500)
     private String itemsSummary;
 

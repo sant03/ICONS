@@ -57,7 +57,7 @@ public class PurchaseOrderController {
     }
 
     @PostMapping("/{id}/restock")
-    @PreAuthorize("hasAuthority('PURCHASE_ORDERS_EDIT')")
+    @PreAuthorize("hasAuthority('PURCHASE_ORDERS_RESTOCK')")
     public PurchaseOrderResponse restock(
             @PathVariable Long id,
             @Valid @RequestBody RestockPurchaseOrderRequest request) {

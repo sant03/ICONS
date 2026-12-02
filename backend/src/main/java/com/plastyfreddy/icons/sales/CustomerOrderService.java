@@ -111,6 +111,10 @@ public class CustomerOrderService {
         order.setTotalUnits(totalUnits);
         order.setTotalAmount(totalAmount);
 
+        BigDecimal amountPaid = resolveAmountPaid(request.amountPaid(), paymentStatus, totalAmount);
+        order.setAmountPaid(amountPaid);
+        order.setAmountDue(totalAmount.subtract(amountPaid));
+
         order = orderRepository.save(order);
         return toResponse(order);
     }
@@ -198,7 +202,12 @@ public class CustomerOrderService {
 
         String paymentStatus = (request.paymentStatus() != null && !request.paymentStatus().isBlank())
             ? request.paymentStatus().trim() : order.getPaymentStatus();
+        order.setPaymentStatus(paymentStatus);
         order.setStatus("Pagado".equalsIgnoreCase(paymentStatus) ? "COMPLETED" : "PENDING");
+
+        BigDecimal amountPaid = resolveAmountPaid(request.amountPaid(), paymentStatus, totalAmount);
+        order.setAmountPaid(amountPaid);
+        order.setAmountDue(totalAmount.subtract(amountPaid));
 
         return toResponse(order);
     }
@@ -255,6 +264,13 @@ public class CustomerOrderService {
         order.setTotalAmount(totalAmount);
     }
 
+    private BigDecimal resolveAmountPaid(BigDecimal requested, String paymentStatus, BigDecimal total) {
+        if ("Pagado".equalsIgnoreCase(paymentStatus)) return total;
+        if ("Pendiente".equalsIgnoreCase(paymentStatus)) return BigDecimal.ZERO;
+        if (requested != null) return requested;
+        return BigDecimal.ZERO;
+    }
+
     private CustomerOrderResponse toResponse(CustomerOrder o) {
         var saleIds = o.getSales().stream().map(Sale::getId).toList();
         List<CustomerOrderItemResponse> items;
@@ -277,6 +293,7 @@ public class CustomerOrderService {
             o.getId(), o.getCode(), o.getCustomerId(), o.getCustomerName(),
             o.getDate(), o.getStatus(), o.getPaymentStatus(),
             o.getTotalUnits(), o.getTotalAmount(),
+            o.getAmountPaid(), o.getAmountDue(),
             o.getItemsSummary(), o.getComments(),
             o.isAvailableForDispatch(),
             items, saleIds, o.getCreatedAt()

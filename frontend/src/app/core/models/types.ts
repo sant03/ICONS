@@ -28,7 +28,8 @@ export type ViewMode =
   | 'settings'
   | 'clients'
   | 'suppliers'
-  | 'dispatches';
+  | 'dispatches'
+  | 'reconciliation';
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -76,6 +77,8 @@ export interface OrderItem {
   date: string;
   units: number;
   totalAmount?: number;
+  amountPaid?: number;
+  amountDue?: number;
   itemsSummary?: string;
   paymentStatus?: string;
   comments?: string;

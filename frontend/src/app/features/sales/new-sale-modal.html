@@ -101,25 +101,72 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
-          <input
-            type="checkbox"
-            id="payFull"
-            name="payFull"
-            [ngModel]="payFull()"
-            (ngModelChange)="payFull.set($event)"
-            class="rounded text-cyan-500 focus:ring-cyan-500"
-          />
-          <label for="payFull" class="text-xs font-medium text-[var(--text-secondary)] cursor-pointer">
-            Pago completo al momento
-          </label>
+        <div class="space-y-1.5">
+          <label class="text-xs font-semibold text-[var(--text-primary)]">Estado de Pago</label>
+          <div class="flex gap-1.5">
+            @for (opt of $any([
+              { id: 'pagado', label: 'Pago Completo', color: 'emerald' },
+              { id: 'abono', label: 'Abono', color: 'amber' },
+              { id: 'debe', label: 'Debe', color: 'rose' }
+            ]); track opt.id) {
+              <button
+                type="button"
+                (click)="paymentMode.set($any(opt.id))"
+                [class]="'flex-1 py-2 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ' +
+                  (paymentMode() === opt.id
+                    ? (opt.color === 'emerald'
+                        ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-500'
+                        : opt.color === 'amber'
+                          ? 'bg-amber-500/15 border-amber-500/50 text-amber-500'
+                          : 'bg-rose-500/15 border-rose-500/50 text-rose-500')
+                    : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-muted)] hover:border-[var(--text-muted)]')"
+              >
+                {{ opt.label }}
+              </button>
+            }
+          </div>
         </div>
 
-        <div class="p-3 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] flex justify-between items-center text-xs">
-          <span class="text-[var(--text-muted)] font-semibold">Total a Cobrar:</span>
-          <span class="font-mono font-black text-cyan-500 text-base">
-            ${{ totalAmount() | number:'1.0-0' }}
-          </span>
+        @if (paymentMode() === 'abono') {
+          <div class="space-y-1">
+            <label class="text-xs font-semibold text-[var(--text-primary)]" for="sale-partial">Monto Abonado ($)</label>
+            <input
+              id="sale-partial"
+              name="partialAmount"
+              type="number"
+              min="0"
+              [max]="totalAmount()"
+              [ngModel]="partialAmount()"
+              (ngModelChange)="partialAmount.set($event)"
+              placeholder="0"
+              class="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-amber-500/40 font-mono font-bold focus:outline-none focus:border-amber-500"
+              required
+            />
+          </div>
+        }
+
+        <div class="p-3 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] space-y-1.5">
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-[var(--text-muted)] font-semibold">Total:</span>
+            <span class="font-mono font-black text-cyan-500 text-base">
+              ${{ totalAmount() | number:'1.0-0' }}
+            </span>
+          </div>
+          @if (paymentMode() === 'abono') {
+            <div class="flex justify-between items-center text-xs border-t border-[var(--border-color)] pt-1.5">
+              <span class="text-amber-500 font-semibold">Abonado:</span>
+              <span class="font-mono font-bold text-amber-500">${{ (+partialAmount() || 0) | number:'1.0-0' }}</span>
+            </div>
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-rose-500 font-semibold">Resta:</span>
+              <span class="font-mono font-bold text-rose-500">${{ (totalAmount() - (+partialAmount() || 0)) | number:'1.0-0' }}</span>
+            </div>
+          } @else if (paymentMode() === 'debe') {
+            <div class="flex justify-between items-center text-xs border-t border-[var(--border-color)] pt-1.5">
+              <span class="text-rose-500 font-semibold">Deuda pendiente:</span>
+              <span class="font-mono font-bold text-rose-500">${{ totalAmount() | number:'1.0-0' }}</span>
+            </div>
+          }
         </div>
 
         <div class="pt-2 flex gap-3">

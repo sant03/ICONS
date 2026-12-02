@@ -23,6 +23,8 @@ export interface CustomerOrderResponse {
   paymentStatus: string | null;
   totalUnits: number;
   totalAmount: number;
+  amountPaid: number;
+  amountDue: number;
   itemsSummary: string | null;
   comments: string | null;
   availableForDispatch: boolean;
@@ -42,6 +44,7 @@ export interface CreateOrderRequest {
   customerName: string;
   date: string;
   paymentStatus?: string;
+  amountPaid?: number;
   comments?: string;
   itemsSummary?: string;
   items?: CreateOrderItemRequest[];

@@ -14,6 +14,7 @@ import {
 } from '@lucide/angular';
 import { PurchaseOrder } from '../../core/models/types';
 import { AppStore } from '../../core/state/app-store';
+import { AuthService } from '../../core/auth/auth.service';
 import { PurchaseOrdersApi, PurchaseOrderResponse } from '../../core/api';
 import { ScheduleOrderDrawer } from '../../shared/ui/schedule-order-drawer/schedule-order-drawer';
 
@@ -37,7 +38,15 @@ import { ScheduleOrderDrawer } from '../../shared/ui/schedule-order-drawer/sched
 export class PurchaseOrdersView implements OnInit {
   protected readonly store = inject(AppStore);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
   private readonly api = inject(PurchaseOrdersApi);
+
+  protected readonly canCreate = computed(() =>
+    this.auth.currentUser()?.permissions?.includes('PURCHASE_ORDERS_CREATE') ?? false
+  );
+  protected readonly canAutomate = computed(() =>
+    this.auth.currentUser()?.permissions?.includes('PURCHASE_ORDERS_CREATE') ?? false
+  );
 
   protected readonly isLoading = signal(true);
   protected readonly purchaseOrders = signal<PurchaseOrder[]>([]);

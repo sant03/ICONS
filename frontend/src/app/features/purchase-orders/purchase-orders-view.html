@@ -12,24 +12,30 @@
       </p>
     </div>
 
-    <div class="flex items-center gap-3">
-      <button
-        type="button"
-        (click)="openScheduleDrawer()"
-        class="self-start sm:self-auto px-4 py-2.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-500 hover:bg-cyan-500/20 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-sm hover:scale-105 active:scale-95"
-      >
-        <svg lucideClock class="w-4 h-4"></svg>
-        <span>Programar Orden</span>
-      </button>
-      <button
-        type="button"
-        (click)="store.navigate('purchase-order')"
-        class="self-start sm:self-auto px-4 py-2.5 rounded-xl bg-[var(--text-primary)] text-[var(--bg-card)] hover:opacity-90 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-md hover:scale-105 active:scale-95"
-      >
-        <svg lucidePlus class="w-4 h-4"></svg>
-        <span>Crear Orden</span>
-      </button>
-    </div>
+    @if (canCreate() || canAutomate()) {
+      <div class="flex items-center gap-3">
+        @if (canAutomate()) {
+          <button
+            type="button"
+            (click)="openScheduleDrawer()"
+            class="self-start sm:self-auto px-4 py-2.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-500 hover:bg-cyan-500/20 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-sm hover:scale-105 active:scale-95"
+          >
+            <svg lucideClock class="w-4 h-4"></svg>
+            <span>Programar Orden</span>
+          </button>
+        }
+        @if (canCreate()) {
+          <button
+            type="button"
+            (click)="store.navigate('purchase-order')"
+            class="self-start sm:self-auto px-4 py-2.5 rounded-xl bg-[var(--text-primary)] text-[var(--bg-card)] hover:opacity-90 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-md hover:scale-105 active:scale-95"
+          >
+            <svg lucidePlus class="w-4 h-4"></svg>
+            <span>Crear Orden</span>
+          </button>
+        }
+      </div>
+    }
   </div>
 
   <!-- Title, count and search of the list -->
@@ -108,14 +114,16 @@
           <p class="mt-1.5 text-xs sm:text-sm text-[var(--text-muted)] max-w-sm">
             Crea tu primera orden de compra a proveedores para comenzar el seguimiento de insumos y pedidos.
           </p>
-          <button
-            type="button"
-            (click)="store.navigate('purchase-order')"
-            class="mt-5 px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-cyan-500/25 flex items-center gap-2 transition-all cursor-pointer hover:scale-105 active:scale-95"
-          >
-            <svg lucidePlus class="w-4 h-4"></svg>
-            <span>Crear Orden</span>
-          </button>
+          @if (canCreate()) {
+            <button
+              type="button"
+              (click)="store.navigate('purchase-order')"
+              class="mt-5 px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-cyan-500/25 flex items-center gap-2 transition-all cursor-pointer hover:scale-105 active:scale-95"
+            >
+              <svg lucidePlus class="w-4 h-4"></svg>
+              <span>Crear Orden</span>
+            </button>
+          }
         </div>
       } @else {
         <!-- No Coincidencia State: Búsqueda sin resultados -->

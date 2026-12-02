@@ -57,7 +57,7 @@
             }
           </button>
 
-          @if (po.status === 'Disponible') {
+          @if (canRestock() && po.status === 'Disponible') {
             <button
               type="button"
               (click)="goToRestock()"
@@ -68,7 +68,7 @@
             </button>
           }
 
-          @if (po.status === 'Pendiente' || po.status === 'Disponible') {
+          @if (canEdit() && (po.status === 'Pendiente' || po.status === 'Disponible')) {
             <button
               type="button"
               (click)="editOrder()"
@@ -79,22 +79,24 @@
             </button>
           }
 
-          <button
-            type="button"
-            (click)="requestDelete()"
-            [title]="confirmDelete() ? 'Confirma para eliminar la orden' : 'Eliminar orden'"
-            class="px-3 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
-            [class]="
-              confirmDelete()
-                ? 'bg-rose-500 text-white'
-                : 'bg-rose-500/10 text-rose-500 hover:bg-rose-500/20'
-            "
-          >
-            <svg lucideTrash2 class="w-3.5 h-3.5"></svg>
-            @if (confirmDelete()) {
-              <span>¿Eliminar?</span>
-            }
-          </button>
+          @if (canDelete()) {
+            <button
+              type="button"
+              (click)="requestDelete()"
+              [title]="confirmDelete() ? 'Confirma para eliminar la orden' : 'Eliminar orden'"
+              class="px-3 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              [class]="
+                confirmDelete()
+                  ? 'bg-rose-500 text-white'
+                  : 'bg-rose-500/10 text-rose-500 hover:bg-rose-500/20'
+              "
+            >
+              <svg lucideTrash2 class="w-3.5 h-3.5"></svg>
+              @if (confirmDelete()) {
+                <span>¿Eliminar?</span>
+              }
+            </button>
+          }
         </div>
       </div>
     </div>

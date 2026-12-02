@@ -22,6 +22,8 @@ public record CreateOrderRequest(
     @Size(max = 500)
     String comments,
 
+    java.math.BigDecimal amountPaid,
+
     @Size(max = 500)
     String itemsSummary,
 

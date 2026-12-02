@@ -50,7 +50,8 @@ export class NewSaleModal implements OnInit {
   protected readonly clientName = signal('');
   protected readonly selectedProductId = signal<number | null>(null);
   protected readonly quantity = signal(1);
-  protected readonly payFull = signal(true);
+  protected readonly paymentMode = signal<'pagado' | 'abono' | 'debe'>('pagado');
+  protected readonly partialAmount = signal('');
   protected readonly notes = signal('');
 
   protected readonly toastOpen = signal(false);
@@ -110,7 +111,8 @@ export class NewSaleModal implements OnInit {
     this.clientName.set('');
     this.selectedProductId.set(null);
     this.quantity.set(1);
-    this.payFull.set(true);
+    this.paymentMode.set('pagado');
+    this.partialAmount.set('');
     this.notes.set('');
     this.submitting.set(false);
   }
@@ -149,12 +151,16 @@ export class NewSaleModal implements OnInit {
 
     const customer = this.apiCustomers().find((c) => c.name === this.clientName().trim());
     const total = this.totalAmount();
+    const mode = this.paymentMode();
+    const amountPaid = mode === 'pagado' ? total
+      : mode === 'abono' ? (parseFloat(this.partialAmount()) || 0)
+      : 0;
 
     const request: CreateSaleRequest = {
       customerId: customer?.id,
       customerName: this.clientName().trim(),
       date: new Date().toISOString().slice(0, 10),
-      amountPaid: this.payFull() ? total : 0,
+      amountPaid,
       notes: this.notes().trim() || undefined,
       items: [{ productId: product.id, quantity: this.quantity() }],
     };
