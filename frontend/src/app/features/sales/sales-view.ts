@@ -1,6 +1,9 @@
 import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CustomSelectComponent } from '../../shared/ui/custom-select/custom-select';
+import { CustomDatePickerComponent } from '../../shared/ui/custom-datepicker/custom-datepicker';
+import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
 import {
   LucideAlertCircle,
   LucideArrowUpDown,
@@ -10,7 +13,6 @@ import {
   LucideDollarSign,
   LucideDownload,
   LucideEdit,
-  LucideFilter,
   LucideFolderPlus,
   LucideLayers,
   LucidePlus,
@@ -39,8 +41,10 @@ type SortOption =
 @Component({
   selector: 'app-sales-view',
   imports: [
+    DecimalPipe,
     FormsModule,
     CustomSelectComponent,
+    CustomDatePickerComponent,
     LucideAlertCircle,
     LucideArrowUpDown,
     LucideCalendar,
@@ -49,7 +53,6 @@ type SortOption =
     LucideDollarSign,
     LucideDownload,
     LucideEdit,
-    LucideFilter,
     LucideFolderPlus,
     LucideLayers,
     LucidePlus,
@@ -60,6 +63,7 @@ type SortOption =
     LucideTrash2,
     LucideTrendingUp,
     LucideX,
+    SwipeDismissDirective,
   ],
   templateUrl: './sales-view.html',
 })
@@ -84,8 +88,16 @@ export class SalesView implements OnInit {
   protected readonly isLoading = signal(true);
   protected readonly allSales = signal<SaleRecord[]>([]);
   protected readonly searchTerm = signal('');
-  protected readonly selectedFilter = signal<string>('all');
+  protected readonly searchByDate = signal(true);
+  protected readonly searchByProduct = signal(true);
+  protected readonly searchByClient = signal(true);
+  protected readonly searchByOrder = signal(false);
+  protected readonly searchByCode = signal(false);
   protected readonly todayLabel = new Date().toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' });
+
+  protected readonly isDatePickerOpen = signal(false);
+  protected readonly dateFrom = signal<string | null>(null);
+  protected readonly dateTo = signal<string | null>(null);
 
   protected readonly selectedSaleIds = signal<string[]>([]);
   protected readonly sortOption = signal<SortOption>('date_desc');
@@ -96,8 +108,8 @@ export class SalesView implements OnInit {
   protected readonly isGroupModalOpen = signal(false);
   protected readonly isGroupAlertVisible = signal(false);
   protected readonly groupClient = signal('');
-  protected readonly groupPaymentStatus = signal<PaymentStatus>('Pagado');
-  protected readonly paymentStatusOptions = ['Pagado', 'Debe'];
+
+  protected readonly editModalAnimatingOut = signal(false);
 
   protected readonly isSaving = signal(false);
   protected readonly toastOpen = signal(false);
@@ -159,7 +171,8 @@ export class SalesView implements OnInit {
       date: s.date,
       code: s.code,
       status: s.status === 'CANCELLED' ? 'Reembolsado' : s.amountDue > 0 ? 'Pendiente' : 'Completado',
-      paymentStatus: s.paymentStatus === 'PAGADO' ? 'Pagado' : 'Debe',
+      paymentStatus: s.paymentStatus === 'PAGADO' ? 'Pagado' : s.paymentStatus === 'PARCIAL' ? 'Parcial' : 'Debe',
+      amountPaid: s.amountPaid,
       amountDue: s.amountDue,
       notes: s.notes ?? undefined,
     };
@@ -167,28 +180,108 @@ export class SalesView implements OnInit {
 
   private readonly todayStr = new Date().toISOString().slice(0, 10);
 
+  protected readonly hasDateFilter = computed(() => this.dateFrom() !== null || this.dateTo() !== null);
+
+  protected readonly dateFilterLabel = computed(() => {
+    const from = this.dateFrom();
+    const to = this.dateTo();
+    if (!from && !to) return this.todayLabel;
+    const fmt = (d: string) => {
+      const [y, m, day] = d.split('-');
+      return `${day}/${m}/${y}`;
+    };
+    if (from && to) return from === to ? fmt(from) : `${fmt(from)} — ${fmt(to)}`;
+    if (from) return `Desde ${fmt(from)}`;
+    return `Hasta ${fmt(to!)}`;
+  });
+
+  protected toggleDatePicker(): void {
+    this.isDatePickerOpen.update((v) => !v);
+  }
+
+  protected setDatePreset(preset: string): void {
+    const today = new Date();
+    const iso = (d: Date) => d.toISOString().slice(0, 10);
+    switch (preset) {
+      case 'today':
+        this.dateFrom.set(iso(today));
+        this.dateTo.set(iso(today));
+        break;
+      case 'yesterday': {
+        const y = new Date(today);
+        y.setDate(y.getDate() - 1);
+        this.dateFrom.set(iso(y));
+        this.dateTo.set(iso(y));
+        break;
+      }
+      case 'last7': {
+        const d = new Date(today);
+        d.setDate(d.getDate() - 6);
+        this.dateFrom.set(iso(d));
+        this.dateTo.set(iso(today));
+        break;
+      }
+      case 'last30': {
+        const d = new Date(today);
+        d.setDate(d.getDate() - 29);
+        this.dateFrom.set(iso(d));
+        this.dateTo.set(iso(today));
+        break;
+      }
+      case 'thisMonth':
+        this.dateFrom.set(iso(new Date(today.getFullYear(), today.getMonth(), 1)));
+        this.dateTo.set(iso(today));
+        break;
+      case 'lastMonth': {
+        const first = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+        const last = new Date(today.getFullYear(), today.getMonth(), 0);
+        this.dateFrom.set(iso(first));
+        this.dateTo.set(iso(last));
+        break;
+      }
+    }
+    this.isDatePickerOpen.set(false);
+  }
+
+  protected clearDateFilter(): void {
+    this.dateFrom.set(null);
+    this.dateTo.set(null);
+    this.isDatePickerOpen.set(false);
+  }
+
+  private matchesDateRange(s: SaleRecord): boolean {
+    const from = this.dateFrom();
+    const to = this.dateTo();
+    if (!from && !to) return true;
+    if (from && s.date < from) return false;
+    if (to && s.date > to) return false;
+    return true;
+  }
+
+  private matchesSearch(s: SaleRecord, term: string): boolean {
+    if (!term) return true;
+    if (this.searchByDate() && s.date.includes(term)) return true;
+    if (this.searchByProduct() && s.product.toLowerCase().includes(term)) return true;
+    if (this.searchByClient() && s.client.toLowerCase().includes(term)) return true;
+    if (this.searchByOrder() && s.id.toLowerCase().includes(term)) return true;
+    if (this.searchByCode() && s.code && s.code.toLowerCase().includes(term)) return true;
+    return false;
+  }
+
   protected readonly filteredTodaySales = computed(() => {
     const term = this.searchTerm().toLowerCase();
     return this.allSales()
       .filter((s) => s.date === this.todayStr)
-      .filter(
-        (s) =>
-          s.client.toLowerCase().includes(term) ||
-          s.product.toLowerCase().includes(term) ||
-          s.id.toLowerCase().includes(term),
-      );
+      .filter((s) => this.matchesDateRange(s))
+      .filter((s) => this.matchesSearch(s, term));
   });
 
   protected readonly filteredHistoricalSales = computed(() => {
     const term = this.searchTerm().toLowerCase();
     return this.allSales()
       .filter((s) => s.date !== this.todayStr)
-      .filter(
-        (s) =>
-          s.client.toLowerCase().includes(term) ||
-          s.product.toLowerCase().includes(term) ||
-          (s.code && s.code.toLowerCase().includes(term)),
-      );
+      .filter((s) => this.matchesDateRange(s))
+      .filter((s) => this.matchesSearch(s, term));
   });
 
   protected readonly sortedTodaySales = computed(() =>
@@ -211,6 +304,22 @@ export class SalesView implements OnInit {
   protected readonly selectedTotal = computed(() =>
     this.selectedSales().reduce((sum, s) => sum + s.total, 0),
   );
+
+  protected readonly selectedAmountPaid = computed(() =>
+    this.selectedSales().reduce((sum, s) => sum + (s.amountPaid ?? (s.paymentStatus === 'Pagado' ? s.total : 0)), 0),
+  );
+
+  protected readonly selectedAmountDue = computed(() =>
+    this.selectedTotal() - this.selectedAmountPaid(),
+  );
+
+  protected readonly groupComputedPaymentStatus = computed<'Pagado' | 'Abono' | 'Pendiente'>(() => {
+    const total = this.selectedTotal();
+    const paid = this.selectedAmountPaid();
+    if (paid >= total) return 'Pagado';
+    if (paid > 0) return 'Abono';
+    return 'Pendiente';
+  });
 
   protected isSelected(id: string): boolean {
     return this.selectedSaleIds().includes(id);
@@ -241,7 +350,6 @@ export class SalesView implements OnInit {
       return;
     }
     this.groupClient.set(selected[0].client);
-    this.groupPaymentStatus.set('Pagado');
     this.isGroupModalOpen.set(true);
   }
 
@@ -255,10 +363,14 @@ export class SalesView implements OnInit {
 
     this.isSaving.set(true);
 
+    const paymentStatus = this.groupComputedPaymentStatus();
+    const amountPaid = this.selectedAmountPaid();
+
     const request: CreateOrderRequest = {
       customerName: this.groupClient() || 'Cliente Varios',
       date: new Date().toISOString().slice(0, 10),
-      paymentStatus: this.groupPaymentStatus(),
+      paymentStatus,
+      amountPaid: paymentStatus !== 'Pagado' ? amountPaid : undefined,
       itemsSummary: selected.map((s) => `${s.quantity} x ${s.product}`).join(', '),
     };
 
@@ -290,7 +402,23 @@ export class SalesView implements OnInit {
   }
 
   protected openEditModal(sale: SaleRecord): void {
+    this.editModalAnimatingOut.set(false);
     this.editForm.set({ ...sale });
+  }
+
+  protected closeEditModal(): void {
+    if (!this.editForm() || this.editModalAnimatingOut()) return;
+    this.editModalAnimatingOut.set(true);
+    setTimeout(() => {
+      this.editForm.set(null);
+      this.editModalAnimatingOut.set(false);
+    }, 220);
+  }
+
+  protected onEditModalBackdrop(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.closeEditModal();
+    }
   }
 
   protected patchEditForm(patch: Partial<SaleRecord>): void {
@@ -298,7 +426,15 @@ export class SalesView implements OnInit {
     if (!current) return;
     const next: SaleRecord = { ...current, ...patch };
     next.total = next.quantity * next.unitPrice;
-    if (next.paymentStatus === 'Pagado') next.amountDue = 0;
+    if (next.paymentStatus === 'Pagado') {
+      next.amountPaid = next.total;
+      next.amountDue = 0;
+    } else if (next.paymentStatus === 'Debe') {
+      next.amountPaid = 0;
+      next.amountDue = next.total;
+    } else if (next.paymentStatus === 'Parcial') {
+      next.amountDue = next.total - (next.amountPaid ?? 0);
+    }
     this.editForm.set(next);
   }
 

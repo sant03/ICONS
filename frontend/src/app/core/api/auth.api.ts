@@ -122,6 +122,12 @@ export class AuthApi {
     return this.http.post<void>(`${this.base}/password-reset/request`, { tenant, email });
   }
 
+  verifyPasswordReset(tenant: string, email: string, code: string) {
+    return this.http.post<void>(`${this.base}/password-reset/verify`, {
+      tenant, email, code,
+    });
+  }
+
   confirmPasswordReset(tenant: string, email: string, code: string, newPassword: string) {
     return this.http.post<void>(`${this.base}/password-reset/confirm`, {
       tenant, email, code, newPassword,

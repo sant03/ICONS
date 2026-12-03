@@ -149,7 +149,7 @@ export const initialUserProfile: UserProfile = {
   email: 'angelly@gmail.com',
   role: 'Administrative',
   positionName: 'Sales Assistant',
-  avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&h=400&fit=crop&auto=format',
+  avatarUrl: 'illustrations/user-male.svg',
   status: 'ACTIVE'
 };
 
@@ -193,7 +193,7 @@ export const initialStaff: StaffMember[] = [
     email: 'angelly@gmail.com',
     role: 'Administrativa',
     positionName: 'Auxiliar Administrativa',
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&h=400&fit=crop&auto=format',
+    avatarUrl: 'illustrations/user-male.svg',
     status: 'ACTIVE',
     group: 'Administrativos',
     activities: [

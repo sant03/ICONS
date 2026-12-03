@@ -89,7 +89,7 @@ export class ProductsView implements OnInit {
 
   protected readonly searchTerm = signal('');
   protected readonly selectedCategory = signal(this.allCategory);
-  protected readonly showStockOnly = signal(true);
+  protected readonly stockFilter = signal<'all' | 'in_stock' | 'low_stock' | 'out_of_stock'>('all');
 
   protected readonly selectedProductId = signal<string | null>(null);
   protected readonly isProductModalOpen = signal(false);
@@ -149,7 +149,7 @@ export class ProductsView implements OnInit {
   protected clearFilters(): void {
     this.searchTerm.set('');
     this.selectedCategory.set(this.allCategory);
-    this.showStockOnly.set(false);
+    this.stockFilter.set('all');
   }
 
   private mapProduct(p: ProductResponse): ProductCatalogItem {
@@ -182,7 +182,12 @@ export class ProductsView implements OnInit {
         p.name.toLowerCase().includes(term) ||
         p.code.toLowerCase().includes(term);
       const matchesCategory = category === this.allCategory || p.category === category;
-      const matchesStock = !this.showStockOnly() || p.stock > 0;
+      const filter = this.stockFilter();
+      const matchesStock =
+        filter === 'all' ||
+        (filter === 'in_stock' && p.status === 'IN_STOCK') ||
+        (filter === 'low_stock' && p.status === 'LOW_STOCK') ||
+        (filter === 'out_of_stock' && p.status === 'OUT_OF_STOCK');
       return matchesTerm && matchesCategory && matchesStock;
     });
   });

@@ -4,11 +4,13 @@ import com.plastyfreddy.icons.auth.domain.*;
 import com.plastyfreddy.icons.notifications.NotificationService;
 import com.plastyfreddy.icons.notifications.domain.NotificationType;
 import com.plastyfreddy.icons.shared.exception.BusinessException;
+import com.plastyfreddy.icons.shared.mail.MailService;
 import com.plastyfreddy.icons.shared.security.JwtService;
 import com.plastyfreddy.icons.shared.tenant.TenantContext;
 import com.plastyfreddy.icons.tenants.domain.Tenant;
 import com.plastyfreddy.icons.tenants.domain.TenantRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,6 +29,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AuthService {
 
     private final UserRepository userRepository;
@@ -37,6 +40,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
     private final NotificationService notificationService;
+    private final MailService mailService;
 
     @Value("${icons.security.auth.max-failed-attempts:5}")
     private int maxFailedAttempts;
@@ -195,7 +199,33 @@ public class AuthService {
             .build();
         passwordResetRepository.save(reset);
 
-        // TODO: Send email with rawCode via MailService
+        try {
+            mailService.sendPasswordResetCode(user.getEmail(), rawCode);
+        } catch (Exception e) {
+            // No revelar fallos de envío para evitar enumeración; el código queda registrado.
+            log.warn("Fallo enviando código de recuperación para usuario {}: {}", user.getId(), e.getMessage());
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public void verifyPasswordReset(PasswordResetVerifyRequest request) {
+        Tenant tenant = tenantRepository.findBySlug(request.tenant())
+            .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST,
+                "Código de empresa no válido"));
+
+        User user = userRepository.findByTenantIdAndEmail(tenant.getId(), request.email())
+            .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST,
+                "Datos inválidos"));
+
+        String codeHash = hashToken(request.code());
+        var resets = passwordResetRepository
+            .findByUserIdAndUsedFalseOrderByCreatedAtDesc(user.getId());
+
+        resets.stream()
+            .filter(pr -> pr.getCodeHash().equals(codeHash) && pr.isUsable())
+            .findFirst()
+            .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST,
+                "Código de recuperación inválido o expirado"));
     }
 
     @Transactional

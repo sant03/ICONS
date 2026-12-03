@@ -47,7 +47,7 @@ export interface Transaction {
  * Payment state of a sale, ported from "ICONS COMPLETE/src/types/sales.ts"
  * (`estadoPago`). Drives the "ESTADO DE PAGO" column of the Sales module.
  */
-export type PaymentStatus = 'Pagado' | 'Debe';
+export type PaymentStatus = 'Pagado' | 'Parcial' | 'Debe';
 
 export interface SaleRecord {
   id: string;
@@ -61,9 +61,11 @@ export interface SaleRecord {
   date: string;
   code?: string;
   status?: 'Completado' | 'Pendiente' | 'Reembolsado';
-  /** "ESTADO DE PAGO" column (Pagado / Debe). */
+  /** "ESTADO DE PAGO" column (Pagado / Parcial / Debe). */
   paymentStatus: PaymentStatus;
-  /** Amount still owed; only meaningful when `paymentStatus` is "Debe". */
+  /** Amount the client has paid so far. */
+  amountPaid?: number;
+  /** Amount still owed. */
   amountDue?: number;
   /** Free notes shown by the edit modal. */
   notes?: string;

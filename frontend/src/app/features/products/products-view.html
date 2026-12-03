@@ -65,18 +65,30 @@
     </div>
   </div>
 
-  <!-- Stock filter -->
+  <!-- Stock filter chips -->
   <div class="shrink-0 flex flex-col sm:flex-row items-center justify-between gap-3 px-1 animate-fade-down stagger-2">
-    <label class="flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)] cursor-pointer">
-      <input
-        name="stockOnly"
-        type="checkbox"
-        [ngModel]="showStockOnly()"
-        (ngModelChange)="showStockOnly.set($event)"
-        class="w-3.5 h-3.5 rounded border-[var(--border-color)] bg-[var(--bg-tertiary)] text-cyan-500 focus:ring-cyan-500/30 cursor-pointer"
-      />
-      <span>Mostrar solo con Stock disponible</span>
-    </label>
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <button
+        type="button"
+        (click)="stockFilter.set('all')"
+        [class]="'px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ' + (stockFilter() === 'all' ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-500' : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-secondary)] hover:border-cyan-500/30')"
+      >Todos</button>
+      <button
+        type="button"
+        (click)="stockFilter.set('in_stock')"
+        [class]="'px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ' + (stockFilter() === 'in_stock' ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-500' : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-secondary)] hover:border-emerald-500/30')"
+      >Disponible</button>
+      <button
+        type="button"
+        (click)="stockFilter.set('low_stock')"
+        [class]="'px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ' + (stockFilter() === 'low_stock' ? 'bg-amber-500/15 border-amber-500/40 text-amber-500' : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-secondary)] hover:border-amber-500/30')"
+      >Stock Bajo</button>
+      <button
+        type="button"
+        (click)="stockFilter.set('out_of_stock')"
+        [class]="'px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ' + (stockFilter() === 'out_of_stock' ? 'bg-red-500/15 border-red-500/40 text-red-500' : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-secondary)] hover:border-red-500/30')"
+      >Agotados</button>
+    </div>
     @if (!isLoading()) {
       <span class="text-[10px] font-mono font-semibold uppercase text-[var(--text-muted)]">
         Total de productos: {{ filteredProducts().length }}

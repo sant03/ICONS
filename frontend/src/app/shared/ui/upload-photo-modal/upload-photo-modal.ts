@@ -68,7 +68,7 @@ export interface UploadPhotoPreviewContext {
 }
 
 const DEFAULT_AVATAR_URL =
-  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&h=400&fit=crop&auto=format';
+  'illustrations/user-male.svg';
 
 @Component({
   selector: 'app-upload-photo-modal',

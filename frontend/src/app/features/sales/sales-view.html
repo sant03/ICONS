@@ -131,32 +131,36 @@
   <div class="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm flex flex-col lg:flex-row items-center justify-between gap-4 animate-fade-down stagger-2">
     <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
       <!-- Date Picker Button -->
-      <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] cursor-pointer">
+      <button
+        type="button"
+        (click)="toggleDatePicker()"
+        [class]="'flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs cursor-pointer transition-colors ' + (hasDateFilter() ? 'bg-cyan-500/10 border-cyan-500/40 text-cyan-500' : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-primary)]')"
+      >
         <svg lucideCalendar class="w-3.5 h-3.5 text-cyan-500"></svg>
-        <span>{{ todayLabel }}</span>
-        <svg lucideChevronDown class="w-3 h-3 text-[var(--text-muted)]"></svg>
-      </div>
+        <span class="whitespace-nowrap">{{ dateFilterLabel() }}</span>
+        <svg lucideChevronDown [class]="'w-3 h-3 transition-transform ' + (isDatePickerOpen() ? 'rotate-180 text-cyan-500' : 'text-[var(--text-muted)]')"></svg>
+      </button>
 
-      <!-- Checkboxes matching reference design -->
+      <!-- Search-field toggle chips -->
       <div class="flex items-center gap-3 text-xs text-[var(--text-secondary)]">
         <label class="flex items-center gap-1.5 cursor-pointer">
-          <input name="colDate" type="checkbox" [ngModel]="true" class="rounded text-cyan-500 focus:ring-cyan-500" />
+          <input name="colDate" type="checkbox" [ngModel]="searchByDate()" (ngModelChange)="searchByDate.set($event)" class="rounded text-cyan-500 focus:ring-cyan-500" />
           <span>Date</span>
         </label>
         <label class="flex items-center gap-1.5 cursor-pointer">
-          <input name="colProduct" type="checkbox" [ngModel]="true" class="rounded text-cyan-500 focus:ring-cyan-500" />
+          <input name="colProduct" type="checkbox" [ngModel]="searchByProduct()" (ngModelChange)="searchByProduct.set($event)" class="rounded text-cyan-500 focus:ring-cyan-500" />
           <span>Product</span>
         </label>
         <label class="flex items-center gap-1.5 cursor-pointer">
-          <input name="colClient" type="checkbox" [ngModel]="false" class="rounded text-cyan-500 focus:ring-cyan-500" />
+          <input name="colClient" type="checkbox" [ngModel]="searchByClient()" (ngModelChange)="searchByClient.set($event)" class="rounded text-cyan-500 focus:ring-cyan-500" />
           <span>Client</span>
         </label>
         <label class="flex items-center gap-1.5 cursor-pointer">
-          <input name="colOrder" type="checkbox" [ngModel]="false" class="rounded text-cyan-500 focus:ring-cyan-500" />
+          <input name="colOrder" type="checkbox" [ngModel]="searchByOrder()" (ngModelChange)="searchByOrder.set($event)" class="rounded text-cyan-500 focus:ring-cyan-500" />
           <span>Order</span>
         </label>
         <label class="flex items-center gap-1.5 cursor-pointer">
-          <input name="colCode" type="checkbox" [ngModel]="false" class="rounded text-cyan-500 focus:ring-cyan-500" />
+          <input name="colCode" type="checkbox" [ngModel]="searchByCode()" (ngModelChange)="searchByCode.set($event)" class="rounded text-cyan-500 focus:ring-cyan-500" />
           <span>Code</span>
         </label>
       </div>
@@ -175,13 +179,6 @@
           class="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] focus:outline-none focus:border-cyan-500 transition-colors"
         />
       </div>
-      <button
-        type="button"
-        title="Filtrar"
-        class="p-2 rounded-xl bg-[var(--bg-tertiary)] hover:bg-[var(--border-color)] border border-[var(--border-color)] text-[var(--text-primary)] cursor-pointer"
-      >
-        <svg lucideFilter class="w-3.5 h-3.5 text-[var(--text-muted)]"></svg>
-      </button>
       <button
         type="button"
         title="Ordenar"
@@ -777,85 +774,110 @@
     }
   </div>
 
-  <!-- MODAL: EDITAR REGISTRO, VENTAS -->
+  <!-- DRAWER / MODAL: EDITAR REGISTRO, VENTAS -->
   @if (editForm(); as form) {
-    <div class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div
+      class="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      [class.animate-fade-in]="!editModalAnimatingOut()"
+      [class.animate-fade-out]="editModalAnimatingOut()"
+      (click)="onEditModalBackdrop($event)"
+    >
       <div
-        class="bg-[var(--bg-card)] rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-[var(--border-color)] animate-in fade-in zoom-in-95"
+        appSwipeDismiss
+        direction="down"
+        (dismiss)="closeEditModal()"
+        class="bg-[var(--bg-card)] rounded-t-3xl sm:rounded-3xl border-t sm:border border-[var(--border-color)] shadow-2xl w-full max-h-[92dvh] sm:max-h-[92vh] sm:max-w-lg flex flex-col overflow-hidden"
+        [class.animate-drawer-in]="!editModalAnimatingOut()"
+        [class.animate-drawer-out]="editModalAnimatingOut()"
       >
-        <div class="flex items-center justify-between pb-4 border-b border-[var(--border-color)]">
-          <div>
-            <h3 class="text-lg font-bold text-[var(--text-primary)]">Editar Registro, Ventas</h3>
-            <p class="text-xs text-[var(--text-muted)]">Modifique el campo deseado</p>
-          </div>
-          <span
-            class="text-xs font-mono font-bold bg-[var(--bg-tertiary)] text-[var(--text-primary)] px-3 py-1 rounded-full"
-          >
-            ID venta: {{ form.id }}
-          </span>
+        <!-- Mobile Drawer Pull Indicator -->
+        <div class="sm:hidden pt-2.5 pb-1 flex justify-center bg-[var(--bg-secondary)]/80 shrink-0">
+          <div class="w-10 h-1 rounded-full bg-[var(--border-color)]"></div>
         </div>
 
-        <form class="mt-4 space-y-4" (ngSubmit)="saveEdit()">
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">Cliente</label>
-              <input
-                type="text"
-                name="editClient"
-                required
-                [ngModel]="form.client"
-                (ngModelChange)="patchEditForm({ client: $event })"
-                class="w-full px-3 py-2 border border-[var(--border-color)] rounded-xl text-xs font-medium bg-[var(--bg-tertiary)] text-[var(--text-primary)] focus:outline-hidden focus:border-cyan-500"
-              />
+        <!-- Sticky Header -->
+        <div class="px-5 sm:px-6 py-3.5 sm:py-4 border-b border-[var(--border-color)] bg-[var(--bg-secondary)]/80 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2.5">
+            <div class="p-2 rounded-xl bg-cyan-500/10 text-cyan-500">
+              <svg lucideEdit class="w-4 h-4"></svg>
             </div>
             <div>
-              <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">Producto</label>
-              <input
-                type="text"
-                name="editProduct"
-                required
-                [ngModel]="form.product"
-                (ngModelChange)="patchEditForm({ product: $event })"
-                class="w-full px-3 py-2 border border-[var(--border-color)] rounded-xl text-xs font-medium bg-[var(--bg-tertiary)] text-[var(--text-primary)] focus:outline-hidden focus:border-cyan-500"
-              />
+              <h3 class="text-base sm:text-lg font-extrabold text-[var(--text-primary)]">Editar Registro, Ventas</h3>
+              <p class="text-[11px] text-[var(--text-muted)]">Modifique el campo deseado</p>
             </div>
           </div>
-
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">Fecha</label>
-              <input
-                type="text"
-                name="editDate"
-                [ngModel]="form.date"
-                (ngModelChange)="patchEditForm({ date: $event })"
-                class="w-full px-3 py-2 border border-[var(--border-color)] rounded-xl text-xs font-medium bg-[var(--bg-tertiary)] text-[var(--text-primary)]"
-              />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">Cantidad</label>
-              <input
-                type="number"
-                min="1"
-                name="editQuantity"
-                [ngModel]="form.quantity"
-                (ngModelChange)="patchEditForm({ quantity: +$event })"
-                class="w-full px-3 py-2 border border-[var(--border-color)] rounded-xl text-xs font-medium bg-[var(--bg-tertiary)] text-[var(--text-primary)]"
-              />
-            </div>
+          <div class="flex items-center gap-2">
+            <span class="hidden sm:inline text-xs font-mono font-bold bg-[var(--bg-tertiary)] text-[var(--text-primary)] px-3 py-1 rounded-full">
+              ID: {{ form.id }}
+            </span>
+            <button
+              type="button"
+              (click)="closeEditModal()"
+              aria-label="Cerrar"
+              class="p-1.5 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] transition-colors cursor-pointer"
+            >
+              <svg lucideX class="w-5 h-5"></svg>
+            </button>
           </div>
+        </div>
 
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">Estado de pago</label>
-              <app-select
-                name="editPaymentStatus"
-                [options]="paymentStatusOptions"
-                [ngModel]="form.paymentStatus"
-                (ngModelChange)="patchEditForm({ paymentStatus: $event })"
-                triggerClass="font-semibold"
-              />
+        <form (ngSubmit)="saveEdit()" class="flex-1 flex flex-col min-h-0">
+          <!-- Scrollable Form Content -->
+          <div class="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-4">
+            <!-- Mobile ID badge -->
+            <span class="sm:hidden inline-block text-xs font-mono font-bold bg-[var(--bg-tertiary)] text-[var(--text-primary)] px-3 py-1 rounded-full">
+              ID: {{ form.id }}
+            </span>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">Cliente</label>
+                <input
+                  type="text"
+                  name="editClient"
+                  required
+                  [ngModel]="form.client"
+                  (ngModelChange)="patchEditForm({ client: $event })"
+                  class="w-full px-3 py-2 border border-[var(--border-color)] rounded-xl text-xs font-medium bg-[var(--bg-tertiary)] text-[var(--text-primary)] focus:outline-hidden focus:border-cyan-500"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">Producto</label>
+                <input
+                  type="text"
+                  name="editProduct"
+                  required
+                  [ngModel]="form.product"
+                  (ngModelChange)="patchEditForm({ product: $event })"
+                  class="w-full px-3 py-2 border border-[var(--border-color)] rounded-xl text-xs font-medium bg-[var(--bg-tertiary)] text-[var(--text-primary)] focus:outline-hidden focus:border-cyan-500"
+                />
+              </div>
             </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">Fecha</label>
+                <input
+                  type="text"
+                  name="editDate"
+                  [ngModel]="form.date"
+                  (ngModelChange)="patchEditForm({ date: $event })"
+                  class="w-full px-3 py-2 border border-[var(--border-color)] rounded-xl text-xs font-medium bg-[var(--bg-tertiary)] text-[var(--text-primary)]"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">Cantidad</label>
+                <input
+                  type="number"
+                  min="1"
+                  name="editQuantity"
+                  [ngModel]="form.quantity"
+                  (ngModelChange)="patchEditForm({ quantity: +$event })"
+                  class="w-full px-3 py-2 border border-[var(--border-color)] rounded-xl text-xs font-medium bg-[var(--bg-tertiary)] text-[var(--text-primary)]"
+                />
+              </div>
+            </div>
+
             <div>
               <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">Precio unidad ($)</label>
               <input
@@ -866,31 +888,89 @@
                 class="w-full px-3 py-2 border border-[var(--border-color)] rounded-xl text-xs font-medium bg-[var(--bg-tertiary)] text-[var(--text-primary)]"
               />
             </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-xs font-bold text-[var(--text-secondary)]">Estado de Pago</label>
+              <div class="flex gap-1.5">
+                @for (opt of $any([
+                  { id: 'Pagado', label: 'Pago Completo', color: 'emerald' },
+                  { id: 'Parcial', label: 'Abono', color: 'amber' },
+                  { id: 'Debe', label: 'Debe', color: 'rose' }
+                ]); track opt.id) {
+                  <button
+                    type="button"
+                    (click)="patchEditForm({ paymentStatus: $any(opt.id) })"
+                    [class]="'flex-1 py-2 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ' +
+                      (form.paymentStatus === opt.id
+                        ? (opt.color === 'emerald'
+                            ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-500'
+                            : opt.color === 'amber'
+                              ? 'bg-amber-500/15 border-amber-500/50 text-amber-500'
+                              : 'bg-rose-500/15 border-rose-500/50 text-rose-500')
+                        : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-muted)] hover:border-[var(--text-muted)]')"
+                  >
+                    {{ opt.label }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            @if (form.paymentStatus === 'Parcial') {
+              <div>
+                <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">Monto Abonado ($)</label>
+                <input
+                  type="number"
+                  name="editAmountPaid"
+                  min="0"
+                  [max]="form.total"
+                  [ngModel]="form.amountPaid ?? 0"
+                  (ngModelChange)="patchEditForm({ amountPaid: +$event })"
+                  placeholder="0"
+                  class="w-full px-3 py-2 border border-amber-500/40 rounded-xl text-xs font-mono font-bold bg-[var(--bg-tertiary)] text-[var(--text-primary)] focus:outline-hidden focus:border-amber-500"
+                />
+              </div>
+            }
+
+            <div>
+              <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">Comentarios</label>
+              <textarea
+                name="editNotes"
+                rows="2"
+                [ngModel]="form.notes ?? ''"
+                (ngModelChange)="patchEditForm({ notes: $event })"
+                placeholder="Notas adicionales..."
+                class="w-full px-3 py-2 border border-[var(--border-color)] rounded-xl text-xs font-medium bg-[var(--bg-tertiary)] text-[var(--text-primary)]"
+              ></textarea>
+            </div>
+
+            <div class="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-xs text-emerald-500 uppercase">TOTAL</span>
+                <span class="font-mono font-black text-xl text-emerald-500">${{ form.quantity * form.unitPrice | number:'1.0-0' }}</span>
+              </div>
+              @if (form.paymentStatus === 'Parcial') {
+                <div class="flex items-center justify-between text-xs border-t border-emerald-500/20 pt-1.5">
+                  <span class="text-amber-500 font-semibold">Abonado:</span>
+                  <span class="font-mono font-bold text-amber-500">${{ form.amountPaid ?? 0 | number:'1.0-0' }}</span>
+                </div>
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-rose-500 font-semibold">Resta:</span>
+                  <span class="font-mono font-bold text-rose-500">${{ (form.quantity * form.unitPrice) - (form.amountPaid ?? 0) | number:'1.0-0' }}</span>
+                </div>
+              } @else if (form.paymentStatus === 'Debe') {
+                <div class="flex items-center justify-between text-xs border-t border-emerald-500/20 pt-1.5">
+                  <span class="text-rose-500 font-semibold">Deuda pendiente:</span>
+                  <span class="font-mono font-bold text-rose-500">${{ form.quantity * form.unitPrice | number:'1.0-0' }}</span>
+                </div>
+              }
+            </div>
           </div>
 
-          <div>
-            <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">Comentarios</label>
-            <textarea
-              name="editNotes"
-              rows="2"
-              [ngModel]="form.notes ?? ''"
-              (ngModelChange)="patchEditForm({ notes: $event })"
-              placeholder="Notas adicionales..."
-              class="w-full px-3 py-2 border border-[var(--border-color)] rounded-xl text-xs font-medium bg-[var(--bg-tertiary)] text-[var(--text-primary)]"
-            ></textarea>
-          </div>
-
-          <div
-            class="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl flex items-center justify-between"
-          >
-            <span class="font-extrabold text-xs text-emerald-500 uppercase">TOTAL</span>
-            <span class="font-mono font-black text-xl text-emerald-500">${{ form.quantity * form.unitPrice }}</span>
-          </div>
-
-          <div class="pt-2 flex items-center justify-end gap-3">
+          <!-- Sticky Footer -->
+          <div class="px-5 sm:px-6 py-3.5 border-t border-[var(--border-color)] bg-[var(--bg-secondary)]/80 flex items-center justify-end gap-3 shrink-0">
             <button
               type="button"
-              (click)="editForm.set(null)"
+              (click)="closeEditModal()"
               class="px-5 py-2.5 rounded-xl border border-[var(--border-color)] text-[var(--text-secondary)] font-bold text-xs cursor-pointer"
             >
               Cancelar
@@ -937,6 +1017,90 @@
             Eliminar
           </button>
         </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL: FILTRO DE FECHA -->
+  @if (isDatePickerOpen()) {
+    <div class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+      (click)="isDatePickerOpen.set(false)">
+      <div
+        class="bg-[var(--bg-card)] rounded-t-3xl sm:rounded-3xl w-full sm:max-w-sm p-5 shadow-2xl border border-[var(--border-color)] animate-in fade-in zoom-in-95 space-y-4"
+        (click)="$event.stopPropagation()">
+
+        <!-- Header -->
+        <div class="flex items-center justify-between pb-3 border-b border-[var(--border-color)]">
+          <div class="flex items-center gap-2">
+            <svg lucideCalendar class="w-5 h-5 text-cyan-500"></svg>
+            <h3 class="text-lg font-bold text-[var(--text-primary)]">Filtrar por Fecha</h3>
+          </div>
+          <button type="button" title="Cerrar" (click)="isDatePickerOpen.set(false)"
+            class="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer">
+            <svg lucideX class="w-5 h-5"></svg>
+          </button>
+        </div>
+
+        <!-- Presets -->
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" (click)="setDatePreset('today')"
+            class="px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-tertiary)] hover:bg-cyan-500/15 hover:text-cyan-500 text-[var(--text-secondary)] border border-[var(--border-color)] transition-colors cursor-pointer">
+            Hoy
+          </button>
+          <button type="button" (click)="setDatePreset('yesterday')"
+            class="px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-tertiary)] hover:bg-cyan-500/15 hover:text-cyan-500 text-[var(--text-secondary)] border border-[var(--border-color)] transition-colors cursor-pointer">
+            Ayer
+          </button>
+          <button type="button" (click)="setDatePreset('last7')"
+            class="px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-tertiary)] hover:bg-cyan-500/15 hover:text-cyan-500 text-[var(--text-secondary)] border border-[var(--border-color)] transition-colors cursor-pointer">
+            Últimos 7 días
+          </button>
+          <button type="button" (click)="setDatePreset('last30')"
+            class="px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-tertiary)] hover:bg-cyan-500/15 hover:text-cyan-500 text-[var(--text-secondary)] border border-[var(--border-color)] transition-colors cursor-pointer">
+            Últimos 30 días
+          </button>
+          <button type="button" (click)="setDatePreset('thisMonth')"
+            class="px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-tertiary)] hover:bg-cyan-500/15 hover:text-cyan-500 text-[var(--text-secondary)] border border-[var(--border-color)] transition-colors cursor-pointer">
+            Este mes
+          </button>
+          <button type="button" (click)="setDatePreset('lastMonth')"
+            class="px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-tertiary)] hover:bg-cyan-500/15 hover:text-cyan-500 text-[var(--text-secondary)] border border-[var(--border-color)] transition-colors cursor-pointer">
+            Mes anterior
+          </button>
+        </div>
+
+        <!-- Custom range -->
+        <div class="border-t border-[var(--border-color)] pt-3 space-y-2">
+          <span class="text-[10px] font-bold uppercase text-[var(--text-muted)]">Rango personalizado</span>
+          <div class="flex items-center gap-3">
+            <div class="flex-1">
+              <label class="text-[10px] text-[var(--text-muted)] font-semibold mb-1 block">Desde</label>
+              <app-datepicker
+                id="sales-date-from"
+                name="dateFrom"
+                [ngModel]="dateFrom() ?? ''"
+                (ngModelChange)="dateFrom.set($event || null)"
+              />
+            </div>
+            <div class="flex-1">
+              <label class="text-[10px] text-[var(--text-muted)] font-semibold mb-1 block">Hasta</label>
+              <app-datepicker
+                id="sales-date-to"
+                name="dateTo"
+                [ngModel]="dateTo() ?? ''"
+                (ngModelChange)="dateTo.set($event || null)"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Clear -->
+        @if (hasDateFilter()) {
+          <button type="button" (click)="clearDateFilter()"
+            class="w-full py-2 rounded-xl text-xs font-semibold text-red-400 hover:bg-red-500/10 border border-red-500/20 transition-colors cursor-pointer">
+            Limpiar filtro de fecha
+          </button>
+        }
       </div>
     </div>
   }
@@ -1126,25 +1290,36 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">Estado de pago</label>
-              <app-select
-                name="groupPaymentStatus"
-                [options]="paymentStatusOptions"
-                [ngModel]="groupPaymentStatus()"
-                (ngModelChange)="groupPaymentStatus.set($event)"
-                triggerClass="font-semibold"
-              />
+          <div class="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-xs text-emerald-500 uppercase">TOTAL DEL PEDIDO</span>
+              <span class="font-mono font-black text-xl text-emerald-500">${{ selectedTotal() | number:'1.0-0' }}</span>
             </div>
-            <div>
-              <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">TOTAL DEL PEDIDO</label>
-              <div
-                class="px-3 py-2 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-500 font-mono font-black text-base"
+
+            <div class="flex items-center justify-between text-xs border-t border-emerald-500/20 pt-2">
+              <span class="text-[var(--text-secondary)] font-semibold">Estado de pago:</span>
+              <span
+                [class]="'px-2.5 py-0.5 rounded-full text-[11px] font-bold ' +
+                  (groupComputedPaymentStatus() === 'Pagado'
+                    ? 'bg-emerald-500/15 text-emerald-500'
+                    : groupComputedPaymentStatus() === 'Abono'
+                      ? 'bg-amber-500/15 text-amber-500'
+                      : 'bg-rose-500/15 text-rose-500')"
               >
-                ${{ selectedTotal() }}
-              </div>
+                {{ groupComputedPaymentStatus() === 'Pagado' ? 'Pagado' : groupComputedPaymentStatus() === 'Abono' ? 'Abono' : 'Pendiente' }}
+              </span>
             </div>
+
+            @if (groupComputedPaymentStatus() !== 'Pagado') {
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-emerald-500 font-semibold">Pagado:</span>
+                <span class="font-mono font-bold text-emerald-500">${{ selectedAmountPaid() | number:'1.0-0' }}</span>
+              </div>
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-rose-500 font-semibold">Pendiente:</span>
+                <span class="font-mono font-bold text-rose-500">${{ selectedAmountDue() | number:'1.0-0' }}</span>
+              </div>
+            }
           </div>
 
           <div class="pt-2 flex items-center justify-end gap-3">

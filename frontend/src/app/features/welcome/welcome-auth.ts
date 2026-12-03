@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { CustomSelectComponent } from '../../shared/ui/custom-select/custom-select';
 import { CustomDatePickerComponent } from '../../shared/ui/custom-datepicker/custom-datepicker';
 import { ActivatedRoute, Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import {
   LucideArrowLeft,
   LucideArrowRight,
@@ -94,13 +95,15 @@ export class WelcomeAuth implements OnInit {
   protected readonly agreeTerms = signal(false);
 
   // Forgot password fields
-  protected readonly forgotStep = signal<'email' | 'code' | 'success'>('email');
-  protected readonly recoveryEmail = signal('freddy@plastyfreddy.com');
+  // Forgot password fields
+  protected readonly forgotStep = signal<'email' | 'verify' | 'reset' | 'success'>('email');
+  protected readonly recoveryEmail = signal('');
   protected readonly verificationCode = signal('');
   protected readonly newPassword = signal('');
   protected readonly confirmNewPassword = signal('');
   protected readonly showNewPassword = signal(false);
   protected readonly forgotError = signal('');
+  protected readonly forgotLoading = signal(false);
 
   // Available roles from backend
   protected readonly availableRoles = signal<PublicRoleResponse[]>([]);
@@ -115,27 +118,67 @@ export class WelcomeAuth implements OnInit {
     this.setMode('forgot');
   }
 
-  protected handleSendRecoveryCode(): void {
-    if (!this.recoveryEmail().trim()) return;
-    this.forgotError.set('');
-    this.forgotStep.set('code');
-  }
-
-  protected handleResetPassword(): void {
-    if (this.verificationCode().trim().length < 4) {
-      this.forgotError.set('Please enter a valid verification code.');
+  protected async handleSendRecoveryCode(): Promise<void> {
+    const email = this.recoveryEmail().trim();
+    const tenant = this.tenant().trim();
+    if (!email || !tenant) {
+      this.forgotError.set('Ingresa el correo y el código de empresa.');
       return;
     }
-    if (this.newPassword().length < 6) {
-      this.forgotError.set('Password must be at least 6 characters.');
+    this.forgotError.set('');
+    this.forgotLoading.set(true);
+    try {
+      await firstValueFrom(this.authApi.requestPasswordReset(tenant, email));
+      this.forgotStep.set('verify');
+    } catch (err: any) {
+      this.forgotError.set(err?.error?.detail ?? 'No se pudo enviar el código de recuperación.');
+    } finally {
+      this.forgotLoading.set(false);
+    }
+  }
+
+  protected async handleVerifyCode(): Promise<void> {
+    const code = this.verificationCode().trim();
+    const tenant = this.tenant().trim();
+    const email = this.recoveryEmail().trim();
+    if (code.length < 4) {
+      this.forgotError.set('Ingresa un código de verificación válido.');
+      return;
+    }
+    this.forgotError.set('');
+    this.forgotLoading.set(true);
+    try {
+      await firstValueFrom(this.authApi.verifyPasswordReset(tenant, email, code));
+      this.forgotStep.set('reset');
+    } catch (err: any) {
+      this.forgotError.set(err?.error?.detail ?? 'El código de verificación no es válido.');
+    } finally {
+      this.forgotLoading.set(false);
+    }
+  }
+
+  protected async handleResetPassword(): Promise<void> {
+    const code = this.verificationCode().trim();
+    const tenant = this.tenant().trim();
+    const email = this.recoveryEmail().trim();
+    if (this.newPassword().length < 8) {
+      this.forgotError.set('La contraseña debe tener al menos 8 caracteres.');
       return;
     }
     if (this.newPassword() !== this.confirmNewPassword()) {
-      this.forgotError.set('Passwords do not match.');
+      this.forgotError.set('Las contraseñas no coinciden.');
       return;
     }
     this.forgotError.set('');
-    this.forgotStep.set('success');
+    this.forgotLoading.set(true);
+    try {
+      await firstValueFrom(this.authApi.confirmPasswordReset(tenant, email, code, this.newPassword()));
+      this.forgotStep.set('success');
+    } catch (err: any) {
+      this.forgotError.set(err?.error?.detail ?? 'No se pudo restablecer la contraseña.');
+    } finally {
+      this.forgotLoading.set(false);
+    }
   }
 
   protected setMode(mode: AuthMode): void {

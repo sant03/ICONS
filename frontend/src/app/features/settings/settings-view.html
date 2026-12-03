@@ -1,119 +1,260 @@
 <div class="h-full flex flex-col min-h-0 animate-in fade-in duration-200">
   <!-- Header (FIJO) -->
   <div class="shrink-0 p-4 lg:p-8 pb-4 border-b border-[var(--border-color)] bg-[var(--bg-primary)]">
-    <div class="max-w-3xl">
+    <div class="max-w-7xl">
       <h1 class="text-2xl font-bold">Ajustes del Sistema</h1>
     </div>
   </div>
 
   <!-- Contenido principal con scroll vertical -->
   <div class="flex-1 min-h-0 overflow-y-auto p-4 lg:p-8 pb-20">
-    <div class="max-w-3xl space-y-6">
-      <!-- Configuraciones de Infraestructura -->
-  <div class="p-6 bg-[var(--bg-card)] rounded-3xl border border-[var(--border-color)] space-y-4">
-    <p class="text-sm text-[var(--text-muted)]">Configuraciones de la infraestructura PlastyFreddy</p>
-    <div class="flex items-center justify-between py-2 border-b border-[var(--border-color)] text-xs">
-      <span>Modo Visual por Defecto</span>
-      <span class="font-bold uppercase text-cyan-500">{{ store.theme() }} Theme</span>
-    </div>
-    <div class="flex items-center justify-between py-2 border-b border-[var(--border-color)] text-xs">
-      <span>Sincronización en Tiempo Real</span>
-      <span class="font-bold text-emerald-500">Activado (AES-256)</span>
-    </div>
-    <div class="flex items-center justify-between py-2 text-xs">
-      <span>Versión del Software</span>
-      <span class="font-mono text-[var(--text-muted)]">v2.4.0 — PROD_STABLE</span>
-    </div>
-  </div>
-
-  <!-- Ajustes del Sistema (formulario migrado de ICONS COMPLETE/SettingsView.tsx) -->
-  <div class="p-6 bg-[var(--bg-card)] rounded-3xl border border-[var(--border-color)] shadow-sm space-y-6">
-    <p class="text-xs text-[var(--text-muted)] font-medium">Configuración general de ICONS para PlastyFreddy</p>
-
-    <form (ngSubmit)="handleSave()" class="space-y-6 text-xs">
-      <!-- Company Profile -->
-      <div class="p-5 bg-[var(--bg-tertiary)]/60 rounded-2xl border border-[var(--border-color)] space-y-4">
-        <span class="font-extrabold text-[10px] uppercase tracking-wider text-[var(--text-secondary)] block">
-          Perfil de Empresa
-        </span>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div class="space-y-1">
-            <label class="block font-bold text-[var(--text-primary)] mb-1">Nombre de la Empresa</label>
-            <input
-              name="companyName"
-              type="text"
-              [ngModel]="companyName()"
-              (ngModelChange)="companyName.set($event)"
-              class="w-full px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] font-semibold focus:outline-none focus:border-cyan-500"
-            />
+    <div class="max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <!-- Left Column: Settings Controls -->
+      <div class="lg:col-span-6 space-y-6">
+        <!-- Configuraciones de Infraestructura -->
+        <div class="p-6 bg-[var(--bg-card)] rounded-3xl border border-[var(--border-color)] space-y-4">
+          <p class="text-sm text-[var(--text-muted)]">Configuraciones de la infraestructura PlastyFreddy</p>
+          <div class="flex items-center justify-between py-2 border-b border-[var(--border-color)] text-xs">
+            <span>Modo Visual por Defecto</span>
+            <span class="font-bold uppercase text-cyan-500">{{ store.theme() }} Theme</span>
           </div>
-          <div class="space-y-1">
-            <label class="block font-bold text-[var(--text-primary)] mb-1">Moneda del Sistema</label>
-            <input
-              name="currency"
-              type="text"
-              [ngModel]="currency()"
-              (ngModelChange)="currency.set($event)"
-              class="w-full px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] font-semibold focus:outline-none focus:border-cyan-500"
-            />
+          <div class="flex items-center justify-between py-2 border-b border-[var(--border-color)] text-xs">
+            <span>Sincronización en Tiempo Real</span>
+            <span class="font-bold text-emerald-500">Activado (AES-256)</span>
           </div>
+          <div class="flex items-center justify-between py-2 text-xs">
+            <span>Versión del Software</span>
+            <span class="font-mono text-[var(--text-muted)]">v2.4.0 — PROD_STABLE</span>
+          </div>
+        </div>
+
+        <!-- Ajustes del Sistema (formulario) -->
+        <div class="p-6 bg-[var(--bg-card)] rounded-3xl border border-[var(--border-color)] shadow-sm space-y-6">
+          <p class="text-xs text-[var(--text-muted)] font-medium">Configuración general de ICONS para PlastyFreddy</p>
+
+          <form (ngSubmit)="handleSave()" class="space-y-6 text-xs">
+            <!-- Company Profile -->
+            <div class="p-5 bg-[var(--bg-tertiary)]/60 rounded-2xl border border-[var(--border-color)] space-y-4">
+              <span class="font-extrabold text-[10px] uppercase tracking-wider text-[var(--text-secondary)] block">
+                Perfil de Empresa
+              </span>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-1">
+                  <label class="block font-bold text-[var(--text-primary)] mb-1">Nombre de la Empresa</label>
+                  <input
+                    name="companyName"
+                    type="text"
+                    [ngModel]="companyName()"
+                    (ngModelChange)="companyName.set($event)"
+                    class="w-full px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] font-semibold focus:outline-none focus:border-cyan-500"
+                  />
+                </div>
+                <div class="space-y-1">
+                  <label class="block font-bold text-[var(--text-primary)] mb-1">Moneda del Sistema</label>
+                  <input
+                    name="currency"
+                    type="text"
+                    [ngModel]="currency()"
+                    (ngModelChange)="currency.set($event)"
+                    class="w-full px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] font-semibold focus:outline-none focus:border-cyan-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- Inventory Thresholds -->
+            <div class="p-5 bg-[var(--bg-tertiary)]/60 rounded-2xl border border-[var(--border-color)] space-y-4">
+              <span class="font-extrabold text-[10px] uppercase tracking-wider text-[var(--text-secondary)] block">
+                Parámetros de Inventario
+              </span>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-1">
+                  <label class="block font-bold text-[var(--text-primary)] mb-1">
+                    Umbral Mínimo por Agotarse (Unidades)
+                  </label>
+                  <input
+                    name="minStockAlert"
+                    type="number"
+                    min="0"
+                    [ngModel]="minStockAlert()"
+                    (ngModelChange)="minStockAlert.set(+$event)"
+                    class="w-full px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] font-semibold focus:outline-none focus:border-cyan-500"
+                  />
+                  <p class="text-[10px] text-[var(--text-muted)] mt-1">
+                    Muestra un indicador amarillo cuando las unidades sean menores a esta cifra.
+                  </p>
+                </div>
+                <div class="flex items-center gap-3 pt-4">
+                  <input
+                    id="emailAlerts"
+                    name="enableEmailAlerts"
+                    type="checkbox"
+                    [ngModel]="enableEmailAlerts()"
+                    (ngModelChange)="enableEmailAlerts.set($event)"
+                    class="rounded border-[var(--border-color)] text-cyan-500 focus:ring-cyan-500/30 w-4 h-4 cursor-pointer"
+                  />
+                  <label for="emailAlerts" class="font-bold text-[var(--text-primary)] cursor-pointer">
+                    Activar alertas automáticas por correo electrónico
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2 flex items-center justify-end gap-3">
+              <button
+                type="submit"
+                class="px-6 py-2.5 bg-cyan-500 hover:bg-cyan-600 text-white font-bold text-xs rounded-xl shadow-md shadow-cyan-500/20 flex items-center gap-2 transition-all cursor-pointer"
+              >
+                @if (saved()) {
+                  <svg lucideCheck class="w-4 h-4 text-emerald-400"></svg>
+                  Ajustes Guardados
+                } @else {
+                  <svg lucideSave class="w-4 h-4"></svg>
+                  Guardar Ajustes
+                }
+              </button>
+            </div>
+          </form>
         </div>
       </div>
 
-      <!-- Inventory Thresholds -->
-      <div class="p-5 bg-[var(--bg-tertiary)]/60 rounded-2xl border border-[var(--border-color)] space-y-4">
-        <span class="font-extrabold text-[10px] uppercase tracking-wider text-[var(--text-secondary)] block">
-          Parámetros de Inventario
-        </span>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div class="space-y-1">
-            <label class="block font-bold text-[var(--text-primary)] mb-1">
-              Umbral Mínimo por Agotarse (Unidades)
-            </label>
-            <input
-              name="minStockAlert"
-              type="number"
-              min="0"
-              [ngModel]="minStockAlert()"
-              (ngModelChange)="minStockAlert.set(+$event)"
-              class="w-full px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] font-semibold focus:outline-none focus:border-cyan-500"
-            />
-            <p class="text-[10px] text-[var(--text-muted)] mt-1">
-              Muestra un indicador amarillo cuando las unidades sean menores a esta cifra.
-            </p>
-          </div>
-          <div class="flex items-center gap-3 pt-4">
-            <input
-              id="emailAlerts"
-              name="enableEmailAlerts"
-              type="checkbox"
-              [ngModel]="enableEmailAlerts()"
-              (ngModelChange)="enableEmailAlerts.set($event)"
-              class="rounded border-[var(--border-color)] text-cyan-500 focus:ring-cyan-500/30 w-4 h-4 cursor-pointer"
-            />
-            <label for="emailAlerts" class="font-bold text-[var(--text-primary)] cursor-pointer">
-              Activar alertas automáticas por correo electrónico
-            </label>
-          </div>
-        </div>
-      </div>
-
-      <div class="pt-2 flex items-center justify-end gap-3">
-        <button
-          type="submit"
-          class="px-6 py-2.5 bg-cyan-500 hover:bg-cyan-600 text-white font-bold text-xs rounded-xl shadow-md shadow-cyan-500/20 flex items-center gap-2 transition-all cursor-pointer"
+      <!-- Right Column: Animated ICONS Brand Banner -->
+      <div class="lg:col-span-6">
+        <div
+          class="relative h-full min-h-[380px] rounded-3xl overflow-hidden border border-white/15 shadow-2xl flex flex-col justify-between p-6 sm:p-8 select-none animate-icons-banner-in"
+          style="background: linear-gradient(135deg, #a64b8a 0%, #6f469e 48%, #3c52b5 100%)"
         >
-          @if (saved()) {
-            <svg lucideCheck class="w-4 h-4 text-emerald-400"></svg>
-            Ajustes Guardados
-          } @else {
-            <svg lucideSave class="w-4 h-4"></svg>
-            Guardar Ajustes
-          }
-        </button>
+          <!-- Decorative Floating Orbs & Ring -->
+          <!-- Top-left gradient sphere -->
+          <div
+            class="absolute top-7 left-10 w-12 h-12 rounded-full animate-icons-orb-enter-1 pointer-events-none opacity-90"
+            style="background: linear-gradient(145deg, #62e8f5 0%, #8665e8 100%); box-shadow: 0 8px 24px rgba(98, 232, 245, 0.25)"
+          ></div>
+
+          <!-- Top-right rotating ring -->
+          <div
+            class="absolute -top-14 -right-14 w-44 h-44 rounded-full animate-icons-ring-enter pointer-events-none opacity-85 icons-ring-mask"
+          ></div>
+
+          <!-- Bottom-left glowing cyan orb -->
+          <div
+            class="absolute -bottom-12 -left-10 w-36 h-36 rounded-full animate-icons-orb-enter-2 pointer-events-none opacity-90"
+            style="background: linear-gradient(135deg, #d8fbff 0%, #52e3f7 65%, #38bdf8 100%); box-shadow: 0 0 40px rgba(82, 227, 247, 0.35)"
+          ></div>
+
+          <!-- Bottom-right small orb -->
+          <div
+            class="absolute bottom-20 right-12 w-7 h-7 rounded-full animate-icons-orb-enter-3 pointer-events-none opacity-85"
+            style="background: linear-gradient(145deg, #d8fbff 0%, #6379d8 100%)"
+          ></div>
+
+          <!-- Top Status Pill -->
+          <div class="relative z-10 flex items-center justify-between animate-icons-top-in">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-[10px] font-mono font-bold tracking-wider uppercase">
+              <svg lucideSparkles class="w-3 h-3 text-cyan-300"></svg>
+              INFRAESTRUCTURA ACTIVA
+            </span>
+            <span class="text-[11px] font-mono text-white/80">v2.4.0</span>
+          </div>
+
+          <!-- Center Animated ICONS Emblem (SVG + CSS Levitation) -->
+          <div class="relative z-10 flex flex-col items-center justify-center my-auto py-6">
+            <div class="animate-icons-float-after-enter w-full max-w-[300px]">
+              <svg
+                viewBox="0 0 360 150"
+                class="w-full h-auto drop-shadow-[0_0_18px_rgba(255,255,255,0.28)]"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <defs>
+                  <linearGradient id="iconsPillarGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#6b63b5" stop-opacity="0.4" />
+                    <stop offset="100%" stop-color="#52f2eb" />
+                  </linearGradient>
+                  <linearGradient id="iconsChevronGrad" x1="0" y1="0.5" x2="1" y2="0.5">
+                    <stop offset="0%" stop-color="#52f2eb" stop-opacity="0.95" />
+                    <stop offset="55%" stop-color="#a5c4e8" stop-opacity="0.45" />
+                    <stop offset="100%" stop-color="#ffffff" stop-opacity="0.05" />
+                  </linearGradient>
+                  <linearGradient id="iconsRibbonGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#ff7e79" />
+                    <stop offset="100%" stop-color="#ff9a62" />
+                  </linearGradient>
+                </defs>
+
+                <!-- Stylized "i" dot + vertical pill -->
+                <g class="animate-icons-pillar-in">
+                  <circle cx="52" cy="36" r="14" fill="#52f2eb" />
+                  <rect x="38" y="56" width="28" height="68" rx="14" fill="url(#iconsPillarGrad)" />
+                </g>
+
+                <!-- Frosted translucent chevron behind "Icons" -->
+                <path
+                  class="animate-icons-chevron-in"
+                  d="M150 28 H205 L162 75 L205 122 H150 L106 82 C101 78 101 72 106 68 Z"
+                  fill="url(#iconsChevronGrad)"
+                />
+
+                <!-- Glowing "ICONS" typography -->
+                <text
+                  class="animate-icons-text-in"
+                  x="128"
+                  y="92"
+                  fill="#FFFFFF"
+                  font-family="system-ui, -apple-system, sans-serif"
+                  font-weight="800"
+                  font-size="44"
+                  letter-spacing="3"
+                >
+                  ICONS
+                </text>
+
+                <!-- Animated Coral/Orange S-Ribbon Waves -->
+                <g class="animate-icons-ribbon-in">
+                  <path
+                    d="M276 26 C244 46, 260 66, 286 80 C312 94, 300 118, 258 130"
+                    stroke="url(#iconsRibbonGrad)"
+                    stroke-width="3.5"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M288 24 C254 45, 270 67, 296 81 C322 95, 308 120, 266 132"
+                    stroke="url(#iconsRibbonGrad)"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    opacity="0.85"
+                  />
+                  <path
+                    d="M298 28 C266 48, 280 68, 304 82 C328 96, 314 120, 274 130"
+                    stroke="#ffb088"
+                    stroke-width="1.2"
+                    stroke-linecap="round"
+                    opacity="0.65"
+                  />
+                </g>
+              </svg>
+            </div>
+
+            <!-- Synced levitation shadow -->
+            <div class="w-52 h-4 rounded-full blur-md bg-black/50 mt-2 animate-icons-shadow-after-enter"></div>
+          </div>
+
+          <!-- Bottom Glassmorphic Info Bar -->
+          <div class="relative z-10 p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-between gap-3 animate-icons-bottom-in">
+            <div>
+              <p class="text-xs font-extrabold text-white tracking-tight">
+                ICONS &bull; Control de Inventario
+              </p>
+              <p class="text-[11px] text-white/75">
+                Ecosistema PlastyFreddy — Ventas, Pedidos, Despachos y Arqueo
+              </p>
+            </div>
+            <span class="px-2.5 py-1 rounded-xl bg-emerald-400/20 border border-emerald-300/30 text-emerald-200 text-[10px] font-mono font-bold shrink-0">
+              ONLINE
+            </span>
+          </div>
+        </div>
       </div>
-    </form>
-  </div>
-  </div>
+    </div>
   </div>
 </div>

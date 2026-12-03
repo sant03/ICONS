@@ -66,6 +66,14 @@ public class AuthController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/password-reset/verify")
+    @Operation(summary = "Verificar código de recuperación de contraseña")
+    public ResponseEntity<Void> verifyPasswordReset(
+            @Valid @RequestBody PasswordResetVerifyRequest request) {
+        authService.verifyPasswordReset(request);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/password-reset/confirm")
     @Operation(summary = "Confirmar recuperación de contraseña con código")
     public ResponseEntity<Void> confirmPasswordReset(

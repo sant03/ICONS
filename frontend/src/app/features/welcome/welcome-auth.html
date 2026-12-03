@@ -527,10 +527,13 @@
             </h2>
             <p class="text-xs text-[var(--text-muted)] max-w-sm mx-auto leading-relaxed">
               @if (forgotStep() === 'email') {
-                Enter your registered email or username and we'll send you a verification code to reset your password.
+                Enter your registered email and we'll send you a verification code to reset your password.
               }
-              @if (forgotStep() === 'code') {
-                We sent a 6-digit verification code to {{ recoveryEmail() }}. Enter it below with your new password.
+              @if (forgotStep() === 'verify') {
+                We sent a 6-digit verification code to {{ recoveryEmail() }}. Enter it to continue.
+              }
+              @if (forgotStep() === 'reset') {
+                Code verified for {{ recoveryEmail() }}. Now set your new password.
               }
               @if (forgotStep() === 'success') {
                 Your password has been securely updated. You can now sign in with your new credentials.
@@ -539,7 +542,7 @@
           </div>
 
           <!-- Step Indicator -->
-          <div class="flex items-center justify-center gap-2 text-[10px] font-mono">
+          <div class="flex items-center justify-center gap-2 text-[10px] font-mono flex-wrap">
             <span
               [class]="'px-2.5 py-0.5 rounded-full border ' +
                 (forgotStep() === 'email'
@@ -551,13 +554,24 @@
             <span class="text-[var(--text-muted)]">—</span>
             <span
               [class]="'px-2.5 py-0.5 rounded-full border ' +
-                (forgotStep() === 'code'
+                (forgotStep() === 'verify'
+                  ? 'bg-cyan-500/15 border-cyan-500 text-cyan-500 font-bold'
+                  : (forgotStep() === 'reset' || forgotStep() === 'success')
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500'
+                  : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-muted)]')"
+            >
+              2. Verify
+            </span>
+            <span class="text-[var(--text-muted)]">—</span>
+            <span
+              [class]="'px-2.5 py-0.5 rounded-full border ' +
+                (forgotStep() === 'reset'
                   ? 'bg-cyan-500/15 border-cyan-500 text-cyan-500 font-bold'
                   : forgotStep() === 'success'
                   ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500'
                   : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-muted)]')"
             >
-              2. Verify &amp; Reset
+              3. Reset
             </span>
             <span class="text-[var(--text-muted)]">—</span>
             <span
@@ -566,7 +580,7 @@
                   ? 'bg-emerald-500/15 border-emerald-500 text-emerald-500 font-bold'
                   : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-muted)]')"
             >
-              3. Done
+              4. Done
             </span>
           </div>
 
@@ -575,35 +589,47 @@
             <form (ngSubmit)="handleSendRecoveryCode()" class="space-y-4">
               <div class="space-y-1.5">
                 <label class="text-xs font-semibold text-[var(--text-primary)]">
-                  Email Address or Username
+                  Email Address
                 </label>
                 <div class="relative">
                   <svg lucideMail class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]"></svg>
                   <input
-                    type="text"
+                    type="email"
                     required
                     name="recoveryEmail"
                     [ngModel]="recoveryEmail()"
                     (ngModelChange)="recoveryEmail.set($event)"
-                    placeholder="freddy@plastyfreddy.com"
+                    placeholder="tu@correo.com"
                     class="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all"
                   />
                 </div>
               </div>
 
+              @if (forgotError()) {
+                <p class="text-xs font-semibold text-rose-500 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-2">
+                  {{ forgotError() }}
+                </p>
+              }
+
               <button
                 type="submit"
-                class="w-full py-3 px-6 rounded-2xl bg-cyan-500 hover:bg-cyan-600 text-white font-semibold text-xs shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                [disabled]="forgotLoading()"
+                class="w-full py-3 px-6 rounded-2xl bg-cyan-500 hover:bg-cyan-600 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-xs shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer"
               >
-                <span>SEND VERIFICATION CODE</span>
-                <svg lucideArrowRight class="w-4 h-4"></svg>
+                @if (forgotLoading()) {
+                  <div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  <span>ENVIANDO...</span>
+                } @else {
+                  <span>SEND VERIFICATION CODE</span>
+                  <svg lucideArrowRight class="w-4 h-4"></svg>
+                }
               </button>
             </form>
           }
 
-          <!-- STEP 2: VERIFICATION CODE + NEW PASSWORD -->
-          @if (forgotStep() === 'code') {
-            <form (ngSubmit)="handleResetPassword()" class="space-y-4">
+          <!-- STEP 2: VERIFY CODE -->
+          @if (forgotStep() === 'verify') {
+            <form (ngSubmit)="handleVerifyCode()" class="space-y-4">
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between">
                   <label class="text-xs font-semibold text-[var(--text-primary)]">
@@ -611,7 +637,7 @@
                   </label>
                   <button
                     type="button"
-                    (click)="forgotStep.set('email')"
+                    (click)="forgotStep.set('email'); forgotError.set('')"
                     class="text-[11px] font-semibold text-cyan-500 hover:underline cursor-pointer"
                   >
                     Change email
@@ -629,6 +655,42 @@
                 />
               </div>
 
+              @if (forgotError()) {
+                <p class="text-xs font-semibold text-rose-500 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-2">
+                  {{ forgotError() }}
+                </p>
+              }
+
+              <button
+                type="submit"
+                [disabled]="forgotLoading()"
+                class="w-full py-3 px-6 rounded-2xl bg-cyan-500 hover:bg-cyan-600 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-xs shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer"
+              >
+                @if (forgotLoading()) {
+                  <div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  <span>VERIFICANDO...</span>
+                } @else {
+                  <svg lucideShieldCheck class="w-4 h-4"></svg>
+                  <span>VERIFY CODE</span>
+                }
+              </button>
+            </form>
+          }
+
+          <!-- STEP 3: RESET PASSWORD -->
+          @if (forgotStep() === 'reset') {
+            <form (ngSubmit)="handleResetPassword()" class="space-y-4">
+              <div class="flex items-center justify-between">
+                <p class="text-xs text-[var(--text-muted)]">Código verificado. Ahora define tu nueva contraseña.</p>
+                <button
+                  type="button"
+                  (click)="forgotStep.set('verify'); forgotError.set('')"
+                  class="text-[11px] font-semibold text-cyan-500 hover:underline cursor-pointer shrink-0 ml-2"
+                >
+                  Back
+                </button>
+              </div>
+
               <div class="space-y-1.5">
                 <label class="text-xs font-semibold text-[var(--text-primary)]">
                   New Password
@@ -641,7 +703,7 @@
                     name="newPassword"
                     [ngModel]="newPassword()"
                     (ngModelChange)="newPassword.set($event)"
-                    placeholder="Minimum 6 characters"
+                    placeholder="Mínimo 8 caracteres"
                     class="w-full pl-10 pr-10 py-2.5 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] focus:outline-none focus:border-cyan-500 font-mono"
                   />
                   <button
@@ -684,15 +746,21 @@
 
               <button
                 type="submit"
-                class="w-full py-3 px-6 rounded-2xl bg-cyan-500 hover:bg-cyan-600 text-white font-semibold text-xs shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                [disabled]="forgotLoading()"
+                class="w-full py-3 px-6 rounded-2xl bg-cyan-500 hover:bg-cyan-600 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-xs shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer"
               >
-                <svg lucideShieldCheck class="w-4 h-4"></svg>
-                <span>RESET PASSWORD</span>
+                @if (forgotLoading()) {
+                  <div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  <span>ACTUALIZANDO...</span>
+                } @else {
+                  <svg lucideShieldCheck class="w-4 h-4"></svg>
+                  <span>RESET PASSWORD</span>
+                }
               </button>
             </form>
           }
 
-          <!-- STEP 3: SUCCESS -->
+          <!-- STEP 4: SUCCESS -->
           @if (forgotStep() === 'success') {
             <div class="space-y-4 pt-2">
               <button

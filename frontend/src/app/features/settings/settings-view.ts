@@ -1,11 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { LucideCheck, LucideSave } from '@lucide/angular';
+import { LucideCheck, LucideSave, LucideSparkles } from '@lucide/angular';
 import { AppStore } from '../../core/state/app-store';
 
 @Component({
   selector: 'app-settings-view',
-  imports: [FormsModule],
+  imports: [FormsModule, LucideCheck, LucideSave, LucideSparkles],
   templateUrl: './settings-view.html',
 })
 export class SettingsView {
