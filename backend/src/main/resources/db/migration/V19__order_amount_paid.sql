@@ -1,6 +1,6 @@
 ALTER TABLE customer_orders
-    ADD COLUMN amount_paid DECIMAL(12,2) NOT NULL DEFAULT 0.00 AFTER total_amount,
-    ADD COLUMN amount_due  DECIMAL(12,2) NOT NULL DEFAULT 0.00 AFTER amount_paid;
+    ADD COLUMN amount_paid DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    ADD COLUMN amount_due  DECIMAL(12,2) NOT NULL DEFAULT 0.00;
 
 -- Back-fill existing rows based on payment_status
 UPDATE customer_orders

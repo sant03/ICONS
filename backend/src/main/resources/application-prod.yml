@@ -33,7 +33,7 @@ icons:
       allowed-origins: ${CORS_ORIGINS}
   storage:
     endpoint: ${R2_ENDPOINT}
-    region: auto
+    region: ${R2_REGION:auto}
     bucket: ${R2_BUCKET}
     access-key: ${R2_ACCESS_KEY}
     secret-key: ${R2_SECRET_KEY}
