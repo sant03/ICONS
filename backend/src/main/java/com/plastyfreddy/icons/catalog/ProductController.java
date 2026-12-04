@@ -73,6 +73,24 @@ public class ProductController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/{id}/link-variant")
+    @PreAuthorize("hasAuthority('PRODUCTS_EDIT')")
+    @Operation(summary = "Crear producto variante vinculado (Pqt↔Und)")
+    public ResponseEntity<ProductResponse> linkVariant(
+            @PathVariable Long id,
+            @Valid @RequestBody LinkVariantRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(productService.linkVariant(id, request));
+    }
+
+    @PostMapping("/{id}/break-package")
+    @PreAuthorize("hasAuthority('INVENTORY_ADJUST')")
+    @Operation(summary = "Romper paquetes para liberar unidades al producto vinculado")
+    public ResponseEntity<ProductResponse> breakPackage(
+            @PathVariable Long id,
+            @Valid @RequestBody BreakPackageRequest request) {
+        return ResponseEntity.ok(productService.breakPackage(id, request.quantity()));
+    }
+
     @PostMapping("/{id}/stock-adjustment")
     @PreAuthorize("hasAuthority('INVENTORY_ADJUST')")
     @Operation(summary = "Ajustar stock manualmente")

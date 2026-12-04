@@ -2,6 +2,7 @@ package com.plastyfreddy.icons.catalog;
 
 import com.plastyfreddy.icons.catalog.domain.Category;
 import com.plastyfreddy.icons.catalog.domain.CategoryRepository;
+import com.plastyfreddy.icons.catalog.domain.ProductRepository;
 import com.plastyfreddy.icons.catalog.dto.*;
 import com.plastyfreddy.icons.shared.exception.BusinessException;
 import com.plastyfreddy.icons.shared.tenant.TenantContext;
@@ -16,6 +17,7 @@ import java.util.List;
 public class CategoryService {
 
     private final CategoryRepository categoryRepository;
+    private final ProductRepository productRepository;
 
     @Transactional(readOnly = true)
     public List<CategoryResponse> list() {
@@ -63,7 +65,11 @@ public class CategoryService {
 
     @Transactional
     public void delete(Long id) {
+        Long tenantId = TenantContext.require();
         Category category = findOrFail(id);
+        if (productRepository.existsByTenantIdAndCategoryIdAndDeletedAtIsNull(tenantId, category.getId())) {
+            throw BusinessException.conflict("No se puede eliminar la categoría porque tiene productos asociados");
+        }
         category.softDelete();
     }
 
@@ -74,6 +80,8 @@ public class CategoryService {
     }
 
     private CategoryResponse toResponse(Category c) {
-        return new CategoryResponse(c.getId(), c.getName(), c.getStatus());
+        Long tenantId = TenantContext.require();
+        long productCount = productRepository.countByTenantIdAndCategoryIdAndDeletedAtIsNull(tenantId, c.getId());
+        return new CategoryResponse(c.getId(), c.getName(), c.getStatus(), productCount);
     }
 }

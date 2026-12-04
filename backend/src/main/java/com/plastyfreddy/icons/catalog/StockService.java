@@ -26,8 +26,8 @@ public class StockService {
             .orElseThrow(() -> BusinessException.notFound("Producto", productId));
 
         int newStock = switch (type) {
-            case PURCHASE_IN, ADJUSTMENT_IN, RETURN_IN, INITIAL -> product.getStock() + quantity;
-            case SALE_OUT, ADJUSTMENT_OUT -> {
+            case PURCHASE_IN, ADJUSTMENT_IN, RETURN_IN, INITIAL, PACKAGE_BREAK_IN -> product.getStock() + quantity;
+            case SALE_OUT, ADJUSTMENT_OUT, PACKAGE_BREAK_OUT -> {
                 if (product.getStock() < quantity) {
                     throw new BusinessException("Stock insuficiente para %s (disponible: %d, solicitado: %d)"
                         .formatted(product.getReference(), product.getStock(), quantity));

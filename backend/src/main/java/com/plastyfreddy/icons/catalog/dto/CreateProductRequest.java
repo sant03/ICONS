@@ -15,8 +15,11 @@ public record CreateProductRequest(
     @Min(value = 0, message = "El stock inicial no puede ser negativo")
     int stock,
 
-    @Min(value = 0, message = "El stock mínimo de compra no puede ser negativo")
+    @Min(value = 1, message = "El mínimo de compra debe ser mayor a 0")
     int minPurchase,
+
+    @Min(value = 0, message = "El mínimo en stock no puede ser negativo")
+    int minStock,
 
     @NotNull(message = "El precio de compra es obligatorio")
     @DecimalMin(value = "0.00", message = "El precio de compra no puede ser negativo")
@@ -30,5 +33,14 @@ public record CreateProductRequest(
     String unit,
 
     @Size(max = 500)
-    String imageUrl
+    String imageUrl,
+
+    @Min(value = 1, message = "Las unidades por paquete deben ser al menos 1")
+    Integer unitsPerPackage,
+
+    @DecimalMin(value = "0.00", message = "El precio de venta unitario no puede ser negativo")
+    BigDecimal unitSalePrice,
+
+    @DecimalMin(value = "0.00", message = "El precio de compra unitario no puede ser negativo")
+    BigDecimal unitPurchasePrice
 ) {}

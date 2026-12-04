@@ -37,6 +37,12 @@ public class AuthController {
         return ResponseEntity.ok(authService.listPublicRoles(tenant));
     }
 
+    @GetMapping("/tenants")
+    @Operation(summary = "Listar empresas activas para login/registro")
+    public ResponseEntity<List<PublicTenantResponse>> publicTenants() {
+        return ResponseEntity.ok(authService.listPublicTenants());
+    }
+
     @PostMapping("/refresh")
     @Operation(summary = "Renovar access token usando refresh token (con rotación)")
     public ResponseEntity<AuthResponse> refresh(@Valid @RequestBody RefreshRequest request) {

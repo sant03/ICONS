@@ -46,6 +46,11 @@ export interface PublicRoleResponse {
   description: string;
 }
 
+export interface PublicTenantResponse {
+  slug: string;
+  name: string;
+}
+
 export interface ProfileResponse {
   id: number;
   username: string;
@@ -92,6 +97,10 @@ export class AuthApi {
     return this.http.get<PublicRoleResponse[]>(`${this.base}/roles`, {
       params: { tenant },
     });
+  }
+
+  publicTenants() {
+    return this.http.get<PublicTenantResponse[]>(`${this.base}/tenants`);
   }
 
   refresh(refreshToken: string) {

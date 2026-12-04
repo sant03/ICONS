@@ -13,7 +13,7 @@
       <div class="lg:col-span-6 space-y-6">
         <!-- Configuraciones de Infraestructura -->
         <div class="p-6 bg-[var(--bg-card)] rounded-3xl border border-[var(--border-color)] space-y-4">
-          <p class="text-sm text-[var(--text-muted)]">Configuraciones de la infraestructura PlastyFreddy</p>
+          <p class="text-sm text-[var(--text-muted)]">Configuraciones de la infraestructura {{ companyName() }}</p>
           <div class="flex items-center justify-between py-2 border-b border-[var(--border-color)] text-xs">
             <span>Modo Visual por Defecto</span>
             <span class="font-bold uppercase text-cyan-500">{{ store.theme() }} Theme</span>
@@ -30,7 +30,7 @@
 
         <!-- Ajustes del Sistema (formulario) -->
         <div class="p-6 bg-[var(--bg-card)] rounded-3xl border border-[var(--border-color)] shadow-sm space-y-6">
-          <p class="text-xs text-[var(--text-muted)] font-medium">Configuración general de ICONS para PlastyFreddy</p>
+          <p class="text-xs text-[var(--text-muted)] font-medium">Configuración general de ICONS para {{ companyName() }}</p>
 
           <form (ngSubmit)="handleSave()" class="space-y-6 text-xs">
             <!-- Company Profile -->
@@ -246,7 +246,7 @@
                 ICONS &bull; Control de Inventario
               </p>
               <p class="text-[11px] text-white/75">
-                Ecosistema PlastyFreddy — Ventas, Pedidos, Despachos y Arqueo
+                Ecosistema {{ companyName() }} — Ventas, Pedidos, Despachos y Arqueo
               </p>
             </div>
             <span class="px-2.5 py-1 rounded-xl bg-emerald-400/20 border border-emerald-300/30 text-emerald-200 text-[10px] font-mono font-bold shrink-0">

@@ -62,7 +62,7 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
-                    "/auth/login", "/auth/register", "/auth/roles",
+                    "/auth/login", "/auth/register", "/auth/roles", "/auth/tenants",
                     "/auth/refresh", "/auth/logout",
                     "/auth/password-reset/**"
                 ).permitAll()

@@ -16,7 +16,6 @@ public record ScheduledOrderRuleResponse(
     LocalDate startDate,
     String executionTime,
     List<String> weekDays,
-    int minStockThreshold,
     boolean autoApprove,
     boolean notifyEmail,
     BigDecimal maxBudget,

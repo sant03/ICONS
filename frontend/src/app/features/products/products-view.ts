@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { AfterViewInit, Component, computed, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CustomSelectComponent } from '../../shared/ui/custom-select/custom-select';
@@ -6,6 +6,8 @@ import {
   LucideAlertCircle,
   LucideAlertTriangle,
   LucideArrowDownToLine,
+  LucideChevronLeft,
+  LucideChevronRight,
   LucideBarcode,
   LucideBoxes,
   LucideCamera,
@@ -14,7 +16,9 @@ import {
   LucideEdit,
   LucideFolderPlus,
   LucideImage,
+  LucideLink,
   LucidePackage,
+  LucidePackageOpen,
   LucidePlus,
   LucideRotateCcw,
   LucideSearch,
@@ -44,6 +48,8 @@ import { ProductsApi, ProductResponse, CategoriesApi, CategoryResponse } from '.
     LucideAlertCircle,
     LucideAlertTriangle,
     LucideArrowDownToLine,
+    LucideChevronLeft,
+    LucideChevronRight,
     LucideBarcode,
     LucideBoxes,
     LucideCamera,
@@ -52,7 +58,9 @@ import { ProductsApi, ProductResponse, CategoriesApi, CategoryResponse } from '.
     LucideEdit,
     LucideFolderPlus,
     LucideImage,
+    LucideLink,
     LucidePackage,
+    LucidePackageOpen,
     LucidePlus,
     LucideRotateCcw,
     LucideSearch,
@@ -64,7 +72,7 @@ import { ProductsApi, ProductResponse, CategoriesApi, CategoryResponse } from '.
   ],
   templateUrl: './products-view.html',
 })
-export class ProductsView implements OnInit {
+export class ProductsView implements OnInit, AfterViewInit {
   protected readonly store = inject(AppStore);
   private readonly productsApi = inject(ProductsApi);
   private readonly categoriesApi = inject(CategoriesApi);
@@ -79,11 +87,16 @@ export class ProductsView implements OnInit {
   protected readonly canDelete = computed(() =>
     this.auth.currentUser()?.permissions?.includes('PRODUCTS_DELETE') ?? false
   );
+  protected readonly canDeleteSelected = computed(() => {
+    const p = this.selectedProduct();
+    if (!p) return false;
+    return !(p.unitsPerPackage != null && p.linkedProductId != null);
+  });
   protected readonly canWrite = computed(() => this.canCreate() || this.canEdit() || this.canDelete());
 
   protected readonly isLoading = signal(true);
   protected readonly products = signal<ProductCatalogItem[]>([]);
-  private readonly apiCategories = signal<CategoryResponse[]>([]);
+  protected readonly apiCategories = signal<CategoryResponse[]>([]);
 
   protected readonly allCategory = 'Todas';
 
@@ -98,6 +111,9 @@ export class ProductsView implements OnInit {
   protected readonly categoryModalAnimatingOut = signal(false);
   protected readonly editingProductId = signal<string | null>(null);
   protected readonly newCategoryName = signal('');
+  protected readonly editingCategoryId = signal<number | null>(null);
+  protected readonly editingCategoryName = signal('');
+  protected readonly categorySaving = signal(false);
 
   protected readonly deletePopupOpen = signal(false);
   protected readonly deletePopupAnimatingOut = signal(false);
@@ -114,11 +130,27 @@ export class ProductsView implements OnInit {
   protected readonly salePrice = signal(1500);
   protected readonly purchasePrice = signal(1000);
   protected readonly minPurchase = signal(10);
+  protected readonly minStock = signal(0);
   protected readonly unit = signal<ProductUnit>('Und');
   protected readonly productImageUrl = signal<string | null>(null);
   protected readonly isPhotoModalOpen = signal(false);
 
   protected readonly units: ProductUnit[] = ['Und', 'Pqt', 'Kg', 'Lb'];
+
+  protected readonly sellsByPackageAndUnit = signal(false);
+  protected readonly hadLinkedProduct = signal(false);
+  protected readonly editingLinkedProductId = signal<number | null>(null);
+  protected readonly unitsPerPackage = signal(1);
+  protected readonly unitSalePrice = signal(0);
+  protected readonly unitPurchasePrice = signal(0);
+
+  protected readonly breakPackageOpen = signal(false);
+  protected readonly breakPackageAnimatingOut = signal(false);
+  protected readonly breakQuantity = signal(1);
+
+  protected readonly chipsContainer = viewChild<ElementRef<HTMLElement>>('chipsContainer');
+  protected readonly canScrollLeft = signal(false);
+  protected readonly canScrollRight = signal(false);
 
   protected readonly categoryNames = computed(() => (this.apiCategories() ?? []).map((c) => c.name));
 
@@ -129,9 +161,30 @@ export class ProductsView implements OnInit {
 
   protected readonly formCategories = computed(() => this.categories().slice(1));
 
+  ngAfterViewInit(): void {
+    this.updateChipsScroll();
+  }
+
+  protected updateChipsScroll(): void {
+    const el = this.chipsContainer()?.nativeElement;
+    if (!el) return;
+    this.canScrollLeft.set(el.scrollLeft > 0);
+    this.canScrollRight.set(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+  }
+
+  protected scrollChips(direction: 'left' | 'right'): void {
+    const el = this.chipsContainer()?.nativeElement;
+    if (!el) return;
+    el.scrollBy({ left: direction === 'left' ? -200 : 200, behavior: 'smooth' });
+    setTimeout(() => this.updateChipsScroll(), 350);
+  }
+
   ngOnInit(): void {
     this.categoriesApi.list().subscribe({
-      next: (list) => this.apiCategories.set(list),
+      next: (list) => {
+        this.apiCategories.set(list);
+        setTimeout(() => this.updateChipsScroll(), 100);
+      },
       error: (err) => this.showToast(err?.error?.detail ?? 'Error al cargar categorías', 'error'),
     });
     this.productsApi.list({ size: 500 }).subscribe({
@@ -154,7 +207,7 @@ export class ProductsView implements OnInit {
 
   private mapProduct(p: ProductResponse): ProductCatalogItem {
     const status: ProductCatalogItem['status'] =
-      p.stock <= 0 ? 'OUT_OF_STOCK' : p.stock <= p.minPurchase ? 'LOW_STOCK' : 'IN_STOCK';
+      p.stock <= 0 ? 'OUT_OF_STOCK' : p.stock <= p.minStock ? 'LOW_STOCK' : 'IN_STOCK';
     const category = p.categoryName
       ?? this.apiCategories().find((c) => c.id === p.categoryId)?.name
       ?? '';
@@ -166,10 +219,17 @@ export class ProductsView implements OnInit {
       unitPrice: p.salePrice,
       purchasePrice: p.purchasePrice,
       minPurchase: p.minPurchase,
+      minStock: p.minStock,
       unit: (p.unit as ProductUnit) || 'Und',
       status,
       category,
       imageUrl: p.imageUrl,
+      linkedProductId: p.linkedProductId,
+      unitsPerPackage: p.unitsPerPackage,
+      linkedProductCode: p.linkedProductCode,
+      linkedProductReference: p.linkedProductReference,
+      totalPackagesOpened: p.totalPackagesOpened,
+      linkedProductStock: p.linkedProductStock,
     };
   }
 
@@ -244,9 +304,14 @@ export class ProductsView implements OnInit {
     this.stock.set(0);
     this.salePrice.set(0);
     this.purchasePrice.set(0);
-    this.minPurchase.set(0);
+    this.minPurchase.set(1);
+    this.minStock.set(0);
     this.unit.set('Und');
     this.productImageUrl.set(null);
+    this.sellsByPackageAndUnit.set(false);
+    this.unitsPerPackage.set(1);
+    this.unitSalePrice.set(0);
+    this.unitPurchasePrice.set(0);
     this.productModalAnimatingOut.set(false);
     this.isProductModalOpen.set(true);
   }
@@ -260,8 +325,26 @@ export class ProductsView implements OnInit {
     this.salePrice.set(product.unitPrice);
     this.purchasePrice.set(product.purchasePrice);
     this.minPurchase.set(product.minPurchase);
+    this.minStock.set(product.minStock);
     this.unit.set(product.unit);
     this.productImageUrl.set(product.imageUrl ?? null);
+    this.sellsByPackageAndUnit.set(!!product.linkedProductId);
+    this.hadLinkedProduct.set(!!product.linkedProductId);
+    this.editingLinkedProductId.set(product.linkedProductId ?? null);
+    this.unitsPerPackage.set(product.unitsPerPackage ?? 1);
+    this.unitSalePrice.set(0);
+    this.unitPurchasePrice.set(0);
+    if (product.linkedProductId) {
+      this.productsApi.getById(product.linkedProductId).subscribe({
+        next: (linked) => {
+          this.unitSalePrice.set(linked.salePrice);
+          this.unitPurchasePrice.set(linked.purchasePrice);
+          if (product.unitsPerPackage == null && linked.unitsPerPackage != null) {
+            this.unitsPerPackage.set(linked.unitsPerPackage);
+          }
+        },
+      });
+    }
     this.productModalAnimatingOut.set(false);
     this.isProductModalOpen.set(true);
   }
@@ -281,41 +364,95 @@ export class ProductsView implements OnInit {
   protected saveProduct(): void {
     const reference = this.reference().trim();
     if (!reference || !this.category()) return;
+    const minPurchase = Math.max(1, this.minPurchase());
+    const minStock = Math.max(0, this.minStock());
+    if (minPurchase <= minStock) {
+      this.showToast('El mínimo de compra debe ser mayor que el mínimo en stock', 'error');
+      return;
+    }
     const catObj = this.apiCategories().find((c) => c.name === this.category());
     const editingId = this.editingProductId();
     if (editingId) {
+      const sel = this.selectedProduct();
+      const isPackageSide = sel?.unitsPerPackage != null;
       this.productsApi.update(Number(editingId), {
         reference,
         categoryId: catObj?.id,
         stock: Math.max(0, this.stock()),
-        minPurchase: Math.max(0, this.minPurchase()),
+        minPurchase,
+        minStock,
         purchasePrice: this.purchasePrice(),
         salePrice: this.salePrice(),
         unit: this.unit(),
         imageUrl: this.productImageUrl() ?? undefined,
+        ...(this.sellsByPackageAndUnit() && (this.unit() === 'Pqt')
+          ? { unitsPerPackage: Math.max(1, this.unitsPerPackage()) }
+          : {}),
       }).subscribe({
         next: (res) => {
           const mapped = this.mapProduct(res);
           this.products.update((list) => list.map((p) => (p.id === editingId ? mapped : p)));
-          this.showToast('Producto actualizado exitosamente', 'success');
+
+          const isPqt = this.unit() === 'Pqt';
+          const wantsLink = this.sellsByPackageAndUnit() && !this.hadLinkedProduct() && isPqt;
+          const wantsUpdate = this.sellsByPackageAndUnit() && this.hadLinkedProduct() && isPqt;
+
+          if (wantsLink) {
+            this.productsApi.linkVariant(Number(editingId), {
+              unitsPerPackage: Math.max(1, this.unitsPerPackage()),
+              variantSalePrice: this.unitSalePrice(),
+              variantPurchasePrice: this.unitPurchasePrice(),
+            }).subscribe({
+              next: () => {
+                this.reloadProducts();
+                this.showToast('Variante vinculada creada exitosamente', 'success');
+              },
+              error: (err) => this.showToast(err?.error?.detail ?? 'Error al crear variante', 'error'),
+            });
+          } else if (wantsUpdate && this.editingLinkedProductId()) {
+            this.productsApi.update(this.editingLinkedProductId()!, {
+              salePrice: this.unitSalePrice(),
+              purchasePrice: this.unitPurchasePrice(),
+            }).subscribe({
+              next: () => {
+                this.reloadProducts();
+                this.showToast('Producto y variante actualizados', 'success');
+              },
+              error: (err) => this.showToast(err?.error?.detail ?? 'Error al actualizar variante', 'error'),
+            });
+          } else {
+            this.showToast('Producto actualizado exitosamente', 'success');
+          }
         },
         error: (err) => this.showToast(err?.error?.detail ?? 'Error al actualizar producto', 'error'),
       });
     } else {
+      const isPackage = this.sellsByPackageAndUnit() && this.unit() === 'Pqt';
       this.productsApi.create({
         reference,
         categoryId: catObj?.id ?? 0,
         stock: Math.max(0, this.stock()),
-        minPurchase: Math.max(0, this.minPurchase()),
+        minPurchase,
+        minStock,
         purchasePrice: this.purchasePrice(),
         salePrice: this.salePrice(),
         unit: this.unit(),
         imageUrl: this.productImageUrl() ?? undefined,
+        ...(isPackage ? {
+          unitsPerPackage: Math.max(1, this.unitsPerPackage()),
+          unitSalePrice: this.unitSalePrice(),
+          unitPurchasePrice: this.unitPurchasePrice(),
+        } : {}),
       }).subscribe({
         next: (res) => {
           const mapped = this.mapProduct(res);
           this.products.update((list) => [...list, mapped]);
-          this.showToast('Producto creado exitosamente', 'success');
+          if (isPackage) {
+            this.reloadProducts();
+            this.showToast('Producto creado con variante por paquete y unidad', 'success');
+          } else {
+            this.showToast('Producto creado exitosamente', 'success');
+          }
         },
         error: (err) => this.showToast(err?.error?.detail ?? 'Error al crear producto', 'error'),
       });
@@ -325,6 +462,8 @@ export class ProductsView implements OnInit {
 
   protected openCategoryModal(): void {
     this.newCategoryName.set('');
+    this.editingCategoryId.set(null);
+    this.editingCategoryName.set('');
     this.categoryModalAnimatingOut.set(false);
     this.isCategoryModalOpen.set(true);
   }
@@ -334,6 +473,8 @@ export class ProductsView implements OnInit {
     setTimeout(() => {
       this.isCategoryModalOpen.set(false);
       this.categoryModalAnimatingOut.set(false);
+      this.editingCategoryId.set(null);
+      this.editingCategoryName.set('');
     }, 220);
   }
 
@@ -343,16 +484,72 @@ export class ProductsView implements OnInit {
 
   protected saveCategory(): void {
     const name = this.newCategoryName().trim();
-    if (!name) return;
+    if (!name || this.categorySaving()) return;
+    this.categorySaving.set(true);
     this.categoriesApi.create(name).subscribe({
       next: (res) => {
-        this.apiCategories.update((list) => [...list, res]);
-        this.selectedCategory.set(res.name);
+        this.apiCategories.update((list) => [...list, res].sort((a, b) => a.name.localeCompare(b.name)));
+        this.newCategoryName.set('');
         this.showToast('Categoría creada exitosamente', 'success');
+        this.categorySaving.set(false);
       },
-      error: (err) => this.showToast(err?.error?.detail ?? 'Error al crear categoría', 'error'),
+      error: (err) => {
+        this.showToast(err?.error?.detail ?? 'Error al crear categoría', 'error');
+        this.categorySaving.set(false);
+      },
     });
-    this.closeCategoryModal();
+  }
+
+  protected startEditCategory(cat: CategoryResponse): void {
+    this.editingCategoryId.set(cat.id);
+    this.editingCategoryName.set(cat.name);
+  }
+
+  protected cancelEditCategory(): void {
+    this.editingCategoryId.set(null);
+    this.editingCategoryName.set('');
+  }
+
+  protected saveEditCategory(cat: CategoryResponse): void {
+    const name = this.editingCategoryName().trim();
+    if (!name || this.categorySaving()) return;
+    if (name === cat.name) {
+      this.cancelEditCategory();
+      return;
+    }
+    this.categorySaving.set(true);
+    this.categoriesApi.update(cat.id, { name }).subscribe({
+      next: (res) => {
+        this.apiCategories.update((list) =>
+          list.map((c) => (c.id === res.id ? res : c)).sort((a, b) => a.name.localeCompare(b.name)),
+        );
+        if (this.selectedCategory() === cat.name) this.selectedCategory.set(res.name);
+        this.showToast('Categoría actualizada', 'success');
+        this.cancelEditCategory();
+        this.categorySaving.set(false);
+      },
+      error: (err) => {
+        this.showToast(err?.error?.detail ?? 'Error al actualizar categoría', 'error');
+        this.categorySaving.set(false);
+      },
+    });
+  }
+
+  protected deleteCategory(cat: CategoryResponse): void {
+    if (cat.productCount > 0 || this.categorySaving()) return;
+    this.categorySaving.set(true);
+    this.categoriesApi.delete(cat.id).subscribe({
+      next: () => {
+        this.apiCategories.update((list) => list.filter((c) => c.id !== cat.id));
+        if (this.selectedCategory() === cat.name) this.selectedCategory.set(this.allCategory);
+        this.showToast('Categoría eliminada', 'success');
+        this.categorySaving.set(false);
+      },
+      error: (err) => {
+        this.showToast(err?.error?.detail ?? 'Error al eliminar categoría', 'error');
+        this.categorySaving.set(false);
+      },
+    });
   }
 
   protected openDeletePopup(): void {
@@ -379,6 +576,7 @@ export class ProductsView implements OnInit {
     this.productsApi.delete(Number(sel.id)).subscribe({
       next: () => {
         this.products.update((list) => list.filter((p) => p.id !== sel.id));
+        this.reloadProducts();
         this.showToast('Producto eliminado exitosamente', 'success');
       },
       error: (err) => this.showToast(err?.error?.detail ?? 'Error al eliminar producto', 'error'),
@@ -396,6 +594,45 @@ export class ProductsView implements OnInit {
   protected closeToast(): void {
     if (this.toastTimer) clearTimeout(this.toastTimer);
     this.toastOpen.set(false);
+  }
+
+  private reloadProducts(): void {
+    this.productsApi.list({ size: 500 }).subscribe({
+      next: (page) => this.products.set(page.content.map((p) => this.mapProduct(p))),
+    });
+  }
+
+  protected openBreakPackage(): void {
+    this.breakQuantity.set(1);
+    this.breakPackageAnimatingOut.set(false);
+    this.breakPackageOpen.set(true);
+  }
+
+  protected closeBreakPackage(): void {
+    this.breakPackageAnimatingOut.set(true);
+    setTimeout(() => {
+      this.breakPackageOpen.set(false);
+      this.breakPackageAnimatingOut.set(false);
+    }, 220);
+  }
+
+  protected onBreakPackageBackdrop(event: MouseEvent): void {
+    if (event.target === event.currentTarget) this.closeBreakPackage();
+  }
+
+  protected confirmBreakPackage(): void {
+    const sel = this.selectedProduct();
+    if (!sel || !sel.unitsPerPackage) return;
+    const qty = Math.max(1, this.breakQuantity());
+    this.closeBreakPackage();
+    this.productsApi.breakPackage(Number(sel.id), qty).subscribe({
+      next: () => {
+        this.reloadProducts();
+        const totalUnits = qty * sel.unitsPerPackage!;
+        this.showToast(`${qty} paquete(s) abierto(s) → ${totalUnits} unidades liberadas`, 'success');
+      },
+      error: (err) => this.showToast(err?.error?.detail ?? 'Error al romper paquete', 'error'),
+    });
   }
 
   protected handlePhotoSaved(event: { avatarUrl: string; config: AvatarConfig }): void {

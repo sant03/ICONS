@@ -25,6 +25,10 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     boolean existsByTenantIdAndCodeAndDeletedAtIsNull(Long tenantId, String code);
 
+    boolean existsByTenantIdAndCategoryIdAndDeletedAtIsNull(Long tenantId, Long categoryId);
+
+    long countByTenantIdAndCategoryIdAndDeletedAtIsNull(Long tenantId, Long categoryId);
+
     boolean existsByTenantIdAndReferenceAndDeletedAtIsNull(Long tenantId, String reference);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -38,5 +42,6 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
            nativeQuery = true)
     int findMaxCodeNumberByPrefix(Long tenantId, String prefix);
 
-    List<Product> findByTenantIdAndDeletedAtIsNullAndStockLessThanEqual(Long tenantId, int stock);
+    @Query("SELECT p FROM Product p WHERE p.tenantId = :tenantId AND p.deletedAt IS NULL AND p.stock <= p.minStock")
+    List<Product> findLowStockByTenantId(Long tenantId);
 }

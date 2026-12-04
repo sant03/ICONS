@@ -54,7 +54,6 @@ public class ScheduledOrderRuleService {
             .startDate(request.startDate())
             .executionTime(request.executionTime())
             .weekDays(joinWeekDays(request.weekDays()))
-            .minStockThreshold(request.minStockThreshold() != null ? request.minStockThreshold() : 10)
             .autoApprove(request.autoApprove() == null || request.autoApprove())
             .notifyEmail(request.notifyEmail() == null || request.notifyEmail())
             .maxBudget(request.maxBudget() != null ? request.maxBudget() : BigDecimal.ZERO)
@@ -155,7 +154,7 @@ public class ScheduledOrderRuleService {
             r.getId(), r.getName(), r.getSupplierId(), r.getSupplierName(),
             r.getTemplateOrderId(), r.getTriggerMode().name(), r.getFrequency().name(),
             r.getStartDate(), r.getExecutionTime(), splitWeekDays(r.getWeekDays()),
-            r.getMinStockThreshold(), r.isAutoApprove(), r.isNotifyEmail(),
+            r.isAutoApprove(), r.isNotifyEmail(),
             r.getMaxBudget(), r.getEstimatedTotal(), r.getItemsCount(),
             r.isActive(), r.getLastRunAt(), r.getCreatedAt(),
             template != null ? template.getCode() : null,

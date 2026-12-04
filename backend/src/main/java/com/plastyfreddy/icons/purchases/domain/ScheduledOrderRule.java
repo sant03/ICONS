@@ -53,10 +53,6 @@ public class ScheduledOrderRule extends TenantAwareEntity {
     @Column(name = "week_days", length = 20)
     private String weekDays;
 
-    @Column(name = "min_stock_threshold", nullable = false)
-    @Builder.Default
-    private int minStockThreshold = 10;
-
     @Column(name = "auto_approve", nullable = false)
     @Builder.Default
     private boolean autoApprove = true;

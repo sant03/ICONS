@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CustomSelectComponent } from '../../shared/ui/custom-select/custom-select';
 import { CustomDatePickerComponent } from '../../shared/ui/custom-datepicker/custom-datepicker';
@@ -27,7 +27,7 @@ import {
 } from '@lucide/angular';
 import { AppStore } from '../../core/state/app-store';
 import { AuthService } from '../../core/auth/auth.service';
-import { AuthApi, PublicRoleResponse } from '../../core/api/auth.api';
+import { AuthApi, PublicRoleResponse, PublicTenantResponse } from '../../core/api/auth.api';
 
 type AuthMode = 'welcome' | 'login' | 'register' | 'forgot';
 
@@ -69,6 +69,7 @@ export class WelcomeAuth implements OnInit {
   protected readonly mode = signal<AuthMode>(this.route.snapshot.data['mode'] ?? 'welcome');
 
   ngOnInit(): void {
+    this.loadTenants();
     if (this.mode() === 'register') {
       this.loadPublicRoles();
     }
@@ -76,7 +77,15 @@ export class WelcomeAuth implements OnInit {
 
   // Login fields
   protected readonly showPassword = signal(false);
-  protected readonly tenant = signal('plastyfreddy');
+  protected readonly tenant = signal('');
+  protected readonly tenantOptions = signal<{ value: string; label: string }[]>([]);
+  protected readonly tenantsLoading = signal(false);
+  protected readonly selectedTenantName = computed(() => {
+    const slug = this.tenant();
+    const match = this.tenantOptions().find((o) => o.value === slug);
+    if (match) return match.label.replace(/\s*\([^)]*\)\s*$/, '');
+    return 'ICONS';
+  });
   protected readonly username = signal('');
   protected readonly password = signal('');
 
@@ -187,6 +196,34 @@ export class WelcomeAuth implements OnInit {
     void this.router.navigate([`/${mode}`], { replaceUrl: true });
 
     if (mode === 'register' && this.availableRoles().length === 0) {
+      this.loadPublicRoles();
+    }
+  }
+
+  private loadTenants(): void {
+    this.tenantsLoading.set(true);
+    this.authApi.publicTenants().subscribe({
+      next: (tenants) => {
+        const options = tenants.map((t) => ({ value: t.slug, label: `${t.name} (${t.slug})` }));
+        this.tenantOptions.set(options);
+        if (this.tenant() && !options.some((o) => o.value === this.tenant())) {
+          this.tenant.set('');
+        }
+        if (this.mode() === 'register' && this.tenant()) {
+          this.loadPublicRoles();
+        }
+      },
+      error: () => {
+        this.tenantOptions.set([]);
+      },
+      complete: () => this.tenantsLoading.set(false),
+    });
+  }
+
+  protected onTenantChange(slug: string): void {
+    this.tenant.set(slug);
+    if (this.mode() === 'register') {
+      this.regRoleId.set('');
       this.loadPublicRoles();
     }
   }

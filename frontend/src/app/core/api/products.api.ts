@@ -11,6 +11,7 @@ export interface ProductResponse {
   categoryName: string;
   stock: number;
   minPurchase: number;
+  minStock: number;
   purchasePrice: number;
   salePrice: number;
   unit: string;
@@ -18,6 +19,12 @@ export interface ProductResponse {
   blocked: boolean;
   status: string;
   createdAt: string;
+  linkedProductId: number | null;
+  unitsPerPackage: number | null;
+  linkedProductCode: string | null;
+  linkedProductReference: string | null;
+  totalPackagesOpened: number;
+  linkedProductStock: number | null;
 }
 
 export interface CreateProductRequest {
@@ -25,10 +32,14 @@ export interface CreateProductRequest {
   categoryId: number;
   stock: number;
   minPurchase: number;
+  minStock: number;
   purchasePrice: number;
   salePrice: number;
   unit: string;
   imageUrl?: string;
+  unitsPerPackage?: number;
+  unitSalePrice?: number;
+  unitPurchasePrice?: number;
 }
 
 export interface UpdateProductRequest {
@@ -36,10 +47,12 @@ export interface UpdateProductRequest {
   categoryId?: number;
   stock?: number;
   minPurchase?: number;
+  minStock?: number;
   purchasePrice?: number;
   salePrice?: number;
   unit?: string;
   imageUrl?: string;
+  unitsPerPackage?: number;
 }
 
 export interface StockMovementResponse {
@@ -93,6 +106,14 @@ export class ProductsApi {
     return this.http.post<StockMovementResponse>(`${this.base}/${id}/stock-adjustment`, {
       type, quantity, notes,
     });
+  }
+
+  linkVariant(id: number, body: { unitsPerPackage: number; variantSalePrice: number; variantPurchasePrice: number }) {
+    return this.http.post<ProductResponse>(`${this.base}/${id}/link-variant`, body);
+  }
+
+  breakPackage(id: number, quantity: number) {
+    return this.http.post<ProductResponse>(`${this.base}/${id}/break-package`, { quantity });
   }
 
   getMovements(id: number, params?: { page?: number; size?: number }) {

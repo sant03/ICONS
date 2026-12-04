@@ -14,7 +14,6 @@ export interface ScheduledOrderRuleResponse {
   startDate: string;
   executionTime: string;
   weekDays: string[];
-  minStockThreshold: number;
   autoApprove: boolean;
   notifyEmail: boolean;
   maxBudget: number;
@@ -37,7 +36,6 @@ export interface CreateScheduledOrderRuleRequest {
   startDate: string;
   executionTime: string;
   weekDays: string[];
-  minStockThreshold: number;
   autoApprove: boolean;
   notifyEmail: boolean;
   maxBudget: number;

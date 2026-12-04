@@ -11,11 +11,18 @@ public record ProductResponse(
     String categoryName,
     int stock,
     int minPurchase,
+    int minStock,
     BigDecimal purchasePrice,
     BigDecimal salePrice,
     String unit,
     String imageUrl,
     boolean blocked,
     String status,
-    Instant createdAt
+    Instant createdAt,
+    Long linkedProductId,
+    Integer unitsPerPackage,
+    String linkedProductCode,
+    String linkedProductReference,
+    int totalPackagesOpened,
+    Integer linkedProductStock
 ) {}

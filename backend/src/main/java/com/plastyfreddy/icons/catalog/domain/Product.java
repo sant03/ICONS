@@ -39,7 +39,11 @@ public class Product extends TenantAwareEntity {
 
     @Column(name = "min_purchase", nullable = false)
     @Builder.Default
-    private int minPurchase = 0;
+    private int minPurchase = 1;
+
+    @Column(name = "min_stock", nullable = false)
+    @Builder.Default
+    private int minStock = 0;
 
     @Column(name = "purchase_price", nullable = false, precision = 12, scale = 2)
     @Builder.Default
@@ -55,6 +59,12 @@ public class Product extends TenantAwareEntity {
 
     @Column(name = "image_url", length = 500)
     private String imageUrl;
+
+    @Column(name = "linked_product_id")
+    private Long linkedProductId;
+
+    @Column(name = "units_per_package")
+    private Integer unitsPerPackage;
 
     @Column(nullable = false)
     @Builder.Default
@@ -74,7 +84,7 @@ public class Product extends TenantAwareEntity {
     public String computeStatus() {
         if (blocked) return "BLOCKED";
         if (stock == 0) return "OUT_OF_STOCK";
-        if (stock <= minPurchase) return "LOW_STOCK";
+        if (stock <= minStock) return "LOW_STOCK";
         return "AVAILABLE";
     }
 }

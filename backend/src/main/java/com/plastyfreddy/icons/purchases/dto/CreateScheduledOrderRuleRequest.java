@@ -38,9 +38,6 @@ public record CreateScheduledOrderRuleRequest(
 
     List<String> weekDays,
 
-    @Min(value = 1, message = "El umbral de stock debe ser mayor a cero")
-    Integer minStockThreshold,
-
     Boolean autoApprove,
 
     Boolean notifyEmail,

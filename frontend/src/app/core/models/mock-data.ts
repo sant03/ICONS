@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Mock data ported 1:1 from "ICONS UI V.2/src/data/mockData.ts".
  */
 import {
@@ -40,7 +40,7 @@ export const initialTransactions: Transaction[] = [
   {
     id: '#PR-8821',
     module: 'Productos',
-    description: 'Ajuste de Inventario - Almacén Norte',
+    description: 'Ajuste de Inventario - AlmacÃ©n Norte',
     status: 'Verificado',
     amount: '-',
     date: '14/02/2022 04:45 PM',
@@ -58,11 +58,11 @@ export const initialTransactions: Transaction[] = [
   {
     id: '#CM-1023',
     module: 'Compras',
-    description: 'Reposición Papelería - Librería Central',
+    description: 'ReposiciÃ³n PapelerÃ­a - LibrerÃ­a Central',
     status: 'Completado',
     amount: '$45.00',
     date: '13/02/2022 11:30 AM',
-    client: 'Librería Central'
+    client: 'LibrerÃ­a Central'
   }
 ];
 
@@ -70,14 +70,14 @@ export const todaySalesRecords: SaleRecord[] = [
   { id: '#019', client: 'Adriana Lopez', product: 'Cups 6oz', quantity: 2, unitPrice: 1500, total: 3000, date: '2026-09-27', status: 'Completado', paymentStatus: 'Pagado' },
   { id: '#020', client: 'Juan Perez', product: 'Cups 6oz', quantity: 1, unitPrice: 1500, total: 1500, date: '2026-09-27', status: 'Completado', paymentStatus: 'Pagado' },
   { id: '#021', client: 'Roberto Soza', product: 'Cups 6oz', quantity: 5, unitPrice: 1500, total: 7500, date: '2026-09-27', status: 'Completado', paymentStatus: 'Pagado' },
-  { id: '#022', client: 'Julio Casas', product: 'Cups 6oz', quantity: 1, unitPrice: 1500, total: 1500, date: '2026-09-27', status: 'Pendiente', paymentStatus: 'Debe', amountDue: 1500, notes: 'Paga la próxima semana' }
+  { id: '#022', client: 'Julio Casas', product: 'Cups 6oz', quantity: 1, unitPrice: 1500, total: 1500, date: '2026-09-27', status: 'Pendiente', paymentStatus: 'Debe', amountDue: 1500, notes: 'Paga la prÃ³xima semana' }
 ];
 
 export const historicalSalesRecords: SaleRecord[] = [
   { id: '1', date: '12/02/2022', client: 'Andres Ruiz', code: '001', product: 'Cup 6oz', quantity: 3, unitPrice: 1200, total: 3600, status: 'Completado', paymentStatus: 'Pagado' },
   { id: '2', date: '12/02/2022', client: 'Roberto Torres', code: '002', product: 'Napkin Pack', quantity: 1, unitPrice: 1500, total: 1500, status: 'Completado', paymentStatus: 'Pagado' },
   { id: '3', date: '12/02/2022', client: 'Roberto Soza', code: '003', product: 'Bag 2kg', quantity: 5, unitPrice: 1500, total: 7500, status: 'Completado', paymentStatus: 'Debe', amountDue: 3000, notes: 'Abono de $4.500' },
-  { id: '4', date: '10/02/2022', client: 'Lucia Nariño', code: '004', product: 'Cups 8oz', quantity: 1, unitPrice: 1500, total: 1500, status: 'Completado', paymentStatus: 'Pagado' },
+  { id: '4', date: '10/02/2022', client: 'Lucia NariÃ±o', code: '004', product: 'Cups 8oz', quantity: 1, unitPrice: 1500, total: 1500, status: 'Completado', paymentStatus: 'Pagado' },
   { id: '5', date: '10/02/2022', client: 'Fernando Orozco', code: '005', product: 'Bags 3kg', quantity: 3, unitPrice: 2200, total: 6600, status: 'Completado', paymentStatus: 'Pagado' },
   { id: '6', date: '09/02/2022', client: 'Antonio Parra', code: '006', product: 'Straw Pack', quantity: 2, unitPrice: 1200, total: 2400, status: 'Pendiente', paymentStatus: 'Debe', amountDue: 2400 }
 ];
@@ -96,7 +96,7 @@ export const initialOrders: OrderItem[] = [
 /**
  * Categories of the Productos module, ported from the `categoria` values of
  * "ICONS COMPLETE/src/data/mockData.ts" (`initialProducts`). The "Nueva
- * Categoría" modal appends new ones to the `AppStore.categories` signal.
+ * CategorÃ­a" modal appends new ones to the `AppStore.categories` signal.
  */
 export const initialProductCategories: string[] = [
   'Bolsas de Libra',
@@ -107,26 +107,26 @@ export const initialProductCategories: string[] = [
 
 export const initialProducts: ProductCatalogItem[] = [
   // Bolsas de Libra
-  { id: 'p1', name: 'P/B 1/2 Libra', code: '1243', stock: 3, unitPrice: 1200, purchasePrice: 900, minPurchase: 13, unit: 'Und', status: 'LOW_STOCK', category: 'Bolsas de Libra' },
-  { id: 'p2', name: 'P/B 1 Libra', code: '1244', stock: 25, unitPrice: 1500, purchasePrice: 1100, minPurchase: 10, unit: 'Und', status: 'IN_STOCK', category: 'Bolsas de Libra' },
-  { id: 'p3', name: 'P/B 2 Libras', code: '1245', stock: 18, unitPrice: 2000, purchasePrice: 1400, minPurchase: 10, unit: 'Und', status: 'IN_STOCK', category: 'Bolsas de Libra' },
-  { id: 'p4', name: 'P/B 3 Libras', code: '1246', stock: 0, unitPrice: 2500, purchasePrice: 1800, minPurchase: 15, unit: 'Und', status: 'OUT_OF_STOCK', category: 'Bolsas de Libra' },
+  { id: 'p1', name: 'P/B 1/2 Libra', code: '1243', stock: 3, unitPrice: 1200, purchasePrice: 900, minPurchase: 13, minStock: 0, unit: 'Und', status: 'LOW_STOCK', category: 'Bolsas de Libra' },
+  { id: 'p2', name: 'P/B 1 Libra', code: '1244', stock: 25, unitPrice: 1500, purchasePrice: 1100, minPurchase: 10, minStock: 0, unit: 'Und', status: 'IN_STOCK', category: 'Bolsas de Libra' },
+  { id: 'p3', name: 'P/B 2 Libras', code: '1245', stock: 18, unitPrice: 2000, purchasePrice: 1400, minPurchase: 10, minStock: 0, unit: 'Und', status: 'IN_STOCK', category: 'Bolsas de Libra' },
+  { id: 'p4', name: 'P/B 3 Libras', code: '1246', stock: 0, unitPrice: 2500, purchasePrice: 1800, minPurchase: 15, minStock: 0, unit: 'Und', status: 'OUT_OF_STOCK', category: 'Bolsas de Libra' },
 
   // Bolsas de Kilo
-  { id: 'p5', name: 'P/B 2 Kilos', code: '1250', stock: 14, unitPrice: 3000, purchasePrice: 2200, minPurchase: 10, unit: 'Und', status: 'IN_STOCK', category: 'Bolsas de Kilo' },
-  { id: 'p6', name: 'P/B 3 Kilos', code: '1251', stock: 20, unitPrice: 4200, purchasePrice: 3000, minPurchase: 8, unit: 'Und', status: 'IN_STOCK', category: 'Bolsas de Kilo' },
-  { id: 'p7', name: 'P/B 5 Kilos', code: '1252', stock: 9, unitPrice: 6000, purchasePrice: 4500, minPurchase: 12, unit: 'Und', status: 'LOW_STOCK', category: 'Bolsas de Kilo' },
+  { id: 'p5', name: 'P/B 2 Kilos', code: '1250', stock: 14, unitPrice: 3000, purchasePrice: 2200, minPurchase: 10, minStock: 0, unit: 'Und', status: 'IN_STOCK', category: 'Bolsas de Kilo' },
+  { id: 'p6', name: 'P/B 3 Kilos', code: '1251', stock: 20, unitPrice: 4200, purchasePrice: 3000, minPurchase: 8, minStock: 0, unit: 'Und', status: 'IN_STOCK', category: 'Bolsas de Kilo' },
+  { id: 'p7', name: 'P/B 5 Kilos', code: '1252', stock: 9, unitPrice: 6000, purchasePrice: 4500, minPurchase: 12, minStock: 0, unit: 'Und', status: 'LOW_STOCK', category: 'Bolsas de Kilo' },
 
   // Hielo
-  { id: 'p8', name: 'Hielo Largo', code: '1260', stock: 30, unitPrice: 1500, purchasePrice: 900, minPurchase: 20, unit: 'Pqt', status: 'IN_STOCK', category: 'Hielo' },
-  { id: 'p9', name: 'Hielo Jumbo T', code: '1261', stock: 2, unitPrice: 2500, purchasePrice: 1600, minPurchase: 15, unit: 'Pqt', status: 'LOW_STOCK', category: 'Hielo' },
-  { id: 'p10', name: 'Hielo Jumbo Azul', code: '1262', stock: 12, unitPrice: 2800, purchasePrice: 1800, minPurchase: 10, unit: 'Pqt', status: 'IN_STOCK', category: 'Hielo' },
-  { id: 'p11', name: 'Hielo Corto', code: '1263', stock: 40, unitPrice: 1200, purchasePrice: 800, minPurchase: 20, unit: 'Pqt', status: 'IN_STOCK', category: 'Hielo' },
+  { id: 'p8', name: 'Hielo Largo', code: '1260', stock: 30, unitPrice: 1500, purchasePrice: 900, minPurchase: 20, minStock: 0, unit: 'Pqt', status: 'IN_STOCK', category: 'Hielo' },
+  { id: 'p9', name: 'Hielo Jumbo T', code: '1261', stock: 2, unitPrice: 2500, purchasePrice: 1600, minPurchase: 15, minStock: 0, unit: 'Pqt', status: 'LOW_STOCK', category: 'Hielo' },
+  { id: 'p10', name: 'Hielo Jumbo Azul', code: '1262', stock: 12, unitPrice: 2800, purchasePrice: 1800, minPurchase: 10, minStock: 0, unit: 'Pqt', status: 'IN_STOCK', category: 'Hielo' },
+  { id: 'p11', name: 'Hielo Corto', code: '1263', stock: 40, unitPrice: 1200, purchasePrice: 800, minPurchase: 20, minStock: 0, unit: 'Pqt', status: 'IN_STOCK', category: 'Hielo' },
 
   // Desechables
-  { id: 'p12', name: 'Vasos 6 onzas', code: '1084', stock: 150, unitPrice: 1500, purchasePrice: 1000, minPurchase: 50, unit: 'Pqt', status: 'IN_STOCK', category: 'Desechables' },
-  { id: 'p13', name: 'Paquete Pitillo', code: '4567', stock: 13, unitPrice: 1200, purchasePrice: 700, minPurchase: 15, unit: 'Pqt', status: 'LOW_STOCK', category: 'Desechables' },
-  { id: 'p14', name: 'Cucharas Plast', code: '3424', stock: 80, unitPrice: 1000, purchasePrice: 600, minPurchase: 25, unit: 'Pqt', status: 'IN_STOCK', category: 'Desechables' },
+  { id: 'p12', name: 'Vasos 6 onzas', code: '1084', stock: 150, unitPrice: 1500, purchasePrice: 1000, minPurchase: 50, minStock: 0, unit: 'Pqt', status: 'IN_STOCK', category: 'Desechables' },
+  { id: 'p13', name: 'Paquete Pitillo', code: '4567', stock: 13, unitPrice: 1200, purchasePrice: 700, minPurchase: 15, minStock: 0, unit: 'Pqt', status: 'LOW_STOCK', category: 'Desechables' },
+  { id: 'p14', name: 'Cucharas Plast', code: '3424', stock: 80, unitPrice: 1000, purchasePrice: 600, minPurchase: 25, minStock: 0, unit: 'Pqt', status: 'IN_STOCK', category: 'Desechables' },
 ];
 
 export const userAuditLogs: AuditLog[] = [
@@ -139,7 +139,7 @@ export const userAuditLogs: AuditLog[] = [
 
 export const initialUserProfile: UserProfile = {
   username: 'Angelly16',
-  fullName: 'Angelly Lucia Gámez Castillo',
+  fullName: 'Angelly Lucia GÃ¡mez Castillo',
   idNumber: '#USR-2022-881',
   memberSince: '23/11/2021',
   dateOfBirth: '1995-06-16',
@@ -178,13 +178,13 @@ export const initialStaff: StaffMember[] = [
     status: 'ACTIVE',
     group: 'Gerenciales',
     activities: [
-      { id: 'fa1', description: 'Autorizó la orden de compra #PO-994', date: '15/02/2022', time: '4:10 pm' },
-      { id: 'fa2', description: 'Actualizó los precios del catálogo', date: '13/02/2022', time: '9:40 am' }
+      { id: 'fa1', description: 'AutorizÃ³ la orden de compra #PO-994', date: '15/02/2022', time: '4:10 pm' },
+      { id: 'fa2', description: 'ActualizÃ³ los precios del catÃ¡logo', date: '13/02/2022', time: '9:40 am' }
     ]
   },
   {
     username: 'Angelly16',
-    fullName: 'Angelly Lucia Gámez Castillo',
+    fullName: 'Angelly Lucia GÃ¡mez Castillo',
     idNumber: '#USR-2022-881',
     memberSince: '23/11/2021',
     dateOfBirth: '1995-06-16',
@@ -197,8 +197,8 @@ export const initialStaff: StaffMember[] = [
     status: 'ACTIVE',
     group: 'Administrativos',
     activities: [
-      { id: 'aa1', description: 'Creó nuevo registro de venta #021', date: '15/02/2022', time: '3:30 pm' },
-      { id: 'aa2', description: 'Editó información del producto SKU-101', date: '15/02/2022', time: '10:15 am' }
+      { id: 'aa1', description: 'CreÃ³ nuevo registro de venta #021', date: '15/02/2022', time: '3:30 pm' },
+      { id: 'aa2', description: 'EditÃ³ informaciÃ³n del producto SKU-101', date: '15/02/2022', time: '10:15 am' }
     ]
   },
   {
@@ -216,13 +216,13 @@ export const initialStaff: StaffMember[] = [
     status: 'ACTIVE',
     group: 'Auxiliares',
     activities: [
-      { id: 'sa1', description: 'Registró ingreso de mercancía en Compras', date: '14/02/2022', time: '2:15 pm' },
-      { id: 'sa2', description: 'Actualizó el stock del producto SKU-301', date: '12/02/2022', time: '11:05 am' }
+      { id: 'sa1', description: 'RegistrÃ³ ingreso de mercancÃ­a en Compras', date: '14/02/2022', time: '2:15 pm' },
+      { id: 'sa2', description: 'ActualizÃ³ el stock del producto SKU-301', date: '12/02/2022', time: '11:05 am' }
     ]
   },
   {
     username: 'Andres20',
-    fullName: 'Andrés Ruiz',
+    fullName: 'AndrÃ©s Ruiz',
     idNumber: '#USR-2022-217',
     memberSince: '18/05/2022',
     dateOfBirth: '1996-09-08',
@@ -235,8 +235,8 @@ export const initialStaff: StaffMember[] = [
     status: 'ACTIVE',
     group: 'Administrativos',
     activities: [
-      { id: 'an1', description: 'Generó reporte de inventario', date: '14/02/2022', time: '4:50 pm' },
-      { id: 'an2', description: 'Editó datos del cliente Inversiones Potes', date: '11/02/2022', time: '1:20 pm' }
+      { id: 'an1', description: 'GenerÃ³ reporte de inventario', date: '14/02/2022', time: '4:50 pm' },
+      { id: 'an2', description: 'EditÃ³ datos del cliente Inversiones Potes', date: '11/02/2022', time: '1:20 pm' }
     ]
   },
   {
@@ -254,8 +254,8 @@ export const initialStaff: StaffMember[] = [
     status: 'ACTIVE',
     group: 'Auxiliares',
     activities: [
-      { id: 'ka1', description: 'Despachó el pedido 1 a la bodega', date: '15/02/2022', time: '8:55 am' },
-      { id: 'ka2', description: 'Registró ingreso de mercancía en Compras', date: '13/02/2022', time: '3:40 pm' }
+      { id: 'ka1', description: 'DespachÃ³ el pedido 1 a la bodega', date: '15/02/2022', time: '8:55 am' },
+      { id: 'ka2', description: 'RegistrÃ³ ingreso de mercancÃ­a en Compras', date: '13/02/2022', time: '3:40 pm' }
     ]
   },
   {
@@ -273,7 +273,7 @@ export const initialStaff: StaffMember[] = [
     status: 'ACTIVE',
     group: 'Gerenciales',
     activities: [
-      { id: 'ja1', description: 'Autorizó el pedido 5', date: '12/02/2022', time: '10:30 am' }
+      { id: 'ja1', description: 'AutorizÃ³ el pedido 5', date: '12/02/2022', time: '10:30 am' }
     ]
   },
   {
@@ -291,8 +291,8 @@ export const initialStaff: StaffMember[] = [
     status: 'ACTIVE',
     group: 'Administrativos',
     activities: [
-      { id: 'es1', description: 'Cerró la caja del día', date: '15/02/2022', time: '6:20 pm' },
-      { id: 'es2', description: 'Creó nuevo registro de venta #019', date: '15/02/2022', time: '7:15 am' }
+      { id: 'es1', description: 'CerrÃ³ la caja del dÃ­a', date: '15/02/2022', time: '6:20 pm' },
+      { id: 'es2', description: 'CreÃ³ nuevo registro de venta #019', date: '15/02/2022', time: '7:15 am' }
     ]
   }
 ];
@@ -334,7 +334,7 @@ export const initialClients: Client[] = [
   },
   {
     id: 'cli-5',
-    name: 'Lucia Nariño',
+    name: 'Lucia NariÃ±o',
     docId: '1019283746',
     phone: '3187654321',
     email: 'lucia.narino@gmail.com',
@@ -422,7 +422,7 @@ export const initialPurchaseOrders: PurchaseOrder[] = [
     madeBy: 'Freddy Javier Potes Vasquez',
     user: 'Fredyy60',
     area: 'Bodega / Inventario',
-    paymentMethod: 'Crédito 30 días',
+    paymentMethod: 'CrÃ©dito 30 dÃ­as',
     items: [
       { productId: 'p2', product: 'P/B 1 Libra', quantity: 5, unitPrice: 350, total: 1750 },
       { productId: 'p13', product: 'Pqte Pitillo', quantity: 3, unitPrice: 700, total: 2100 },
@@ -486,7 +486,7 @@ export const initialPurchaseOrders: PurchaseOrder[] = [
     madeBy: 'Fredyy60',
     user: 'Fredyy60',
     area: 'Bodega',
-    paymentMethod: 'Crédito',
+    paymentMethod: 'CrÃ©dito',
     items: [
       { productId: 'p2', product: 'P/B 1 Libra', quantity: 30, unitPrice: 350, total: 10500 },
     ],
@@ -521,7 +521,7 @@ export const initialPurchaseOrders: PurchaseOrder[] = [
     supplier: 'Plastidias',
     madeBy: 'Fredyy60',
     user: 'Fredyy60',
-    area: 'Administración',
+    area: 'AdministraciÃ³n',
     paymentMethod: 'Contado',
     items: [
       { productId: 'p1', product: 'P/B 1/2 Libra', quantity: 50, unitPrice: 900, total: 45000 },
@@ -535,7 +535,7 @@ export const initialNotifications: NotificationItem[] = [
   {
     id: 'notif-1',
     title: 'Nuevo Pedido Registrado',
-    description: 'Pedido #PO-008 recibido de Juan López por valor de $450.00.',
+    description: 'Pedido #PO-008 recibido de Juan LÃ³pez por valor de $450.00.',
     time: 'Hace 5 min',
     type: 'order',
     read: false,
@@ -544,7 +544,7 @@ export const initialNotifications: NotificationItem[] = [
   {
     id: 'notif-2',
     title: 'Alerta de Stock Bajo',
-    description: 'El producto "Bolsa Hermética 1/2kg" alcanzó el umbral crítico (12 unidades restantes).',
+    description: 'El producto "Bolsa HermÃ©tica 1/2kg" alcanzÃ³ el umbral crÃ­tico (12 unidades restantes).',
     time: 'Hace 22 min',
     type: 'stock',
     read: false,
@@ -553,7 +553,7 @@ export const initialNotifications: NotificationItem[] = [
   {
     id: 'notif-3',
     title: 'Seguridad: Usuario Bloqueado',
-    description: 'La cuenta de personal "Karolay24" fue bloqueada tras 3 intentos fallidos de autenticación.',
+    description: 'La cuenta de personal "Karolay24" fue bloqueada tras 3 intentos fallidos de autenticaciÃ³n.',
     time: 'Hace 1 hora',
     type: 'user',
     read: false,
@@ -562,7 +562,7 @@ export const initialNotifications: NotificationItem[] = [
   {
     id: 'notif-4',
     title: 'Pago Recibido y Aprobado',
-    description: 'Se confirmó transferencia bancaria por $1,250.00 asociada a la Venta #VT-2044.',
+    description: 'Se confirmÃ³ transferencia bancaria por $1,250.00 asociada a la Venta #VT-2044.',
     time: 'Hace 2 horas',
     type: 'payment',
     read: true,
@@ -571,7 +571,7 @@ export const initialNotifications: NotificationItem[] = [
   {
     id: 'notif-5',
     title: 'Orden de Compra Autorizada',
-    description: 'La Orden #003 dirigida a "Distribuciones S.A.S" fue marcada como Disponible para recepción.',
+    description: 'La Orden #003 dirigida a "Distribuciones S.A.S" fue marcada como Disponible para recepciÃ³n.',
     time: 'Hace 4 horas',
     type: 'order',
     read: true,
@@ -579,8 +579,8 @@ export const initialNotifications: NotificationItem[] = [
   },
   {
     id: 'notif-6',
-    title: 'Sincronización de Base de Datos',
-    description: 'Sincronización de infraestructura exitosa en tiempo real con cifrado AES-256.',
+    title: 'SincronizaciÃ³n de Base de Datos',
+    description: 'SincronizaciÃ³n de infraestructura exitosa en tiempo real con cifrado AES-256.',
     time: 'Hace 6 horas',
     type: 'system',
     read: true,
@@ -588,7 +588,7 @@ export const initialNotifications: NotificationItem[] = [
   {
     id: 'notif-7',
     title: 'Nuevo Cliente Vinculado',
-    description: 'Se registró "Supermercado Los Andes" en la cartera de clientes mayoristas.',
+    description: 'Se registrÃ³ "Supermercado Los Andes" en la cartera de clientes mayoristas.',
     time: 'Ayer, 4:15 PM',
     type: 'user',
     read: true,
@@ -596,8 +596,8 @@ export const initialNotifications: NotificationItem[] = [
   },
   {
     id: 'notif-8',
-    title: 'Actualización del Sistema',
-    description: 'Kernel del panel actualizado a la versión v2.4.2 con optimizaciones de rendimiento.',
+    title: 'ActualizaciÃ³n del Sistema',
+    description: 'Kernel del panel actualizado a la versiÃ³n v2.4.2 con optimizaciones de rendimiento.',
     time: 'Ayer, 9:00 AM',
     type: 'system',
     read: true,
@@ -607,7 +607,7 @@ export const initialNotifications: NotificationItem[] = [
 export const initialDeliveryDrivers: DeliveryDriver[] = [
   {
     id: 'drv-1',
-    name: 'Carlos Méndez',
+    name: 'Carlos MÃ©ndez',
     phone: '300 412 8890',
     vehicle: 'Moto NKD 125',
     plate: 'KTR-45E',
@@ -627,7 +627,7 @@ export const initialDeliveryDrivers: DeliveryDriver[] = [
   },
   {
     id: 'drv-3',
-    name: 'Luis Fernando Díaz',
+    name: 'Luis Fernando DÃ­az',
     phone: '315 604 1147',
     vehicle: 'Furgoneta N300',
     plate: 'WXY-812',
@@ -663,7 +663,7 @@ export const initialDispatches: DispatchRecord[] = [
     status: 'POR_ASIGNAR',
     priority: 'URGENTE',
     scheduledDate: '17/02/2022',
-    notes: 'Entregar antes de las 2:00 PM en recepción.',
+    notes: 'Entregar antes de las 2:00 PM en recepciÃ³n.',
     history: [
       { timestamp: '17/02/2022 08:30 AM', event: 'Pedido listo en bodega para despacho', actor: 'Sistema' },
     ],
@@ -687,8 +687,8 @@ export const initialDispatches: DispatchRecord[] = [
     notes: 'Caja sellada con 24 unidades surtidas.',
     history: [
       { timestamp: '17/02/2022 09:00 AM', event: 'Despacho creado', actor: 'Freddy60' },
-      { timestamp: '17/02/2022 09:15 AM', event: 'Asignado a Carlos Méndez', actor: 'Freddy60' },
-      { timestamp: '17/02/2022 09:40 AM', event: 'Domiciliario inició ruta de entrega', actor: 'Carlos Méndez' },
+      { timestamp: '17/02/2022 09:15 AM', event: 'Asignado a Carlos MÃ©ndez', actor: 'Freddy60' },
+      { timestamp: '17/02/2022 09:40 AM', event: 'Domiciliario iniciÃ³ ruta de entrega', actor: 'Carlos MÃ©ndez' },
     ],
   },
   {
@@ -707,10 +707,10 @@ export const initialDispatches: DispatchRecord[] = [
     priority: 'URGENTE',
     scheduledDate: '18/02/2022',
     assignedAt: '18/02/2022 08:05 AM',
-    notes: 'Cliente solicita confirmación telefónica al llegar.',
+    notes: 'Cliente solicita confirmaciÃ³n telefÃ³nica al llegar.',
     history: [
       { timestamp: '18/02/2022 08:00 AM', event: 'Despacho creado', actor: 'Freddy60' },
-      { timestamp: '18/02/2022 08:05 AM', event: 'Asignado a Carlos Méndez', actor: 'Freddy60' },
+      { timestamp: '18/02/2022 08:05 AM', event: 'Asignado a Carlos MÃ©ndez', actor: 'Freddy60' },
     ],
   },
   {
@@ -751,7 +751,7 @@ export const initialDispatches: DispatchRecord[] = [
     scheduledDate: '20/02/2022',
     rejectedByDriverName: 'Jhonatan Rivera',
     rejectionReason: 'Sobrecupo de carga en motocicleta para esta ruta.',
-    notes: 'Requiere reasignación prioritaria a otro domiciliario.',
+    notes: 'Requiere reasignaciÃ³n prioritaria a otro domiciliario.',
     history: [
       { timestamp: '20/02/2022 08:15 AM', event: 'Asignado a Jhonatan Rivera', actor: 'Freddy60' },
       { timestamp: '20/02/2022 08:30 AM', event: 'Rechazado: Sobrecupo de carga en motocicleta para esta ruta.', actor: 'Jhonatan Rivera' },
@@ -775,7 +775,7 @@ export const initialDispatches: DispatchRecord[] = [
     assignedAt: '16/02/2022 09:00 AM',
     history: [
       { timestamp: '16/02/2022 09:00 AM', event: 'Asignado a Jhonatan Rivera', actor: 'Freddy60' },
-      { timestamp: '16/02/2022 09:20 AM', event: 'Domiciliario inició ruta', actor: 'Jhonatan Rivera' },
+      { timestamp: '16/02/2022 09:20 AM', event: 'Domiciliario iniciÃ³ ruta', actor: 'Jhonatan Rivera' },
       { timestamp: '16/02/2022 10:05 AM', event: 'Entrega confirmada al cliente', actor: 'Jhonatan Rivera' },
     ],
   },
@@ -784,14 +784,13 @@ export const initialDispatches: DispatchRecord[] = [
 export const initialScheduledOrderRules: ScheduledOrderRule[] = [
   {
     id: 'sch-1',
-    name: 'Reposición Semanal Bolsas',
-    supplier: 'Plásticos del Norte Ltda',
+    name: 'ReposiciÃ³n Semanal Bolsas',
+    supplier: 'PlÃ¡sticos del Norte Ltda',
     triggerMode: 'schedule',
     frequency: 'weekly',
     startDate: '2022-02-20',
     executionTime: '08:00',
     weekDays: ['L', 'J'],
-    minStockThreshold: 10,
     autoApprove: true,
     maxBudget: 120000,
     notifyEmail: true,
@@ -802,14 +801,13 @@ export const initialScheduledOrderRules: ScheduledOrderRule[] = [
   },
   {
     id: 'sch-2',
-    name: 'Stock Mínimo Empaques',
+    name: 'Stock MÃ­nimo Empaques',
     supplier: 'Empaques Especiales',
     triggerMode: 'stock',
     frequency: 'once',
     startDate: '2022-02-18',
     executionTime: '10:00',
     weekDays: [],
-    minStockThreshold: 5,
     autoApprove: false,
     maxBudget: 80000,
     notifyEmail: true,

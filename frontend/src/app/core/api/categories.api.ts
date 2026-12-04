@@ -6,7 +6,7 @@ export interface CategoryResponse {
   id: number;
   name: string;
   status: string;
-  createdAt: string;
+  productCount: number;
 }
 
 @Injectable({ providedIn: 'root' })

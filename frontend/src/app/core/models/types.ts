@@ -109,13 +109,21 @@ export interface ProductCatalogItem {
   stock: number;
   unitPrice: number;
   purchasePrice: number;
-  /** Threshold below which the product is flagged "Por Agotarse". */
+  /** Replenishment target used by automatic purchase orders. */
   minPurchase: number;
+  /** Stock threshold below which the product is flagged as low stock. */
+  minStock: number;
   unit: ProductUnit;
-  /** Derived by the store on every write: 0 -> OUT_OF_STOCK, <= minPurchase -> LOW_STOCK. */
+  /** Derived by the store on every write: 0 -> OUT_OF_STOCK, <= minStock -> LOW_STOCK. */
   status: 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
   category: string;
   imageUrl?: string | null;
+  linkedProductId?: number | null;
+  unitsPerPackage?: number | null;
+  linkedProductCode?: string | null;
+  linkedProductReference?: string | null;
+  totalPackagesOpened?: number;
+  linkedProductStock?: number | null;
 }
 
 export interface AuditLog {
@@ -315,7 +323,6 @@ export interface ScheduledOrderRule {
   startDate: string;
   executionTime: string;
   weekDays: string[];
-  minStockThreshold: number;
   autoApprove: boolean;
   maxBudget: number;
   notifyEmail: boolean;

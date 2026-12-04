@@ -107,7 +107,6 @@ export class ScheduleOrderDrawer {
   protected readonly startDate = signal(this.todayLocal());
   protected readonly executionTime = signal('00:00');
   protected readonly weekDays = signal<string[]>(['L', 'J']);
-  protected readonly minStockThreshold = signal(10);
   protected readonly autoApprove = signal(true);
   protected readonly maxBudget = signal(0);
   protected readonly notifyEmail = signal(true);
@@ -352,7 +351,6 @@ export class ScheduleOrderDrawer {
       startDate: r.startDate,
       executionTime: r.executionTime?.slice(0, 5) ?? '08:00',
       weekDays: r.weekDays ?? [],
-      minStockThreshold: r.minStockThreshold,
       autoApprove: r.autoApprove,
       maxBudget: Number(r.maxBudget),
       notifyEmail: r.notifyEmail,
@@ -409,7 +407,6 @@ export class ScheduleOrderDrawer {
       startDate: this.startDate(),
       executionTime: this.executionTime().slice(0, 5),
       weekDays: [...this.weekDays()],
-      minStockThreshold: this.minStockThreshold(),
       autoApprove: this.autoApprove(),
       notifyEmail: this.notifyEmail(),
       maxBudget: this.maxBudget(),

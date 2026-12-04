@@ -6,5 +6,7 @@ public enum MovementType {
     ADJUSTMENT_IN,
     ADJUSTMENT_OUT,
     RETURN_IN,
-    INITIAL
+    INITIAL,
+    PACKAGE_BREAK_OUT,
+    PACKAGE_BREAK_IN
 }

@@ -255,7 +255,7 @@ public class ScheduledOrderExecutionService {
                 if (product == null) {
                     continue; // producto eliminado: no se puede volver a comprar
                 }
-                if (stockDriven && product.getStock() > rule.getMinStockThreshold()) {
+                if (stockDriven && product.getStock() > product.getMinStock()) {
                     continue;
                 }
 
@@ -280,8 +280,7 @@ public class ScheduledOrderExecutionService {
             return List.of();
         }
 
-        List<Product> lowStock = productRepository
-            .findByTenantIdAndDeletedAtIsNullAndStockLessThanEqual(tenantId, rule.getMinStockThreshold());
+        List<Product> lowStock = productRepository.findLowStockByTenantId(tenantId);
 
         List<ItemDraft> drafts = new ArrayList<>();
         for (Product product : lowStock) {

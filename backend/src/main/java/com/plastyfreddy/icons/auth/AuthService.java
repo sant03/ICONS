@@ -333,6 +333,13 @@ public class AuthService {
     }
 
     @Transactional(readOnly = true)
+    public List<PublicTenantResponse> listPublicTenants() {
+        return tenantRepository.findByStatus("ACTIVE").stream()
+            .map(t -> new PublicTenantResponse(t.getSlug(), t.getName()))
+            .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
     public AuthUserInfo getMe() {
         Long userId = com.plastyfreddy.icons.shared.security.CurrentUser.getUserId();
         Long tenantId = com.plastyfreddy.icons.shared.security.CurrentUser.getTenantId();
