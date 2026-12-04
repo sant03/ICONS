@@ -1,0 +1,8 @@
+target/
+*.log
+*.iml
+.idea/
+.vscode/
+docker-compose.yml
+hs_err_pid*
+replay_pid*
