@@ -1,0 +1,26 @@
+{
+  "name": "ICONS - Sistema de Control de Inventario",
+  "short_name": "ICONS",
+  "description": "Infraestructura de gestión de inventario, ventas y compras para tu negocio.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0284c7",
+  "theme_color": "#0284c7",
+  "scope": "/",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

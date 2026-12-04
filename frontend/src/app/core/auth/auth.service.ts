@@ -63,7 +63,15 @@ export class AuthService {
       });
       return true;
     } catch (err: any) {
-      const msg = err?.error?.detail ?? 'Error al crear la cuenta';
+      const fieldErrors = err?.error?.errors;
+      let msg: string;
+      if (fieldErrors && typeof fieldErrors === 'object') {
+        msg = Object.entries(fieldErrors)
+          .map(([, v]) => v)
+          .join('. ');
+      } else {
+        msg = err?.error?.detail ?? 'Error al crear la cuenta';
+      }
       this.loginError.set(msg);
       return false;
     } finally {

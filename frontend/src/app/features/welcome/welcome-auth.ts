@@ -184,7 +184,12 @@ export class WelcomeAuth implements OnInit {
       await firstValueFrom(this.authApi.confirmPasswordReset(tenant, email, code, this.newPassword()));
       this.forgotStep.set('success');
     } catch (err: any) {
-      this.forgotError.set(err?.error?.detail ?? 'No se pudo restablecer la contraseña.');
+      const fieldErrors = err?.error?.errors;
+      if (fieldErrors && typeof fieldErrors === 'object') {
+        this.forgotError.set(Object.values(fieldErrors).join('. '));
+      } else {
+        this.forgotError.set(err?.error?.detail ?? 'No se pudo restablecer la contraseña.');
+      }
     } finally {
       this.forgotLoading.set(false);
     }
