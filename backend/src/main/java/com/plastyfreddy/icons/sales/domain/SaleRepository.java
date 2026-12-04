@@ -5,6 +5,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 public interface SaleRepository extends JpaRepository<Sale, Long> {
@@ -22,4 +23,8 @@ public interface SaleRepository extends JpaRepository<Sale, Long> {
     Page<Sale> findByTenantIdAndCustomerId(Long tenantId, Long customerId, Pageable pageable);
 
     Page<Sale> findByTenantIdAndPaymentStatus(Long tenantId, PaymentStatus paymentStatus, Pageable pageable);
+
+    @Query("SELECT s FROM Sale s WHERE s.tenantId = :tenantId " +
+           "AND s.date BETWEEN :from AND :to ORDER BY s.date DESC, s.createdAt DESC")
+    Page<Sale> findByTenantIdAndDateBetween(Long tenantId, LocalDate from, LocalDate to, Pageable pageable);
 }

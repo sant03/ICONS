@@ -44,11 +44,13 @@ export class SalesApi {
   private readonly http = inject(HttpClient);
   private readonly base = `${environment.apiUrl}/sales`;
 
-  list(params?: { search?: string; customerId?: number; paymentStatus?: string; page?: number; size?: number }) {
+  list(params?: { search?: string; customerId?: number; paymentStatus?: string; from?: string; to?: string; page?: number; size?: number }) {
     let p = new HttpParams();
     if (params?.search) p = p.set('search', params.search);
     if (params?.customerId != null) p = p.set('customerId', params.customerId);
     if (params?.paymentStatus) p = p.set('paymentStatus', params.paymentStatus);
+    if (params?.from) p = p.set('from', params.from);
+    if (params?.to) p = p.set('to', params.to);
     if (params?.page != null) p = p.set('page', params.page);
     if (params?.size != null) p = p.set('size', params.size);
     return this.http.get<PageResponse<SaleResponse>>(this.base, { params: p });

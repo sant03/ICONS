@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -28,11 +29,14 @@ public class CustomerOrderService {
     private final DispatchRepository dispatchRepository;
 
     @Transactional(readOnly = true)
-    public Page<CustomerOrderResponse> list(String search, String status, Pageable pageable) {
+    public Page<CustomerOrderResponse> list(String search, String status,
+                                              LocalDate from, LocalDate to, Pageable pageable) {
         Long tenantId = TenantContext.require();
 
         Page<CustomerOrder> page;
-        if (search != null && !search.isBlank()) {
+        if (from != null && to != null) {
+            page = orderRepository.findByTenantIdAndDateBetween(tenantId, from, to, pageable);
+        } else if (search != null && !search.isBlank()) {
             page = orderRepository.searchByTenantId(tenantId, search.trim(), pageable);
         } else if (status != null) {
             page = orderRepository.findByTenantIdAndStatus(tenantId, status, pageable);

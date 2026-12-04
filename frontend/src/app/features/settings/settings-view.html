@@ -16,7 +16,7 @@
           <p class="text-sm text-[var(--text-muted)]">Configuraciones de la infraestructura {{ companyName() }}</p>
           <div class="flex items-center justify-between py-2 border-b border-[var(--border-color)] text-xs">
             <span>Modo Visual por Defecto</span>
-            <span class="font-bold uppercase text-cyan-500">{{ store.theme() }} Theme</span>
+            <span class="font-bold uppercase text-cyan-500">Tema {{ store.theme() === 'light' ? 'Claro' : 'Oscuro' }}</span>
           </div>
           <div class="flex items-center justify-between py-2 border-b border-[var(--border-color)] text-xs">
             <span>Sincronización en Tiempo Real</span>

@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   LucideBell,
@@ -33,14 +33,32 @@ import { StorageUrlPipe } from '../../shared/pipes/resolve-storage-url.pipe';
   ],
   templateUrl: './header.html',
 })
-export class Header {
+export class Header implements OnInit {
   protected readonly store = inject(AppStore);
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly now = signal(new Date());
+
+  protected readonly clockTime = computed(() => {
+    const d = this.now();
+    return d.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', hour12: true });
+  });
+
+  protected readonly clockDate = computed(() => {
+    const d = this.now();
+    return d.toLocaleDateString('es-CO', { day: 'numeric', month: 'long' });
+  });
 
   protected readonly userMenuOpen = signal(false);
   protected readonly userMenuAnimatingOut = signal(false);
   protected readonly mobileSearchOpen = signal(false);
+
+  ngOnInit(): void {
+    const id = setInterval(() => this.now.set(new Date()), 1000);
+    this.destroyRef.onDestroy(() => clearInterval(id));
+  }
 
   protected readonly currentModuleName = computed(() => {
     const view = this.store.currentView();

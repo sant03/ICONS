@@ -30,7 +30,7 @@
           <p class="hidden sm:flex text-xs text-[var(--text-muted)] items-center gap-2 truncate">
             <span>Bienvenido, {{ auth.currentUser()?.fullName ?? 'Usuario' }}</span>
             <span class="inline-block w-1 h-1 rounded-full bg-emerald-500 shrink-0"></span>
-            <span class="hidden md:inline">10:30 am - 15 de febrero</span>
+            <span class="hidden md:inline">{{ clockTime() }} - {{ clockDate() }}</span>
           </p>
         </div>
       </button>
@@ -76,7 +76,7 @@
     <button
       type="button"
       (click)="store.toggleTheme()"
-      [title]="'Switch to ' + (store.theme() === 'light' ? 'Dark' : 'Light') + ' Mode'"
+      [title]="'Cambiar a modo ' + (store.theme() === 'light' ? 'Oscuro' : 'Claro')"
       class="p-2 rounded-xl bg-[var(--bg-tertiary)] hover:bg-[var(--border-color)] text-[var(--text-primary)] transition-all cursor-pointer relative group"
     >
       @if (store.theme() === 'light') {

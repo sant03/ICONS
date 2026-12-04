@@ -42,6 +42,9 @@ export type { NotificationResponse } from './notifications.api';
 export { AuditApi } from './audit.api';
 export type { AuditLogResponse } from './audit.api';
 
+export { DailyClosesApi } from './daily-closes.api';
+export type { DailyCloseResponse, CreateDailyCloseRequest } from './daily-closes.api';
+
 export { DashboardApi } from './dashboard.api';
 export type { DashboardStats, RecentTransaction, ReconciliationResponse, ReconciliationSummary, OrdersSummary, DailyRow } from './dashboard.api';
 

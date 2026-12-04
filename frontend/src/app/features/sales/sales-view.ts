@@ -121,7 +121,7 @@ export class SalesView implements OnInit {
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly totalRevenue = computed(() =>
-    this.allSales().reduce((sum, s) => sum + s.total, 0),
+    this.allSales().filter(s => s.date === this.todayStr).reduce((sum, s) => sum + s.total, 0),
   );
 
   protected readonly totalRevenueFormatted = computed(() =>
@@ -129,8 +129,8 @@ export class SalesView implements OnInit {
   );
 
   protected readonly avgTicket = computed(() => {
-    const sales = this.allSales();
-    return sales.length ? this.totalRevenue() / sales.length : 0;
+    const todaySales = this.allSales().filter(s => s.date === this.todayStr);
+    return todaySales.length ? this.totalRevenue() / todaySales.length : 0;
   });
 
   protected readonly avgTicketFormatted = computed(() =>

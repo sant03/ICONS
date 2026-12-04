@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @Service
 @RequiredArgsConstructor
@@ -31,11 +32,14 @@ public class SaleService {
     private final NotificationService notificationService;
 
     @Transactional(readOnly = true)
-    public Page<SaleResponse> list(String search, Long customerId, String paymentStatus, Pageable pageable) {
+    public Page<SaleResponse> list(String search, Long customerId, String paymentStatus,
+                                   LocalDate from, LocalDate to, Pageable pageable) {
         Long tenantId = TenantContext.require();
 
         Page<Sale> page;
-        if (search != null && !search.isBlank()) {
+        if (from != null && to != null) {
+            page = saleRepository.findByTenantIdAndDateBetween(tenantId, from, to, pageable);
+        } else if (search != null && !search.isBlank()) {
             page = saleRepository.searchByTenantId(tenantId, search.trim(), pageable);
         } else if (customerId != null) {
             page = saleRepository.findByTenantIdAndCustomerId(tenantId, customerId, pageable);

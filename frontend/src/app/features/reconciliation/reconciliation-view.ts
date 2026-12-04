@@ -20,12 +20,16 @@ import {
   LucideX,
 } from '@lucide/angular';
 import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
+import { CustomDatePickerComponent } from '../../shared/ui/custom-datepicker/custom-datepicker';
 import { forkJoin } from 'rxjs';
 import {
   SalesApi,
   SaleResponse,
   OrdersApi,
   CustomerOrderResponse,
+  DailyClosesApi,
+  DailyCloseResponse,
+  CreateDailyCloseRequest,
 } from '../../core/api';
 import { AuthService } from '../../core/auth/auth.service';
 
@@ -41,17 +45,6 @@ interface UnifiedIncomeRow {
   amount: number;
   isToday: boolean;
   isThisWeek: boolean;
-}
-
-interface ClosedAuditRecord {
-  id: string;
-  closedAt: string;
-  periodLabel: string;
-  expectedAmount: number;
-  countedAmount: number;
-  difference: number;
-  notes: string;
-  responsible: string;
 }
 
 @Component({
@@ -75,6 +68,7 @@ interface ClosedAuditRecord {
     LucideWallet,
     LucideX,
     SwipeDismissDirective,
+    CustomDatePickerComponent,
   ],
   host: { class: 'flex-1 min-h-0 flex flex-col overflow-hidden' },
   templateUrl: './reconciliation-view.html',
@@ -83,7 +77,9 @@ export class ReconciliationView implements OnInit {
   private readonly router = inject(Router);
   private readonly salesApi = inject(SalesApi);
   private readonly ordersApi = inject(OrdersApi);
+  private readonly dailyClosesApi = inject(DailyClosesApi);
   private readonly auth = inject(AuthService);
+  private readonly todayStr = new Date().toISOString().slice(0, 10);
 
   protected readonly canView = computed(() =>
     this.auth.currentUser()?.permissions?.includes('RECONCILIATION_VIEW') ?? false
@@ -98,12 +94,16 @@ export class ReconciliationView implements OnInit {
   protected readonly period = signal<'daily' | 'weekly' | 'all'>('daily');
   protected readonly sourceFilter = signal<'all' | 'Venta' | 'Pedido' | 'pending'>('all');
   protected readonly searchTerm = signal('');
+  protected readonly filterFrom = signal('');
+  protected readonly filterTo = signal('');
+  protected readonly isDateFiltered = computed(() => this.filterFrom() !== '' || this.filterTo() !== '');
 
   protected readonly cashCounted = signal('');
   protected readonly bankTransfers = signal('');
   protected readonly minorExpenses = signal('0');
   protected readonly closingNotes = signal('');
-  protected readonly closedHistory = signal<ClosedAuditRecord[]>([]);
+  protected readonly closedHistory = signal<DailyCloseResponse[]>([]);
+  protected readonly todayClosed = signal(false);
   protected readonly justClosed = signal(false);
   protected readonly isClosing = signal(false);
 
@@ -155,6 +155,7 @@ export class ReconciliationView implements OnInit {
 
   protected readonly periodRows = computed(() => {
     const rows = this.unifiedRows();
+    if (this.isDateFiltered()) return rows;
     const p = this.period();
     if (p === 'daily') return rows.filter(r => r.isToday);
     if (p === 'weekly') return rows.filter(r => r.isThisWeek);
@@ -216,13 +217,21 @@ export class ReconciliationView implements OnInit {
   protected fetchData(): void {
     this.loading.set(true);
     this.error.set('');
+
+    const from = this.filterFrom() || undefined;
+    const to = this.filterTo() || undefined;
+
     forkJoin({
-      sales: this.salesApi.list({ size: 500 }),
-      orders: this.ordersApi.list({ size: 500 }),
+      sales: this.salesApi.list({ size: 500, from, to }),
+      orders: this.ordersApi.list({ size: 500, from, to }),
+      exists: this.dailyClosesApi.existsByDate(this.todayStr),
+      history: this.dailyClosesApi.list({ size: 50, from, to }),
     }).subscribe({
-      next: ({ sales, orders }) => {
+      next: ({ sales, orders, exists, history }) => {
         this.sales.set(sales.content);
         this.orders.set(orders.content);
+        this.todayClosed.set(exists.closed);
+        this.closedHistory.set(history.content);
         this.loading.set(false);
       },
       error: (err) => {
@@ -243,6 +252,16 @@ export class ReconciliationView implements OnInit {
   protected clearFilters(): void {
     this.sourceFilter.set('all');
     this.searchTerm.set('');
+  }
+
+  protected applyDateFilter(): void {
+    this.fetchData();
+  }
+
+  protected clearDateFilter(): void {
+    this.filterFrom.set('');
+    this.filterTo.set('');
+    this.fetchData();
   }
 
   protected autofillExpected(): void {
@@ -283,32 +302,49 @@ export class ReconciliationView implements OnInit {
   }
 
   protected closeArqueo(): void {
-    if (this.isClosing()) return;
+    if (this.isClosing() || this.todayClosed()) return;
     this.isClosing.set(true);
 
-    setTimeout(() => {
-      const record: ClosedAuditRecord = {
-        id: `ARQ-${100 + this.closedHistory().length + 1}`,
-        closedAt: new Date().toLocaleString('es-ES', {
-          day: '2-digit', month: '2-digit', year: 'numeric',
-          hour: '2-digit', minute: '2-digit',
-        }),
-        periodLabel: this.periodLabels[this.period()],
-        expectedAmount: this.expectedTotal(),
-        countedAmount: this.hasCountInput() ? this.reportedTotal() : this.expectedTotal(),
-        difference: this.hasCountInput() ? this.difference() : 0,
-        notes: this.closingNotes().trim() || 'Cierre sin novedades.',
-        responsible: 'Admin',
-      };
-      this.closedHistory.update(prev => [record, ...prev]);
-      this.closingNotes.set('');
-      this.cashCounted.set('');
-      this.bankTransfers.set('');
-      this.minorExpenses.set('0');
-      this.isClosing.set(false);
-      this.justClosed.set(true);
-      setTimeout(() => this.justClosed.set(false), 3500);
-    }, 600);
+    const body: CreateDailyCloseRequest = {
+      closeDate: this.todayStr,
+      periodType: this.period().toUpperCase(),
+      periodLabel: this.periodLabels[this.period()],
+      expectedSales: this.salesTotal(),
+      expectedOrders: this.ordersPaidTotal(),
+      expectedTotal: this.expectedTotal(),
+      pendingTotal: this.pendingTotal(),
+      cashCounted: this.numericCash(),
+      bankTransfers: this.numericBank(),
+      minorExpenses: this.numericExpenses(),
+      reportedTotal: this.hasCountInput() ? this.reportedTotal() : this.expectedTotal(),
+      difference: this.hasCountInput() ? this.difference() : 0,
+      notes: this.closingNotes().trim() || undefined,
+    };
+
+    this.dailyClosesApi.create(body).subscribe({
+      next: (created) => {
+        this.closedHistory.update(prev => [created, ...prev]);
+        this.todayClosed.set(true);
+        this.closingNotes.set('');
+        this.cashCounted.set('');
+        this.bankTransfers.set('');
+        this.minorExpenses.set('0');
+        this.isClosing.set(false);
+        this.justClosed.set(true);
+        setTimeout(() => this.justClosed.set(false), 3500);
+      },
+      error: (err) => {
+        this.isClosing.set(false);
+        if (err.status === 409) {
+          this.todayClosed.set(true);
+          this.error.set('Ya existe un cierre registrado para hoy.');
+          setTimeout(() => this.error.set(''), 4000);
+        } else {
+          this.error.set(err?.error?.detail ?? 'Error al registrar el cierre');
+          setTimeout(() => this.error.set(''), 4000);
+        }
+      },
+    });
   }
 
   protected exportCsv(): void {

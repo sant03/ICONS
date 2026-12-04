@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,6 +22,10 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
     Page<CustomerOrder> searchByTenantId(Long tenantId, String search, Pageable pageable);
 
     Page<CustomerOrder> findByTenantIdAndStatus(Long tenantId, String status, Pageable pageable);
+
+    @Query("SELECT o FROM CustomerOrder o WHERE o.tenantId = :tenantId " +
+           "AND o.date BETWEEN :from AND :to ORDER BY o.date DESC, o.createdAt DESC")
+    Page<CustomerOrder> findByTenantIdAndDateBetween(Long tenantId, LocalDate from, LocalDate to, Pageable pageable);
 
     @Query("SELECT o FROM CustomerOrder o WHERE o.tenantId = :tenantId AND o.availableForDispatch = true")
     List<CustomerOrder> findAvailableForDispatch(Long tenantId);

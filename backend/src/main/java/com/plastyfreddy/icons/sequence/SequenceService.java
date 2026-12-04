@@ -20,7 +20,8 @@ public class SequenceService {
         "PURCHASE_ORDER", new SequenceDef("OC-", 1L, 3),
         "PRODUCT",        new SequenceDef("PR-", 1L, 6),
         "SUPPLIER",       new SequenceDef("SP-", 1L, 4),
-        "DISPATCH",       new SequenceDef("DSP-", 1L, 3)
+        "DISPATCH",       new SequenceDef("DSP-", 1L, 3),
+        "DAILY_CLOSE",    new SequenceDef("ARQ-", 1L, 6)
     );
 
     private final SequenceRepository sequenceRepository;

@@ -48,7 +48,7 @@ icons:
   security:
     jwt:
       secret: ${JWT_SECRET:dev-secret-key-change-in-production-must-be-at-least-256-bits-long!!}
-      access-token-expiration: 15m
+      access-token-expiration: 12h
       refresh-token-expiration: 7d
     cors:
       allowed-origins: ${CORS_ORIGINS:http://localhost:4200,http://localhost:4201,http://192.168.*:4200}

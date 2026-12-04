@@ -11,8 +11,8 @@
   <div class="shrink-0 p-4 lg:p-8 pb-6 border-b border-[var(--border-color)] bg-[var(--bg-primary)] animate-fade-down">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">Sales</h1>
-        <p class="text-xs text-[var(--text-muted)]">Comprehensive record of transactions and orders.</p>
+        <h1 class="text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">Ventas</h1>
+        <p class="text-xs text-[var(--text-muted)]">Registro integral de transacciones y pedidos.</p>
       </div>
 
       <!-- Botones de acción con scroll horizontal invisible en móvil -->
@@ -37,7 +37,7 @@
             class="shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-500 text-xs font-semibold border border-cyan-500/30 flex items-center gap-2 transition-all cursor-pointer"
           >
             <svg lucideFolderPlus class="w-3.5 h-3.5"></svg>
-            <span>Grouped Orders</span>
+            <span>Pedidos Agrupados</span>
           </button>
         }
 
@@ -56,7 +56,7 @@
             class="shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl bg-[var(--bg-tertiary)] hover:bg-[var(--border-color)] text-[var(--text-primary)] text-xs font-medium border border-[var(--border-color)] flex items-center gap-2 transition-all cursor-pointer"
           >
             <svg lucideDownload class="w-3.5 h-3.5 text-cyan-500"></svg>
-            <span>Export CSV</span>
+            <span>Exportar CSV</span>
           </button>
         }
 
@@ -67,7 +67,7 @@
             class="hidden sm:flex shrink-0 whitespace-nowrap px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs font-semibold shadow-lg shadow-cyan-500/20 items-center gap-2 transition-all cursor-pointer hover:scale-105 active:scale-95"
           >
             <svg lucidePlus class="w-4 h-4"></svg>
-            <span>New Sale</span>
+            <span>Nueva Venta</span>
           </button>
         }
       </div>
@@ -94,7 +94,7 @@
       <div class="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm space-y-2 animate-fade-up stagger-1">
         <div class="flex items-center justify-between">
           <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-            TOTAL REVENUE
+            INGRESOS TOTALES
           </span>
           <svg lucideDollarSign class="w-4 h-4 text-cyan-500"></svg>
         </div>
@@ -105,7 +105,7 @@
       <div class="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm space-y-2 animate-fade-up stagger-2">
         <div class="flex items-center justify-between">
           <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-            TRANSACTIONS
+            TRANSACCIONES
           </span>
           <svg lucideShoppingBag class="w-4 h-4 text-cyan-500"></svg>
         </div>
@@ -116,7 +116,7 @@
       <div class="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm space-y-2 animate-fade-up stagger-3">
         <div class="flex items-center justify-between">
           <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-            AVG. TICKET
+            TICKET PROM.
           </span>
           <svg lucideTrendingUp class="w-4 h-4 text-cyan-500"></svg>
         </div>
@@ -127,7 +127,7 @@
       <div class="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm space-y-2 animate-fade-up stagger-4">
         <div class="flex items-center justify-between">
           <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-            ACTIVE ITEMS
+            VENTAS ACTIVAS
           </span>
           <svg lucideTag class="w-4 h-4 text-cyan-500"></svg>
         </div>
@@ -155,23 +155,23 @@
       <div class="flex items-center gap-3 text-xs text-[var(--text-secondary)]">
         <label class="flex items-center gap-1.5 cursor-pointer">
           <input name="colDate" type="checkbox" [ngModel]="searchByDate()" (ngModelChange)="searchByDate.set($event)" class="rounded text-cyan-500 focus:ring-cyan-500" />
-          <span>Date</span>
+          <span>Fecha</span>
         </label>
         <label class="flex items-center gap-1.5 cursor-pointer">
           <input name="colProduct" type="checkbox" [ngModel]="searchByProduct()" (ngModelChange)="searchByProduct.set($event)" class="rounded text-cyan-500 focus:ring-cyan-500" />
-          <span>Product</span>
+          <span>Producto</span>
         </label>
         <label class="flex items-center gap-1.5 cursor-pointer">
           <input name="colClient" type="checkbox" [ngModel]="searchByClient()" (ngModelChange)="searchByClient.set($event)" class="rounded text-cyan-500 focus:ring-cyan-500" />
-          <span>Client</span>
+          <span>Cliente</span>
         </label>
         <label class="flex items-center gap-1.5 cursor-pointer">
           <input name="colOrder" type="checkbox" [ngModel]="searchByOrder()" (ngModelChange)="searchByOrder.set($event)" class="rounded text-cyan-500 focus:ring-cyan-500" />
-          <span>Order</span>
+          <span>Pedido</span>
         </label>
         <label class="flex items-center gap-1.5 cursor-pointer">
           <input name="colCode" type="checkbox" [ngModel]="searchByCode()" (ngModelChange)="searchByCode.set($event)" class="rounded text-cyan-500 focus:ring-cyan-500" />
-          <span>Code</span>
+          <span>Código</span>
         </label>
       </div>
     </div>
@@ -185,7 +185,7 @@
           type="text"
           [ngModel]="searchTerm()"
           (ngModelChange)="searchTerm.set($event)"
-          placeholder="Search sales records..."
+          placeholder="Buscar registros de ventas..."
           class="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] focus:outline-none focus:border-cyan-500 transition-colors"
         />
       </div>
@@ -266,9 +266,9 @@
     <div class="space-y-3 animate-fade-up stagger-3">
       <div class="flex items-center justify-between">
         <h2 class="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
-          <span>Today, {{ todayLabel }}</span>
+          <span>Hoy, {{ todayLabel }}</span>
           <span class="px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-500 text-[10px] font-mono font-semibold">
-            {{ sortedTodaySales().length }} records found
+            {{ sortedTodaySales().length }} registros encontrados
           </span>
         </h2>
       </div>
@@ -281,9 +281,9 @@
               <tr class="border-b border-[var(--border-color)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 @if (canWrite()) { <th class="py-3 px-3 text-center w-10"></th> }
                 <th class="py-3 px-4">ID</th>
-                <th class="py-3 px-4">CLIENT</th>
-                <th class="py-3 px-4">PRODUCT</th>
-                <th class="py-3 px-4 text-center">QUANTITY</th>
+                <th class="py-3 px-4">CLIENTE</th>
+                <th class="py-3 px-4">PRODUCTO</th>
+                <th class="py-3 px-4 text-center">CANTIDAD</th>
                 <th class="py-3 px-4 text-right">TOTAL</th>
                 <th class="py-3 px-4 text-center">ESTADO DE PAGO</th>
                 @if (canWrite()) { <th class="py-3 px-4 text-right">ACCIONES</th> }
@@ -453,7 +453,7 @@
     <div class="space-y-3 pt-4 animate-fade-up stagger-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <h2 class="text-base font-bold text-[var(--text-primary)]">All Historical Records</h2>
+          <h2 class="text-base font-bold text-[var(--text-primary)]">Todos los Registros Históricos</h2>
           @if (selectedSaleIds().length > 0) {
             <span class="px-2.5 py-0.5 rounded-full bg-cyan-500 text-white text-xs font-bold">
               {{ selectedSaleIds().length }} seleccionados
@@ -464,10 +464,10 @@
         <div class="flex items-center gap-2">
           <button
             type="button"
-            title="View All Archives"
+            title="Ver Todo el Archivo"
             class="px-3 py-1.5 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--border-color)] cursor-pointer"
           >
-            View All Archives
+            Ver Todo el Archivo
           </button>
           @if (canCreate()) {
             <button
@@ -517,11 +517,11 @@
                     />
                   </th>
                 }
-                <th class="py-3 px-4">DATE</th>
-                <th class="py-3 px-4">CLIENT</th>
-                <th class="py-3 px-4">CODE</th>
-                <th class="py-3 px-4">PRODUCT</th>
-                <th class="py-3 px-4 text-center">QTY</th>
+                <th class="py-3 px-4">FECHA</th>
+                <th class="py-3 px-4">CLIENTE</th>
+                <th class="py-3 px-4">CÓDIGO</th>
+                <th class="py-3 px-4">PRODUCTO</th>
+                <th class="py-3 px-4 text-center">CANT.</th>
                 <th class="py-3 px-4 text-right">TOTAL</th>
                 <th class="py-3 px-4 text-center">ESTADO DE PAGO</th>
                 @if (canWrite()) { <th class="py-3 px-4 text-right">ACCIONES</th> }
@@ -740,15 +740,15 @@
     <div class="flex flex-wrap items-center gap-4 text-[10px] font-mono text-[var(--text-muted)] uppercase animate-fade-up stagger-4">
       <span class="flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-        <span>COMPLETED TRANSACTIONS</span>
+        <span>TRANSACCIONES COMPLETADAS</span>
       </span>
       <span class="flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-        <span>PENDING DELIVERY</span>
+        <span>DELIVERY PENDIENTE</span>
       </span>
       <span class="flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-rose-500"></span>
-        <span>REFUNDED / VOIDED</span>
+        <span>REEMBOLSADO / ANULADO</span>
       </span>
     </div>
   }
@@ -777,7 +777,7 @@
         type="button"
         (click)="store.openNewSaleModal()"
         class="w-14 h-14 rounded-full bg-cyan-500 hover:bg-cyan-600 text-white shadow-2xl shadow-cyan-500/50 flex items-center justify-center transition-transform hover:scale-110 active:scale-95 cursor-pointer z-40 border-2 border-white/20"
-        title="Record New Sale"
+        title="Registrar Nueva Venta"
       >
         <svg lucidePlus class="w-7 h-7"></svg>
       </button>

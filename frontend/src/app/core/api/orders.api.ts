@@ -55,10 +55,12 @@ export class OrdersApi {
   private readonly http = inject(HttpClient);
   private readonly base = `${environment.apiUrl}/orders`;
 
-  list(params?: { search?: string; status?: string; page?: number; size?: number }) {
+  list(params?: { search?: string; status?: string; from?: string; to?: string; page?: number; size?: number }) {
     let p = new HttpParams();
     if (params?.search) p = p.set('search', params.search);
     if (params?.status) p = p.set('status', params.status);
+    if (params?.from) p = p.set('from', params.from);
+    if (params?.to) p = p.set('to', params.to);
     if (params?.page != null) p = p.set('page', params.page);
     if (params?.size != null) p = p.set('size', params.size);
     return this.http.get<PageResponse<CustomerOrderResponse>>(this.base, { params: p });
