@@ -17,8 +17,8 @@ spring:
 
 icons:
   web-push:
-    public-key: BOjrpeFMMmeP16zXutP1ijeFJN3rw5yxlkxK0EZpA3Go2q2F0SIt1wxM8AqfIA1nGTnLtLMTzCP5hV_uaz81w7A
-    private-key: BQSO4BLIIW2GMSAccdET9ylEwOB-74q8qZszK6IFHxM
+    public-key: ${VAPID_PUBLIC_KEY:}
+    private-key: ${VAPID_PRIVATE_KEY:}
 
   storage:
     endpoint: http://localhost:9000

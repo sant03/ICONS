@@ -1,5 +1,6 @@
 package com.plastyfreddy.icons.catalog;
 
+import com.plastyfreddy.icons.audit.AuditService;
 import com.plastyfreddy.icons.catalog.domain.*;
 import com.plastyfreddy.icons.catalog.dto.*;
 import com.plastyfreddy.icons.shared.exception.BusinessException;
@@ -18,6 +19,7 @@ public class ProductService {
     private final CategoryRepository categoryRepository;
     private final StockMovementRepository stockMovementRepository;
     private final StockService stockService;
+    private final AuditService auditService;
 
     @Transactional(readOnly = true)
     public Page<ProductResponse> list(String search, Long categoryId, Pageable pageable) {
@@ -75,6 +77,8 @@ public class ProductService {
             .build();
 
         product = productRepository.save(product);
+        auditService.log("CREATE", "PRODUCTS", "Product", product.getId(),
+            "Producto creado: " + product.getReference(), null);
         return toResponse(product);
     }
 
@@ -128,6 +132,8 @@ public class ProductService {
         packageProduct.setLinkedProductId(unitProduct.getId());
         productRepository.save(packageProduct);
 
+        auditService.log("CREATE", "PRODUCTS", "Product", packageProduct.getId(),
+            "Producto creado: " + packageProduct.getReference(), null);
         return toResponse(packageProduct);
     }
 
@@ -246,6 +252,8 @@ public class ProductService {
         if (request.imageUrl() != null) product.setImageUrl(request.imageUrl());
         if (request.unitsPerPackage() != null) product.setUnitsPerPackage(request.unitsPerPackage());
 
+        auditService.log("UPDATE", "PRODUCTS", "Product", product.getId(),
+            "Producto actualizado: " + product.getReference(), null);
         return toResponse(product);
     }
 
@@ -280,12 +288,18 @@ public class ProductService {
 
         product.setLinkedProductId(null);
         product.softDelete();
+        auditService.log("DELETE", "PRODUCTS", "Product", product.getId(),
+            "Producto eliminado: " + product.getReference(), null);
     }
 
     @Transactional
     public void toggleBlock(Long id) {
         Product product = findOrFail(id);
         product.setBlocked(!product.isBlocked());
+        String action = product.isBlocked() ? "BLOCK" : "UNBLOCK";
+        String desc = product.isBlocked() ? "Producto bloqueado: " : "Producto desbloqueado: ";
+        auditService.log(action, "PRODUCTS", "Product", product.getId(),
+            desc + product.getReference(), null);
     }
 
     private String categoryPrefix(String categoryName) {

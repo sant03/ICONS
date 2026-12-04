@@ -88,6 +88,7 @@ export class NewSaleModal implements OnInit {
         this.isAnimatingOut.set(false);
         this.isVisible.set(true);
         this.resetForm();
+        this.loadData();
       } else if (this.isVisible() && !this.isAnimatingOut()) {
         this.isAnimatingOut.set(true);
         this.closeTimer = setTimeout(() => {
@@ -99,6 +100,10 @@ export class NewSaleModal implements OnInit {
   }
 
   ngOnInit(): void {
+    this.loadData();
+  }
+
+  private loadData(): void {
     this.productsApi.list({ size: 500 }).subscribe({
       next: (page) => this.apiProducts.set(page.content),
     });

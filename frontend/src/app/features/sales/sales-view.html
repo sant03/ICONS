@@ -842,25 +842,45 @@
             <div class="grid grid-cols-2 gap-4">
               <div>
                 <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">Cliente</label>
-                <input
-                  type="text"
-                  name="editClient"
-                  required
-                  [ngModel]="form.client"
-                  (ngModelChange)="patchEditForm({ client: $event })"
-                  class="w-full px-3 py-2 border border-[var(--border-color)] rounded-xl text-xs font-medium bg-[var(--bg-tertiary)] text-[var(--text-primary)] focus:outline-hidden focus:border-cyan-500"
-                />
+                @if (customerOptions().length > 0) {
+                  <app-select
+                    name="editClient"
+                    [options]="customerOptions()"
+                    [ngModel]="form.client"
+                    (ngModelChange)="patchEditForm({ client: $event })"
+                    placeholder="Selecciona un cliente"
+                  />
+                } @else {
+                  <input
+                    type="text"
+                    name="editClient"
+                    required
+                    [ngModel]="form.client"
+                    (ngModelChange)="patchEditForm({ client: $event })"
+                    class="w-full px-3 py-2 border border-[var(--border-color)] rounded-xl text-xs font-medium bg-[var(--bg-tertiary)] text-[var(--text-primary)] focus:outline-hidden focus:border-cyan-500"
+                  />
+                }
               </div>
               <div>
                 <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">Producto</label>
-                <input
-                  type="text"
-                  name="editProduct"
-                  required
-                  [ngModel]="form.product"
-                  (ngModelChange)="patchEditForm({ product: $event })"
-                  class="w-full px-3 py-2 border border-[var(--border-color)] rounded-xl text-xs font-medium bg-[var(--bg-tertiary)] text-[var(--text-primary)] focus:outline-hidden focus:border-cyan-500"
-                />
+                @if (productOptions().length > 0) {
+                  <app-select
+                    name="editProduct"
+                    [options]="productOptions()"
+                    [ngModel]="form.product"
+                    (ngModelChange)="onEditProductChange($event)"
+                    placeholder="Selecciona un producto"
+                  />
+                } @else {
+                  <input
+                    type="text"
+                    name="editProduct"
+                    required
+                    [ngModel]="form.product"
+                    (ngModelChange)="patchEditForm({ product: $event })"
+                    class="w-full px-3 py-2 border border-[var(--border-color)] rounded-xl text-xs font-medium bg-[var(--bg-tertiary)] text-[var(--text-primary)] focus:outline-hidden focus:border-cyan-500"
+                  />
+                }
               </div>
             </div>
 
@@ -894,9 +914,11 @@
                 type="number"
                 name="editUnitPrice"
                 [ngModel]="form.unitPrice"
-                (ngModelChange)="patchEditForm({ unitPrice: +$event })"
-                class="w-full px-3 py-2 border border-[var(--border-color)] rounded-xl text-xs font-medium bg-[var(--bg-tertiary)] text-[var(--text-primary)]"
+                readonly
+                disabled
+                class="w-full px-3 py-2 border border-[var(--border-color)] rounded-xl text-xs font-medium bg-[var(--bg-tertiary)] text-[var(--text-muted)] cursor-not-allowed opacity-80"
               />
+              <p class="mt-1 text-[10px] text-[var(--text-muted)]">El precio se actualiza automáticamente según el producto seleccionado.</p>
             </div>
 
             <div class="space-y-1.5">

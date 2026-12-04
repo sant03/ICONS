@@ -8,8 +8,12 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.plastyfreddy.icons.shared.exception.BusinessException;
+import org.springframework.http.HttpStatus;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -20,8 +24,19 @@ public class ReconciliationService {
 
     private final JdbcTemplate jdbc;
 
+    private static final int MAX_DATE_RANGE_DAYS = 366;
+
     @Transactional(readOnly = true)
     public ReconciliationResponse reconcile(LocalDate from, LocalDate to) {
+        if (from.isAfter(to)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST,
+                    "La fecha inicial no puede ser posterior a la fecha final");
+        }
+        if (ChronoUnit.DAYS.between(from, to) > MAX_DATE_RANGE_DAYS) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST,
+                    "El rango máximo de consulta es de " + MAX_DATE_RANGE_DAYS + " días");
+        }
+
         Long tenantId = TenantContext.require();
 
         Summary sales = getSalesSummary(tenantId, from, to);

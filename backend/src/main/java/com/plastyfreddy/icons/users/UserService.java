@@ -1,5 +1,6 @@
 package com.plastyfreddy.icons.users;
 
+import com.plastyfreddy.icons.audit.AuditService;
 import com.plastyfreddy.icons.auth.domain.*;
 import com.plastyfreddy.icons.shared.exception.BusinessException;
 import com.plastyfreddy.icons.shared.tenant.TenantContext;
@@ -23,6 +24,7 @@ public class UserService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
+    private final AuditService auditService;
 
     @Transactional(readOnly = true)
     public Page<UserResponse> list(String search, Pageable pageable) {
@@ -59,6 +61,8 @@ public class UserService {
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user = userRepository.save(user);
 
+        auditService.log("CREATE", "USERS", "User", user.getId(),
+            "Usuario creado: " + user.getFullName() + " (" + user.getUsername() + ")", null);
         return userMapper.toResponse(user);
     }
 
@@ -87,6 +91,8 @@ public class UserService {
             user.setRoleId(request.roleId());
         }
 
+        auditService.log("UPDATE", "USERS", "User", user.getId(),
+            "Usuario actualizado: " + user.getFullName(), null);
         return userMapper.toResponse(user);
     }
 
@@ -113,6 +119,8 @@ public class UserService {
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         user.resetFailedAttempts();
         refreshTokenRepository.revokeAllByUserId(userId);
+        auditService.log("UPDATE", "USERS", "User", user.getId(),
+            "Contraseña restablecida para: " + user.getFullName(), null);
     }
 
     @Transactional
@@ -125,6 +133,8 @@ public class UserService {
         if (user.getStatus() == UserStatus.LOCKED) {
             user.setStatus(UserStatus.ACTIVE);
         }
+        auditService.log("UPDATE", "USERS", "User", user.getId(),
+            "Usuario desbloqueado: " + user.getFullName(), null);
     }
 
     @Transactional
@@ -132,6 +142,8 @@ public class UserService {
         User user = findActiveUser(id);
         user.restrict();
         refreshTokenRepository.revokeAllByUserId(id);
+        auditService.log("RESTRICT", "USERS", "User", user.getId(),
+            "Usuario restringido: " + user.getFullName(), null);
         return userMapper.toResponse(user);
     }
 
@@ -144,6 +156,8 @@ public class UserService {
             throw new BusinessException("El usuario no está restringido");
         }
         user.unrestrict();
+        auditService.log("UNRESTRICT", "USERS", "User", user.getId(),
+            "Usuario sin restricción: " + user.getFullName(), null);
         return userMapper.toResponse(user);
     }
 
@@ -153,6 +167,8 @@ public class UserService {
         Duration duration = Duration.parse(isoDuration);
         user.suspend(Instant.now().plus(duration));
         refreshTokenRepository.revokeAllByUserId(id);
+        auditService.log("SUSPEND", "USERS", "User", user.getId(),
+            "Usuario suspendido: " + user.getFullName(), null);
         return userMapper.toResponse(user);
     }
 
@@ -165,6 +181,8 @@ public class UserService {
             throw new BusinessException("El usuario no está suspendido");
         }
         user.unsuspend();
+        auditService.log("UNSUSPEND", "USERS", "User", user.getId(),
+            "Usuario reactivado de suspensión: " + user.getFullName(), null);
         return userMapper.toResponse(user);
     }
 
@@ -182,6 +200,8 @@ public class UserService {
         }
         user.softDelete();
         refreshTokenRepository.revokeAllByUserId(id);
+        auditService.log("DEACTIVATE", "USERS", "User", user.getId(),
+            "Usuario desactivado: " + user.getFullName(), null);
     }
 
     @Transactional
@@ -193,6 +213,8 @@ public class UserService {
             throw new BusinessException("El usuario no está desactivado");
         }
         user.reactivate();
+        auditService.log("REACTIVATE", "USERS", "User", user.getId(),
+            "Usuario reactivado: " + user.getFullName(), null);
         return userMapper.toResponse(user);
     }
 

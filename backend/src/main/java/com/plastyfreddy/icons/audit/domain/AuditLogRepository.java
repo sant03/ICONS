@@ -22,4 +22,16 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
     @Modifying
     @Query("DELETE FROM AuditLog a WHERE a.tenantId = :tenantId")
     void deleteAllByTenantId(Long tenantId);
+
+    @Query(value = """
+        SELECT a.* FROM audit_log a
+        INNER JOIN (
+            SELECT MAX(id) AS id
+            FROM audit_log
+            WHERE tenant_id = :tenantId
+            GROUP BY category
+        ) latest ON a.id = latest.id
+        ORDER BY a.created_at DESC
+        """, nativeQuery = true)
+    java.util.List<AuditLog> findLatestPerCategory(Long tenantId);
 }

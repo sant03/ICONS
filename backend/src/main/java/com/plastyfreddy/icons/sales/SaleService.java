@@ -1,5 +1,6 @@
 package com.plastyfreddy.icons.sales;
 
+import com.plastyfreddy.icons.audit.AuditService;
 import com.plastyfreddy.icons.catalog.StockService;
 import com.plastyfreddy.icons.catalog.domain.MovementType;
 import com.plastyfreddy.icons.catalog.domain.Product;
@@ -30,6 +31,7 @@ public class SaleService {
     private final StockService stockService;
     private final SequenceService sequenceService;
     private final NotificationService notificationService;
+    private final AuditService auditService;
 
     @Transactional(readOnly = true)
     public Page<SaleResponse> list(String search, Long customerId, String paymentStatus,
@@ -117,6 +119,8 @@ public class SaleService {
             "Venta por $" + sale.getTotal().toPlainString() + " a " + sale.getCustomerName(),
             "/sales");
 
+        auditService.log("CREATE", "SALES", "Sale", sale.getId(),
+            "Venta registrada: " + sale.getCode() + " - " + sale.getCustomerName(), null);
         return toResponse(sale);
     }
 
@@ -146,6 +150,37 @@ public class SaleService {
     }
 
     @Transactional
+    public SaleResponse update(Long id, UpdateSaleRequest request) {
+        Long tenantId = TenantContext.require();
+        Sale sale = saleRepository.findByIdAndTenantIdWithItems(id, tenantId)
+            .orElseThrow(() -> BusinessException.notFound("Venta", id));
+
+        if (sale.isCancelled()) {
+            throw new BusinessException("No se puede editar una venta cancelada");
+        }
+
+        if (request.customerName() != null) {
+            sale.setCustomerName(request.customerName().trim());
+        }
+        if (request.customerId() != null) {
+            sale.setCustomerId(request.customerId());
+        }
+        if (request.notes() != null) {
+            sale.setNotes(request.notes());
+        }
+        if (request.amountPaid() != null) {
+            BigDecimal paid = request.amountPaid();
+            sale.setAmountPaid(paid);
+            sale.setAmountDue(sale.getTotal().subtract(paid));
+            sale.setPaymentStatus(resolvePaymentStatus(paid, sale.getTotal()));
+        }
+
+        auditService.log("UPDATE", "SALES", "Sale", sale.getId(),
+            "Venta actualizada: " + sale.getCode(), null);
+        return toResponse(sale);
+    }
+
+    @Transactional
     public void cancel(Long id) {
         Long tenantId = TenantContext.require();
         Sale sale = saleRepository.findByIdAndTenantIdWithItems(id, tenantId)
@@ -162,6 +197,8 @@ public class SaleService {
         }
 
         sale.cancel();
+        auditService.log("CANCEL", "SALES", "Sale", sale.getId(),
+            "Venta cancelada: " + sale.getCode(), null);
     }
 
     private PaymentStatus resolvePaymentStatus(BigDecimal paid, BigDecimal total) {

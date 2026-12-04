@@ -12,6 +12,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class AuditService {
@@ -31,6 +33,14 @@ public class AuditService {
             page = auditRepository.findByTenantIdOrderByCreatedAtDesc(tenantId, pageable);
         }
         return page.map(this::toResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AuditLogResponse> listRecent() {
+        Long tenantId = TenantContext.require();
+        return auditRepository.findLatestPerCategory(tenantId).stream()
+            .map(this::toResponse)
+            .toList();
     }
 
     @Transactional

@@ -36,6 +36,11 @@ spring:
       max-file-size: 5MB
       max-request-size: 5MB
 
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+
 server:
   port: 8080
   servlet:

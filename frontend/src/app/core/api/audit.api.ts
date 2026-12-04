@@ -30,6 +30,10 @@ export class AuditApi {
     return this.http.get<PageResponse<AuditLogResponse>>(this.base, { params: p });
   }
 
+  recent() {
+    return this.http.get<AuditLogResponse[]>(`${this.base}/recent`);
+  }
+
   clearAll() {
     return this.http.delete<void>(this.base);
   }

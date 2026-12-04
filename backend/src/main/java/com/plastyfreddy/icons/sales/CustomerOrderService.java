@@ -1,5 +1,6 @@
 package com.plastyfreddy.icons.sales;
 
+import com.plastyfreddy.icons.audit.AuditService;
 import com.plastyfreddy.icons.catalog.domain.Product;
 import com.plastyfreddy.icons.catalog.domain.ProductRepository;
 import com.plastyfreddy.icons.dispatches.domain.DispatchRepository;
@@ -27,6 +28,7 @@ public class CustomerOrderService {
     private final ProductRepository productRepository;
     private final SequenceService sequenceService;
     private final DispatchRepository dispatchRepository;
+    private final AuditService auditService;
 
     @Transactional(readOnly = true)
     public Page<CustomerOrderResponse> list(String search, String status,
@@ -120,6 +122,8 @@ public class CustomerOrderService {
         order.setAmountDue(totalAmount.subtract(amountPaid));
 
         order = orderRepository.save(order);
+        auditService.log("CREATE", "ORDERS", "CustomerOrder", order.getId(),
+            "Pedido creado: " + order.getCode() + " - " + order.getCustomerName(), null);
         return toResponse(order);
     }
 
@@ -147,6 +151,8 @@ public class CustomerOrderService {
         if ("COMPLETED".equals(status) || "CANCELLED".equals(status)) {
             order.setAvailableForDispatch(false);
         }
+        auditService.log("STATUS", "ORDERS", "CustomerOrder", order.getId(),
+            "Pedido " + order.getCode() + ": estado " + status, null);
         return toResponse(order);
     }
 
@@ -213,6 +219,8 @@ public class CustomerOrderService {
         order.setAmountPaid(amountPaid);
         order.setAmountDue(totalAmount.subtract(amountPaid));
 
+        auditService.log("UPDATE", "ORDERS", "CustomerOrder", order.getId(),
+            "Pedido actualizado: " + order.getCode(), null);
         return toResponse(order);
     }
 
@@ -227,6 +235,8 @@ public class CustomerOrderService {
         }
 
         orderRepository.delete(order);
+        auditService.log("DELETE", "ORDERS", "CustomerOrder", order.getId(),
+            "Pedido eliminado: " + order.getCode(), null);
     }
 
     @Transactional

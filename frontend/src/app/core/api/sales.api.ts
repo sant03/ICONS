@@ -39,6 +39,13 @@ export interface CreateSaleRequest {
   items: { productId: number; quantity: number }[];
 }
 
+export interface UpdateSaleRequest {
+  customerId?: number;
+  customerName?: string;
+  amountPaid?: number;
+  notes?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class SalesApi {
   private readonly http = inject(HttpClient);
@@ -62,6 +69,10 @@ export class SalesApi {
 
   create(body: CreateSaleRequest) {
     return this.http.post<SaleResponse>(this.base, body);
+  }
+
+  update(id: number, body: UpdateSaleRequest) {
+    return this.http.put<SaleResponse>(`${this.base}/${id}`, body);
   }
 
   addPayment(id: number, amount: number) {

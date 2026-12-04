@@ -1,5 +1,6 @@
 package com.plastyfreddy.icons.suppliers;
 
+import com.plastyfreddy.icons.audit.AuditService;
 import com.plastyfreddy.icons.sequence.SequenceService;
 import com.plastyfreddy.icons.shared.exception.BusinessException;
 import com.plastyfreddy.icons.shared.tenant.TenantContext;
@@ -18,6 +19,7 @@ public class SupplierService {
 
     private final SupplierRepository supplierRepository;
     private final SequenceService sequenceService;
+    private final AuditService auditService;
 
     @Transactional(readOnly = true)
     public Page<SupplierResponse> list(String search, Pageable pageable) {
@@ -30,47 +32,53 @@ public class SupplierService {
 
     @Transactional(readOnly = true)
     public SupplierResponse getById(Long id) {
-        return toResponse(findOrFail(id));
+        return toResponse(findActive(id));
     }
 
     @Transactional
     public SupplierResponse create(CreateSupplierRequest request) {
-        String code = sequenceService.nextCode("SUPPLIER");
-
+        Long tenantId = TenantContext.require();
         Supplier supplier = Supplier.builder()
             .name(request.name())
-            .code(code)
+            .code(sequenceService.nextCode("SUPPLIER"))
             .phone(request.phone())
             .email(request.email())
             .address(request.address())
             .build();
-        supplier = supplierRepository.save(supplier);
-        return toResponse(supplier);
+        supplier.setTenantId(tenantId);
+        Supplier saved = supplierRepository.save(supplier);
+        auditService.log("CREATE", "CONTACTS", "Supplier", saved.getId(),
+            "Proveedor creado: " + saved.getName(), null);
+        return toResponse(saved);
     }
 
     @Transactional
     public SupplierResponse update(Long id, UpdateSupplierRequest request) {
-        Supplier supplier = findOrFail(id);
-
-        if (request.name() != null) supplier.setName(request.name());
-        if (request.phone() != null) supplier.setPhone(request.phone());
-        if (request.email() != null) supplier.setEmail(request.email());
+        Supplier supplier = findActive(id);
+        if (request.name() != null)    supplier.setName(request.name());
+        if (request.phone() != null)   supplier.setPhone(request.phone());
+        if (request.email() != null)   supplier.setEmail(request.email());
         if (request.address() != null) supplier.setAddress(request.address());
         if (request.avatarUrl() != null) supplier.setAvatarUrl(request.avatarUrl());
-
-        return toResponse(supplier);
+        SupplierResponse response = toResponse(supplierRepository.save(supplier));
+        auditService.log("UPDATE", "CONTACTS", "Supplier", supplier.getId(),
+            "Proveedor actualizado: " + supplier.getName(), null);
+        return response;
     }
 
     @Transactional
     public void delete(Long id) {
-        Supplier supplier = findOrFail(id);
+        Supplier supplier = findActive(id);
         supplier.softDelete();
+        supplierRepository.save(supplier);
+        auditService.log("DELETE", "CONTACTS", "Supplier", supplier.getId(),
+            "Proveedor eliminado: " + supplier.getName(), null);
     }
 
-    private Supplier findOrFail(Long id) {
+    private Supplier findActive(Long id) {
         Long tenantId = TenantContext.require();
         return supplierRepository.findByIdAndTenantIdAndDeletedAtIsNull(id, tenantId)
-            .orElseThrow(() -> BusinessException.notFound("Proveedor", id));
+            .orElseThrow(() -> new BusinessException("Proveedor no encontrado"));
     }
 
     private SupplierResponse toResponse(Supplier s) {

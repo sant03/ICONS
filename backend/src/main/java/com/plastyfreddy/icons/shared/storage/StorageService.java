@@ -17,6 +17,8 @@ import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -27,6 +29,13 @@ public class StorageService {
 
     private static final Set<String> ALLOWED_FOLDERS = Set.of(
         "products", "avatars", "customers", "suppliers", "logos"
+    );
+
+    private static final Map<String, byte[]> MAGIC_BYTES = Map.of(
+        "image/jpeg", new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF},
+        "image/png",  new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47},
+        "image/gif",  new byte[]{0x47, 0x49, 0x46, 0x38},
+        "image/webp", new byte[]{0x52, 0x49, 0x46, 0x46}
     );
 
     private final S3Client s3Client;
@@ -92,6 +101,28 @@ public class StorageService {
         if (!storageProperties.getAllowedTypes().contains(file.getContentType())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST,
                 "Tipo de archivo no permitido. Solo se permiten imágenes (JPEG, PNG, WebP, GIF)");
+        }
+        validateMagicBytes(file);
+    }
+
+    private void validateMagicBytes(MultipartFile file) {
+        byte[] expected = MAGIC_BYTES.get(file.getContentType());
+        if (expected == null) return;
+
+        try (InputStream is = file.getInputStream()) {
+            byte[] header = is.readNBytes(expected.length);
+            if (header.length < expected.length) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST,
+                        "El archivo está corrupto o no es una imagen válida");
+            }
+            for (int i = 0; i < expected.length; i++) {
+                if (header[i] != expected[i]) {
+                    throw new BusinessException(HttpStatus.BAD_REQUEST,
+                            "El contenido del archivo no coincide con el tipo declarado");
+                }
+            }
+        } catch (IOException e) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "No se pudo leer el archivo");
         }
     }
 

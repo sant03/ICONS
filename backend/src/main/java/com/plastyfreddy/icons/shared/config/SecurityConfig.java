@@ -1,5 +1,6 @@
 package com.plastyfreddy.icons.shared.config;
 
+import com.plastyfreddy.icons.shared.security.RateLimitFilter;
 import com.plastyfreddy.icons.shared.security.UserStatusFilter;
 import com.plastyfreddy.icons.shared.tenant.TenantFilter;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,6 +28,8 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.stream.Collectors;
 
 @Configuration
 @EnableWebSecurity
@@ -36,16 +39,22 @@ public class SecurityConfig {
     private final CorsConfigurationSource corsConfigurationSource;
     private final TenantFilter tenantFilter;
     private final UserStatusFilter userStatusFilter;
+    private final RateLimitFilter rateLimitFilter;
 
     @Value("${icons.security.jwt.secret}")
     private String jwtSecret;
 
+    @Value("${icons.security.cors.allowed-origins:}")
+    private String corsOrigins;
+
     public SecurityConfig(CorsConfigurationSource corsConfigurationSource,
                           TenantFilter tenantFilter,
-                          UserStatusFilter userStatusFilter) {
+                          UserStatusFilter userStatusFilter,
+                          RateLimitFilter rateLimitFilter) {
         this.corsConfigurationSource = corsConfigurationSource;
         this.tenantFilter = tenantFilter;
         this.userStatusFilter = userStatusFilter;
+        this.rateLimitFilter = rateLimitFilter;
     }
 
     @Bean
@@ -55,8 +64,7 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .headers(headers -> headers
-                .contentSecurityPolicy(csp -> csp.policyDirectives(
-                    "default-src 'self'; img-src 'self' data: blob:; connect-src 'self'"))
+                .contentSecurityPolicy(csp -> csp.policyDirectives(buildCsp()))
                 .referrerPolicy(ref -> ref.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                 .frameOptions(frame -> frame.deny())
             )
@@ -78,6 +86,7 @@ public class SecurityConfig {
                     .jwtAuthenticationConverter(jwtAuthenticationConverter())
                 )
             )
+            .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterAfter(tenantFilter, BearerTokenAuthenticationFilter.class)
             .addFilterAfter(userStatusFilter, TenantFilter.class);
 
@@ -113,5 +122,19 @@ public class SecurityConfig {
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
+    }
+
+    private String buildCsp() {
+        String connectSrc = "'self'";
+        if (corsOrigins != null && !corsOrigins.isBlank()) {
+            String origins = Arrays.stream(corsOrigins.split(","))
+                    .map(String::trim)
+                    .filter(o -> !o.isEmpty())
+                    .collect(Collectors.joining(" "));
+            if (!origins.isEmpty()) {
+                connectSrc = "'self' " + origins;
+            }
+        }
+        return "default-src 'self'; img-src 'self' data: blob:; connect-src " + connectSrc;
     }
 }

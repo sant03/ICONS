@@ -29,6 +29,8 @@ import { PaymentStatus, SaleRecord } from '../../core/models/types';
 import { AppStore } from '../../core/state/app-store';
 import { AuthService } from '../../core/auth/auth.service';
 import { SalesApi, SaleResponse, OrdersApi, CreateOrderRequest } from '../../core/api';
+import { CustomersApi, CustomerResponse } from '../../core/api/customers.api';
+import { ProductsApi, ProductResponse } from '../../core/api/products.api';
 
 type SortOption =
   | 'date_desc'
@@ -71,6 +73,8 @@ export class SalesView implements OnInit {
   protected readonly store = inject(AppStore);
   private readonly api = inject(SalesApi);
   private readonly ordersApi = inject(OrdersApi);
+  private readonly customersApi = inject(CustomersApi);
+  private readonly productsApi = inject(ProductsApi);
   private readonly auth = inject(AuthService);
 
   protected readonly canCreate = computed(() =>
@@ -90,6 +94,10 @@ export class SalesView implements OnInit {
 
   protected readonly isLoading = signal(true);
   protected readonly allSales = signal<SaleRecord[]>([]);
+  protected readonly customers = signal<CustomerResponse[]>([]);
+  protected readonly customerOptions = computed(() => this.customers().map((c) => c.name));
+  protected readonly products = signal<ProductResponse[]>([]);
+  protected readonly productOptions = computed(() => this.products().map((p) => p.reference));
   protected readonly searchTerm = signal('');
   protected readonly searchByDate = signal(true);
   protected readonly searchByProduct = signal(true);
@@ -146,6 +154,20 @@ export class SalesView implements OnInit {
 
   ngOnInit(): void {
     this.loadSales();
+    this.loadCustomers();
+    this.loadProducts();
+  }
+
+  private loadCustomers(): void {
+    this.customersApi.list({ size: 500 }).subscribe({
+      next: (page) => this.customers.set(page.content),
+    });
+  }
+
+  private loadProducts(): void {
+    this.productsApi.list({ size: 500 }).subscribe({
+      next: (page) => this.products.set(page.content),
+    });
   }
 
   private loadSales(): void {
@@ -407,6 +429,8 @@ export class SalesView implements OnInit {
   protected openEditModal(sale: SaleRecord): void {
     this.editModalAnimatingOut.set(false);
     this.editForm.set({ ...sale });
+    this.loadCustomers();
+    this.loadProducts();
   }
 
   protected closeEditModal(): void {
@@ -429,21 +453,113 @@ export class SalesView implements OnInit {
     if (!current) return;
     const next: SaleRecord = { ...current, ...patch };
     next.total = next.quantity * next.unitPrice;
-    if (next.paymentStatus === 'Pagado') {
-      next.amountPaid = next.total;
-      next.amountDue = 0;
-    } else if (next.paymentStatus === 'Debe') {
+
+    // Manual payment status toggle keeps explicit choice.
+    const isManualStatusOnly = patch.paymentStatus !== undefined
+      && patch.quantity === undefined
+      && patch.unitPrice === undefined
+      && patch.amountPaid === undefined
+      && patch.product === undefined;
+
+    if (isManualStatusOnly) {
+      if (next.paymentStatus === 'Pagado') {
+        next.amountPaid = next.total;
+        next.amountDue = 0;
+      } else if (next.paymentStatus === 'Debe') {
+        next.amountPaid = 0;
+        next.amountDue = next.total;
+      } else {
+        next.amountDue = Math.max(0, next.total - (next.amountPaid ?? 0));
+      }
+      this.editForm.set(next);
+      return;
+    }
+
+    const amountPaid = next.amountPaid ?? 0;
+    if (amountPaid <= 0) {
+      next.paymentStatus = 'Debe';
       next.amountPaid = 0;
       next.amountDue = next.total;
-    } else if (next.paymentStatus === 'Parcial') {
-      next.amountDue = next.total - (next.amountPaid ?? 0);
+    } else if (amountPaid >= next.total) {
+      next.paymentStatus = 'Pagado';
+      next.amountPaid = next.total;
+      next.amountDue = 0;
+    } else {
+      next.paymentStatus = 'Parcial';
+      next.amountDue = next.total - amountPaid;
     }
+
     this.editForm.set(next);
+  }
+
+  protected onEditProductChange(productName: string): void {
+    const current = this.editForm();
+    if (!current) return;
+    const product = this.products().find((p) => p.reference === productName);
+    if (!product) {
+      this.patchEditForm({ product: productName });
+      return;
+    }
+
+    const unitPrice = product.salePrice ?? 0;
+    const total = current.quantity * unitPrice;
+    const amountPaid = current.amountPaid ?? 0;
+
+    let paymentStatus: PaymentStatus;
+    let nextPaid = amountPaid;
+    let amountDue = 0;
+
+    if (amountPaid <= 0) {
+      paymentStatus = 'Debe';
+      nextPaid = 0;
+      amountDue = total;
+    } else if (amountPaid >= total) {
+      paymentStatus = 'Pagado';
+      nextPaid = total;
+      amountDue = 0;
+    } else {
+      paymentStatus = 'Parcial';
+      amountDue = total - amountPaid;
+    }
+
+    this.editForm.set({
+      ...current,
+      product: product.reference,
+      unitPrice,
+      total,
+      paymentStatus,
+      amountPaid: nextPaid,
+      amountDue,
+    });
   }
 
   protected saveEdit(): void {
     const form = this.editForm();
     if (!form) return;
+
+    const customer = this.customers().find((c) => c.name === form.client);
+    const payload = {
+      customerId: customer?.id,
+      customerName: form.client,
+      amountPaid: form.amountPaid ?? 0,
+      notes: form.notes ?? '',
+    };
+
+    if (form.backendId) {
+      this.api.update(form.backendId, payload).subscribe({
+        next: () => {
+          this.allSales.update((list) => list.map((s) => (s.id === form.id ? form : s)));
+          this.editForm.set(null);
+          this.showToast('Venta actualizada', 'success');
+          this.loadSales();
+        },
+        error: (err) => {
+          this.showToast(err?.error?.detail ?? 'Error al actualizar la venta', 'error');
+        },
+      });
+      return;
+    }
+
     this.allSales.update((list) => list.map((s) => (s.id === form.id ? form : s)));
     this.editForm.set(null);
   }

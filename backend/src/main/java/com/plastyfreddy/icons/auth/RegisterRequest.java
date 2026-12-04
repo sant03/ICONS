@@ -18,6 +18,9 @@ public record RegisterRequest(
 
     @NotBlank(message = "La contraseña es obligatoria")
     @Size(min = 8, message = "La contraseña debe tener al menos 8 caracteres")
+    @jakarta.validation.constraints.Pattern(
+        regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&#]).{8,}$",
+        message = "La contraseña debe incluir mayúscula, minúscula, número y carácter especial")
     String password,
 
     @NotBlank(message = "El nombre completo es obligatorio")

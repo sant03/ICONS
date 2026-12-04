@@ -1,5 +1,6 @@
 package com.plastyfreddy.icons.dispatches;
 
+import com.plastyfreddy.icons.audit.AuditService;
 import com.plastyfreddy.icons.auth.domain.User;
 import com.plastyfreddy.icons.auth.domain.UserRepository;
 import com.plastyfreddy.icons.dispatches.domain.*;
@@ -27,6 +28,7 @@ public class DispatchService {
     private final UserRepository userRepository;
     private final SequenceService sequenceService;
     private final CustomerOrderRepository customerOrderRepository;
+    private final AuditService auditService;
 
     @Transactional(readOnly = true)
     public Page<DispatchResponse> list(String search, String status, Pageable pageable) {
@@ -90,6 +92,8 @@ public class DispatchService {
         dispatch.addHistory(entry);
 
         dispatch = dispatchRepository.save(dispatch);
+        auditService.log("CREATE", "DISPATCHES", "Dispatch", dispatch.getId(),
+            "Despacho creado: " + dispatch.getCode(), null);
         return toResponse(dispatch);
     }
 
@@ -111,6 +115,8 @@ public class DispatchService {
             .build();
         dispatch.addHistory(entry);
 
+        auditService.log("UPDATE", "DISPATCHES", "Dispatch", dispatch.getId(),
+            "Despacho asignado: " + dispatch.getCode(), null);
         return toResponse(dispatch);
     }
 
@@ -187,6 +193,8 @@ public class DispatchService {
             .build();
         dispatch.addHistory(entry);
 
+        auditService.log("STATUS", "DISPATCHES", "Dispatch", dispatch.getId(),
+            "Despacho " + dispatch.getCode() + ": " + eventText, null);
         return toResponse(dispatch);
     }
 
@@ -195,6 +203,8 @@ public class DispatchService {
         Long tenantId = TenantContext.require();
         Dispatch dispatch = dispatchRepository.findByIdAndTenantIdWithDetails(id, tenantId)
             .orElseThrow(() -> BusinessException.notFound("Despacho", id));
+        auditService.log("DELETE", "DISPATCHES", "Dispatch", dispatch.getId(),
+            "Despacho eliminado: " + dispatch.getCode(), null);
         dispatchRepository.delete(dispatch);
     }
 

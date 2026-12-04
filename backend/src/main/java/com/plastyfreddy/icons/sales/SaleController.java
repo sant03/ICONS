@@ -52,6 +52,15 @@ public class SaleController {
         return ResponseEntity.status(HttpStatus.CREATED).body(saleService.create(request));
     }
 
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('SALES_EDIT')")
+    @Operation(summary = "Actualizar datos de una venta")
+    public ResponseEntity<SaleResponse> update(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateSaleRequest request) {
+        return ResponseEntity.ok(saleService.update(id, request));
+    }
+
     @PostMapping("/{id}/payment")
     @PreAuthorize("hasAuthority('SALES_EDIT')")
     @Operation(summary = "Registrar un abono a una venta")

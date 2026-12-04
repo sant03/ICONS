@@ -1,5 +1,6 @@
 package com.plastyfreddy.icons.customers;
 
+import com.plastyfreddy.icons.audit.AuditService;
 import com.plastyfreddy.icons.customers.domain.Customer;
 import com.plastyfreddy.icons.customers.domain.CustomerRepository;
 import com.plastyfreddy.icons.customers.dto.*;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class CustomerService {
 
     private final CustomerRepository customerRepository;
+    private final AuditService auditService;
 
     @Transactional(readOnly = true)
     public Page<CustomerResponse> list(String search, Pageable pageable) {
@@ -49,6 +51,8 @@ public class CustomerService {
             .address(request.address())
             .build();
         customer = customerRepository.save(customer);
+        auditService.log("CREATE", "CONTACTS", "Customer", customer.getId(),
+            "Cliente creado: " + customer.getName(), null);
         return toResponse(customer);
     }
 
@@ -70,13 +74,18 @@ public class CustomerService {
         if (request.address() != null) customer.setAddress(request.address());
         if (request.avatarUrl() != null) customer.setAvatarUrl(request.avatarUrl());
 
-        return toResponse(customer);
+        CustomerResponse response = toResponse(customer);
+        auditService.log("UPDATE", "CONTACTS", "Customer", customer.getId(),
+            "Cliente actualizado: " + customer.getName(), null);
+        return response;
     }
 
     @Transactional
     public void delete(Long id) {
         Customer customer = findOrFail(id);
         customer.softDelete();
+        auditService.log("DELETE", "CONTACTS", "Customer", customer.getId(),
+            "Cliente eliminado: " + customer.getName(), null);
     }
 
     private Customer findOrFail(Long id) {

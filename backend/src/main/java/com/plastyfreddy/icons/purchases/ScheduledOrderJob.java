@@ -5,6 +5,7 @@ import com.plastyfreddy.icons.purchases.domain.ScheduledOrderRuleRepository;
 import com.plastyfreddy.icons.shared.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -30,6 +31,7 @@ public class ScheduledOrderJob {
     @Scheduled(
         fixedDelayString = "${icons.scheduling.purchase-orders.delay-ms:60000}",
         initialDelayString = "${icons.scheduling.purchase-orders.initial-delay-ms:30000}")
+    @SchedulerLock(name = "scheduledOrderJob", lockAtLeastFor = "30s", lockAtMostFor = "5m")
     public void run() {
         List<ScheduledOrderRule> rules;
         try {

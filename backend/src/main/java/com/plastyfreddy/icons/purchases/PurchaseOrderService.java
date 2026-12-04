@@ -1,5 +1,6 @@
 package com.plastyfreddy.icons.purchases;
 
+import com.plastyfreddy.icons.audit.AuditService;
 import com.plastyfreddy.icons.auth.domain.User;
 import com.plastyfreddy.icons.auth.domain.UserRepository;
 import com.plastyfreddy.icons.catalog.StockService;
@@ -40,6 +41,7 @@ public class PurchaseOrderService {
     private final UserRepository userRepository;
     private final NotificationService notificationService;
     private final StockService stockService;
+    private final AuditService auditService;
 
     @Transactional(readOnly = true)
     public Page<PurchaseOrderResponse> list(String search, String status, Pageable pageable) {
@@ -115,6 +117,8 @@ public class PurchaseOrderService {
         order.setTotalProducts(totalProducts);
 
         order = orderRepository.save(order);
+        auditService.log("CREATE", "PURCHASE_ORDERS", "PurchaseOrder", order.getId(),
+            "Orden de compra creada: " + order.getCode(), null);
         return toResponse(order);
     }
 
@@ -189,6 +193,8 @@ public class PurchaseOrderService {
             notifyApproved(tenantId, order);
         }
 
+        auditService.log("STATUS", "PURCHASE_ORDERS", "PurchaseOrder", order.getId(),
+            "Orden de compra " + order.getCode() + ": estado " + newStatus.name(), null);
         return toResponse(order);
     }
 
@@ -230,6 +236,8 @@ public class PurchaseOrderService {
         }
 
         order.setStatus(PurchaseOrderStatus.USADA);
+        auditService.log("RESTOCK", "PURCHASE_ORDERS", "PurchaseOrder", order.getId(),
+            "Orden de compra repuesta al stock: " + order.getCode(), null);
         return toResponse(order);
     }
 
@@ -255,6 +263,8 @@ public class PurchaseOrderService {
                     + "'Programar Orden Automática' antes de eliminarla.");
         }
 
+        auditService.log("DELETE", "PURCHASE_ORDERS", "PurchaseOrder", order.getId(),
+            "Orden de compra eliminada: " + order.getCode(), null);
         orderRepository.delete(order);
     }
 
