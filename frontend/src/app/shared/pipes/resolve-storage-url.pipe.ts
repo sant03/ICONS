@@ -1,10 +1,11 @@
 import { Pipe, PipeTransform } from '@angular/core';
+import { environment } from '../../../environments/environment';
 
 const OLD_S3_PATTERN = /^https?:\/\/localhost:9000\/icons\//;
 
 @Pipe({ name: 'storageUrl', standalone: true, pure: true })
 export class StorageUrlPipe implements PipeTransform {
-  private readonly apiBase = `http://${window.location.hostname}:8080`;
+  private readonly apiBase = environment.apiUrl.replace(/\/api\/v1$/, '');
 
   transform(url: string | null | undefined): string {
     if (!url) return '';
