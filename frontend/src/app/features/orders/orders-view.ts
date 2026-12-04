@@ -79,6 +79,9 @@ export class OrdersView implements OnInit {
   protected readonly canEdit = computed(() =>
     this.auth.currentUser()?.permissions?.includes('ORDERS_EDIT') ?? false
   );
+  protected readonly canViewReconciliation = computed(() =>
+    this.auth.currentUser()?.permissions?.includes('RECONCILIATION_VIEW') ?? false
+  );
 
   protected readonly isLoading = signal(true);
   protected readonly orders = signal<OrderItem[]>([]);

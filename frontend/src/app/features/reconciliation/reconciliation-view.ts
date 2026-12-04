@@ -27,6 +27,7 @@ import {
   OrdersApi,
   CustomerOrderResponse,
 } from '../../core/api';
+import { AuthService } from '../../core/auth/auth.service';
 
 interface UnifiedIncomeRow {
   id: string;
@@ -82,6 +83,11 @@ export class ReconciliationView implements OnInit {
   private readonly router = inject(Router);
   private readonly salesApi = inject(SalesApi);
   private readonly ordersApi = inject(OrdersApi);
+  private readonly auth = inject(AuthService);
+
+  protected readonly canView = computed(() =>
+    this.auth.currentUser()?.permissions?.includes('RECONCILIATION_VIEW') ?? false
+  );
 
   protected readonly loading = signal(true);
   protected readonly error = signal('');
@@ -200,6 +206,10 @@ export class ReconciliationView implements OnInit {
   };
 
   ngOnInit(): void {
+    if (!this.canView()) {
+      this.router.navigate(['/sales']);
+      return;
+    }
     this.fetchData();
   }
 
@@ -313,6 +323,131 @@ export class ReconciliationView implements OnInit {
     link.download = `conciliacion_${this.period()}.csv`;
     link.click();
     URL.revokeObjectURL(url);
+  }
+
+  protected downloadPdf(): void {
+    const rows = this.visibleRows();
+    if (rows.length === 0) return;
+
+    const periodLabel = this.periodLabels[this.period()];
+
+    const badge = (r: UnifiedIncomeRow) => {
+      if (r.isPaid) {
+        return '<span style="display:inline-block;padding:2px 8px;border-radius:20px;font-size:9px;font-weight:700;background:#d1fae5;color:#059669">Pagado</span>';
+      }
+      return `<span style="display:inline-block;padding:2px 8px;border-radius:20px;font-size:9px;font-weight:700;background:#fef3c7;color:#d97706">${r.statusLabel}</span>`;
+    };
+
+    const sourceBadge = (r: UnifiedIncomeRow) => {
+      const bg = r.source === 'Venta' ? '#ecfeff' : '#eef2ff';
+      const color = r.source === 'Venta' ? '#06b6d4' : '#6366f1';
+      return `<span style="display:inline-block;padding:2px 8px;border-radius:20px;font-size:9px;font-weight:700;background:${bg};color:${color}">${r.source}</span>`;
+    };
+
+    const tableRows = rows.map((r) => `
+      <tr>
+        <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;font-family:monospace;font-weight:700;color:#06b6d4">${r.reference}<br><span style="font-weight:400;color:#9ca3af;font-size:9px">${r.date}</span></td>
+        <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;text-align:center">${sourceBadge(r)}</td>
+        <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;color:#1f2937"><strong>${r.client}</strong><br><span style="color:#6b7280;font-size:9px">${r.detail}</span></td>
+        <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;text-align:center">${badge(r)}</td>
+        <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;text-align:right;font-family:monospace;font-weight:700;color:#1f2937">${this.formatMoney(r.amount)}</td>
+      </tr>
+    `).join('');
+
+    const thStyle = 'padding:6px 8px;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;border-bottom:2px solid #e5e7eb';
+
+    const diff = this.hasCountInput() ? this.difference() : null;
+    const arqueoSection = this.hasCountInput() ? `
+      <div style="margin-top:20px;padding:14px 16px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px">
+        <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#9ca3af;margin-bottom:10px">Arqueo de Caja</div>
+        <div style="display:flex;gap:16px;font-size:11px;margin-bottom:6px">
+          <span style="color:#6b7280">Efectivo Contado:</span>
+          <span style="font-family:monospace;font-weight:700;color:#1f2937">${this.formatMoney(this.numericCash())}</span>
+        </div>
+        <div style="display:flex;gap:16px;font-size:11px;margin-bottom:6px">
+          <span style="color:#6b7280">Transferencias / Datáfono:</span>
+          <span style="font-family:monospace;font-weight:700;color:#1f2937">${this.formatMoney(this.numericBank())}</span>
+        </div>
+        <div style="display:flex;gap:16px;font-size:11px;margin-bottom:6px">
+          <span style="color:#6b7280">Gastos Menores:</span>
+          <span style="font-family:monospace;font-weight:700;color:#1f2937">-${this.formatMoney(this.numericExpenses())}</span>
+        </div>
+        <div style="border-top:1px solid #e5e7eb;margin-top:8px;padding-top:8px;display:flex;gap:16px;font-size:11px">
+          <span style="font-weight:700;color:#1f2937">Total Reportado:</span>
+          <span style="font-family:monospace;font-weight:800;color:#06b6d4">${this.formatMoney(this.reportedTotal())}</span>
+        </div>
+        <div style="display:flex;gap:16px;font-size:11px;margin-top:4px">
+          <span style="font-weight:700;color:#1f2937">Diferencia:</span>
+          <span style="font-family:monospace;font-weight:800;color:${diff === 0 ? '#059669' : diff! > 0 ? '#06b6d4' : '#e11d48'}">${diff === 0 ? '$0 (Cuadrado)' : diff! > 0 ? '+' + this.formatMoney(diff!) + ' (Sobrante)' : '-' + this.formatMoney(-diff!) + ' (Faltante)'}</span>
+        </div>
+      </div>
+    ` : '';
+
+    const html = `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Conciliación — ${periodLabel}</title>
+<style>
+  @page { size: letter; margin: 16mm 14mm; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Segoe UI',system-ui,-apple-system,sans-serif; color:#1f2937; background:#fff; }
+</style>
+</head><body>
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:14px;border-bottom:2px solid #06b6d4;margin-bottom:18px">
+    <div>
+      <div style="font-size:22px;font-weight:800;letter-spacing:-0.5px;color:#06b6d4">ICONS<span style="display:block;font-size:10px;font-weight:500;color:#6b7280;letter-spacing:1px;text-transform:uppercase;margin-top:2px">Sistema de Gestión</span></div>
+    </div>
+    <div style="text-align:right">
+      <h1 style="font-size:14px;font-weight:700;color:#111827;margin-bottom:2px">Conciliación y Arqueo</h1>
+      <div style="font-size:10px;color:#6b7280;font-family:monospace;margin-top:4px">${periodLabel}</div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:12px;margin-bottom:18px">
+    <div style="flex:1;padding:10px 14px;background:#f0fdfa;border:1px solid #ccfbf1;border-radius:8px">
+      <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Ingresos Conciliados</div>
+      <div style="font-size:18px;font-weight:800;font-family:monospace;color:#059669">${this.formatMoney(this.expectedTotal())}</div>
+    </div>
+    <div style="flex:1;padding:10px 14px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px">
+      <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Ventas Directas</div>
+      <div style="font-size:18px;font-weight:800;font-family:monospace;color:#06b6d4">${this.formatMoney(this.salesTotal())}</div>
+      <div style="font-size:9px;color:#06b6d4;font-weight:600;margin-top:2px">${this.salesCount()} ventas</div>
+    </div>
+    <div style="flex:1;padding:10px 14px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px">
+      <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Pedidos Cobrados</div>
+      <div style="font-size:18px;font-weight:800;font-family:monospace;color:#6366f1">${this.formatMoney(this.ordersPaidTotal())}</div>
+      <div style="font-size:9px;color:#6366f1;font-weight:600;margin-top:2px">${this.ordersPaidCount()} pedidos</div>
+    </div>
+    <div style="flex:1;padding:10px 14px;background:${this.pendingTotal() > 0 ? '#fef3c7' : '#d1fae5'};border:1px solid ${this.pendingTotal() > 0 ? '#fde68a' : '#a7f3d0'};border-radius:8px">
+      <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Pendiente por Cobrar</div>
+      <div style="font-size:18px;font-weight:800;font-family:monospace;color:${this.pendingTotal() > 0 ? '#d97706' : '#059669'}">${this.formatMoney(this.pendingTotal())}</div>
+      <div style="font-size:9px;color:#6b7280;font-weight:600;margin-top:2px">${this.pendingCount()} pendientes</div>
+    </div>
+  </div>
+
+  <div style="margin-bottom:6px;font-size:11px;font-weight:700;color:#1f2937">Movimientos <span style="font-weight:500;color:#06b6d4;font-size:10px">(${rows.length} registros)</span></div>
+  <table style="width:100%;border-collapse:collapse;margin-bottom:16px">
+    <thead><tr>
+      <th style="${thStyle};text-align:left">Referencia</th>
+      <th style="${thStyle};text-align:center">Origen</th>
+      <th style="${thStyle};text-align:left">Cliente & Detalle</th>
+      <th style="${thStyle};text-align:center">Estado</th>
+      <th style="${thStyle};text-align:right">Monto</th>
+    </tr></thead>
+    <tbody>${tableRows}</tbody>
+  </table>
+
+  ${arqueoSection}
+
+  <div style="margin-top:24px;text-align:center;font-size:9px;color:#9ca3af;border-top:1px dashed #d1d5db;padding-top:10px">
+    Documento generado por ICONS · ${new Date().toLocaleDateString('es-CO')} ${new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}
+  </div>
+</body></html>`;
+
+    const win = window.open('', '_blank');
+    if (!win) return;
+    win.document.write(html);
+    win.document.close();
+    win.addEventListener('afterprint', () => win.close());
+    setTimeout(() => win.print(), 300);
   }
 
   protected goBack(): void {

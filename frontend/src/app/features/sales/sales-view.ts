@@ -84,6 +84,9 @@ export class SalesView implements OnInit {
   );
   protected readonly canExport = computed(() => this.canCreate());
   protected readonly canWrite = computed(() => this.canCreate() || this.canEdit() || this.canCancel());
+  protected readonly canViewReconciliation = computed(() =>
+    this.auth.currentUser()?.permissions?.includes('RECONCILIATION_VIEW') ?? false
+  );
 
   protected readonly isLoading = signal(true);
   protected readonly allSales = signal<SaleRecord[]>([]);
@@ -491,6 +494,113 @@ export class SalesView implements OnInit {
     a.href = url;
     a.download = 'sales_records.csv';
     a.click();
+  }
+
+  protected downloadPdf(): void {
+    const today = [...this.sortedTodaySales()];
+    const historical = [...this.sortedHistoricalSales()];
+    const all = [...today, ...historical];
+    if (all.length === 0) return;
+
+    const totalRevenue = all.reduce((sum, s) => sum + s.total, 0);
+    const totalPaid = all.reduce((sum, s) => sum + (s.amountPaid ?? (s.paymentStatus === 'Pagado' ? s.total : 0)), 0);
+    const totalDue = totalRevenue - totalPaid;
+    const avgTicket = all.length ? Math.round(totalRevenue / all.length) : 0;
+    const filterLabel = this.dateFilterLabel();
+
+    const badge = (s: SaleRecord) => {
+      if (s.paymentStatus === 'Pagado') {
+        return '<span style="display:inline-block;padding:2px 8px;border-radius:20px;font-size:9px;font-weight:700;background:#d1fae5;color:#059669">Pagado</span>';
+      }
+      const due = s.amountDue || s.total;
+      return `<span style="display:inline-block;padding:2px 8px;border-radius:20px;font-size:9px;font-weight:700;background:#fef3c7;color:#d97706">Debe ${this.formatMoney(due)}</span>`;
+    };
+
+    const rows = (sales: SaleRecord[]) => sales.map((s) => `
+      <tr>
+        <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;font-family:monospace;color:#6b7280">${s.date}</td>
+        <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;color:#1f2937;font-weight:600">${s.client}</td>
+        <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;color:#374151">${s.product}</td>
+        <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;text-align:center;font-family:monospace;font-weight:600;color:#1f2937">${s.quantity}</td>
+        <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;text-align:right;font-family:monospace;color:#374151">${this.formatMoney(s.unitPrice)}</td>
+        <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;text-align:right;font-family:monospace;font-weight:700;color:#059669">${this.formatMoney(s.total)}</td>
+        <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;text-align:center">${badge(s)}</td>
+      </tr>
+    `).join('');
+
+    const thStyle = 'padding:6px 8px;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;border-bottom:2px solid #e5e7eb';
+
+    const tableHead = `<thead><tr>
+      <th style="${thStyle};text-align:left">Fecha</th>
+      <th style="${thStyle};text-align:left">Cliente</th>
+      <th style="${thStyle};text-align:left">Producto</th>
+      <th style="${thStyle};text-align:center">Cant.</th>
+      <th style="${thStyle};text-align:right">Precio Und.</th>
+      <th style="${thStyle};text-align:right">Total</th>
+      <th style="${thStyle};text-align:center">Estado</th>
+    </tr></thead>`;
+
+    const todaySection = today.length > 0 ? `
+      <div style="margin-bottom:6px;font-size:11px;font-weight:700;color:#1f2937">Ventas de Hoy — ${this.todayLabel} <span style="font-weight:500;color:#06b6d4;font-size:10px">(${today.length})</span></div>
+      <table style="width:100%;border-collapse:collapse;margin-bottom:16px">${tableHead}<tbody>${rows(today)}</tbody></table>
+    ` : '';
+
+    const histSection = historical.length > 0 ? `
+      <div style="margin-bottom:6px;font-size:11px;font-weight:700;color:#1f2937">Registros Históricos <span style="font-weight:500;color:#06b6d4;font-size:10px">(${historical.length})</span></div>
+      <table style="width:100%;border-collapse:collapse;margin-bottom:16px">${tableHead}<tbody>${rows(historical)}</tbody></table>
+    ` : '';
+
+    const html = `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Reporte de Ventas — ${filterLabel}</title>
+<style>
+  @page { size: letter landscape; margin: 14mm 12mm; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Segoe UI',system-ui,-apple-system,sans-serif; color:#1f2937; background:#fff; }
+</style>
+</head><body>
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:14px;border-bottom:2px solid #06b6d4;margin-bottom:18px">
+    <div>
+      <div style="font-size:22px;font-weight:800;letter-spacing:-0.5px;color:#06b6d4">ICONS<span style="display:block;font-size:10px;font-weight:500;color:#6b7280;letter-spacing:1px;text-transform:uppercase;margin-top:2px">Sistema de Gestión</span></div>
+    </div>
+    <div style="text-align:right">
+      <h1 style="font-size:14px;font-weight:700;color:#111827;margin-bottom:2px">Reporte de Ventas</h1>
+      <div style="font-size:10px;color:#6b7280;font-family:monospace;margin-top:4px">${filterLabel}</div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:12px;margin-bottom:18px">
+    <div style="flex:1;padding:10px 14px;background:#f0fdfa;border:1px solid #ccfbf1;border-radius:8px">
+      <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Ingresos Totales</div>
+      <div style="font-size:18px;font-weight:800;font-family:monospace;color:#059669">${this.formatMoney(totalRevenue)}</div>
+    </div>
+    <div style="flex:1;padding:10px 14px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px">
+      <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Transacciones</div>
+      <div style="font-size:18px;font-weight:800;color:#1f2937">${all.length}</div>
+    </div>
+    <div style="flex:1;padding:10px 14px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px">
+      <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Ticket Promedio</div>
+      <div style="font-size:18px;font-weight:800;font-family:monospace;color:#1f2937">${this.formatMoney(avgTicket)}</div>
+    </div>
+    <div style="flex:1;padding:10px 14px;background:${totalDue > 0 ? '#fef3c7' : '#d1fae5'};border:1px solid ${totalDue > 0 ? '#fde68a' : '#a7f3d0'};border-radius:8px">
+      <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Pendiente por Cobrar</div>
+      <div style="font-size:18px;font-weight:800;font-family:monospace;color:${totalDue > 0 ? '#d97706' : '#059669'}">${this.formatMoney(totalDue)}</div>
+    </div>
+  </div>
+
+  ${todaySection}
+  ${histSection}
+
+  <div style="margin-top:24px;text-align:center;font-size:9px;color:#9ca3af;border-top:1px dashed #d1d5db;padding-top:10px">
+    Documento generado por ICONS · ${new Date().toLocaleDateString('es-CO')} ${new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}
+  </div>
+</body></html>`;
+
+    const win = window.open('', '_blank');
+    if (!win) return;
+    win.document.write(html);
+    win.document.close();
+    win.addEventListener('afterprint', () => win.close());
+    setTimeout(() => win.print(), 300);
   }
 
   private static dateValue(date: string): number {
