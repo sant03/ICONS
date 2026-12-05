@@ -246,15 +246,13 @@
                       : 'border-[var(--border-color)]')
                   "
                 >
-                  <div class="flex items-start justify-between gap-2">
-                    <div
-                      class="w-10 h-10 rounded-xl bg-[var(--bg-tertiary)] text-cyan-500 flex items-center justify-center font-mono text-xs font-bold border border-[var(--border-color)]"
-                    >
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="px-1.5 py-0.5 rounded-md bg-[var(--bg-tertiary)] text-cyan-500 font-mono text-[10px] font-bold border border-[var(--border-color)] truncate max-w-[70px]">
                       {{ p.code }}
-                    </div>
+                    </span>
                     <span
                       [class]="
-                        'shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold ' +
+                        'shrink-0 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ' +
                         (p.status === 'OUT_OF_STOCK'
                           ? 'bg-rose-500/10 text-rose-500 border border-rose-500/20'
                           : p.status === 'LOW_STOCK'
@@ -274,6 +272,7 @@
                     <span class="text-[10px] font-mono font-semibold text-[var(--text-muted)]">
                       Stock: <span class="text-[var(--text-secondary)]">{{ p.stock }} {{ p.unit }}</span>
                     </span>
+                    <span class="text-[11px] font-mono font-bold text-emerald-500">${{ p.unitPrice.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0}) }}</span>
                     @if (p.linkedProductId) {
                       <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-violet-500/10 border border-violet-500/20 text-[9px] font-bold text-violet-400">
                         <svg lucideLink class="w-2.5 h-2.5"></svg>
