@@ -43,6 +43,14 @@ public class AuditService {
             .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<AuditLogResponse> listByUser(Long userId, Pageable pageable) {
+        Long tenantId = TenantContext.require();
+        return auditRepository.findByTenantIdAndUserIdOrderByCreatedAtDesc(tenantId, userId, pageable)
+            .map(this::toResponse)
+            .getContent();
+    }
+
     @Transactional
     public void log(String action, String category, String description) {
         log(action, category, null, null, description, null);

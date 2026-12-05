@@ -31,6 +31,11 @@ public class AuditController {
         return auditService.listRecent();
     }
 
+    @GetMapping("/user/{userId}")
+    public List<AuditLogResponse> byUser(@PathVariable Long userId, Pageable pageable) {
+        return auditService.listByUser(userId, pageable);
+    }
+
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasAuthority('AUDIT_CLEAR')")

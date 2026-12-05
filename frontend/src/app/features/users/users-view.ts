@@ -26,6 +26,7 @@ import { StaffGroup, StaffMember, UserProfile, UserActivity, AvatarConfig } from
 import { AppStore } from '../../core/state/app-store';
 import { AuthService } from '../../core/auth/auth.service';
 import { AuthApi } from '../../core/api/auth.api';
+import { AuditApi } from '../../core/api/audit.api';
 import { UsersApi, UserResponse } from '../../core/api';
 import { UploadPhotoModalComponent, FILTER_OPTIONS } from '../../shared/ui/upload-photo-modal/upload-photo-modal';
 import { StorageUrlPipe } from '../../shared/pipes/resolve-storage-url.pipe';
@@ -76,6 +77,7 @@ export class UsersView implements OnInit {
   protected readonly store = inject(AppStore);
   private readonly api = inject(UsersApi);
   private readonly authApi = inject(AuthApi);
+  private readonly auditApi = inject(AuditApi);
   private readonly auth = inject(AuthService);
 
   protected readonly staff = signal<StaffMember[]>([]);
@@ -175,6 +177,7 @@ export class UsersView implements OnInit {
         if (mapped.length) {
           this.selectedId.set(mapped[0].idNumber);
           this.syncDraft();
+          this.loadActivities(mapped[0].idNumber);
         }
       },
       error: (err) => {
@@ -286,6 +289,7 @@ export class UsersView implements OnInit {
     this.selectedId.set(idNumber);
     this.isEditing.set(false);
     this.syncDraft();
+    this.loadActivities(idNumber);
     this.isMobileDrawerReady.set(true);
     this.isMobileDrawerOpen.set(true);
   }
@@ -596,6 +600,26 @@ export class UsersView implements OnInit {
 
   protected notify(message: string): void {
     this.showToast(message, 'error');
+  }
+
+  private loadActivities(idNumber: string): void {
+    this.auditApi.byUser(Number(idNumber)).subscribe({
+      next: (logs) => {
+        const activities: UserActivity[] = logs.map((l) => {
+          const d = new Date(l.createdAt);
+          return {
+            id: String(l.id),
+            description: l.description,
+            date: d.toLocaleDateString('es-CO'),
+            time: d.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }),
+          };
+        });
+        this.staff.update((list) =>
+          list.map((m) => (m.idNumber === idNumber ? { ...m, activities } : m)),
+        );
+        this.syncDraft();
+      },
+    });
   }
 
   private syncDraft(): void {

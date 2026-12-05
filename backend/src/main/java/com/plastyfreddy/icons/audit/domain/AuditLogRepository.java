@@ -19,6 +19,8 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
            "ORDER BY a.createdAt DESC")
     Page<AuditLog> searchByTenantId(Long tenantId, String search, Pageable pageable);
 
+    Page<AuditLog> findByTenantIdAndUserIdOrderByCreatedAtDesc(Long tenantId, Long userId, Pageable pageable);
+
     @Modifying
     @Query("DELETE FROM AuditLog a WHERE a.tenantId = :tenantId")
     void deleteAllByTenantId(Long tenantId);

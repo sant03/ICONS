@@ -34,6 +34,11 @@ export class AuditApi {
     return this.http.get<AuditLogResponse[]>(`${this.base}/recent`);
   }
 
+  byUser(userId: number, size = 20) {
+    const p = new HttpParams().set('size', size);
+    return this.http.get<AuditLogResponse[]>(`${this.base}/user/${userId}`, { params: p });
+  }
+
   clearAll() {
     return this.http.delete<void>(this.base);
   }
