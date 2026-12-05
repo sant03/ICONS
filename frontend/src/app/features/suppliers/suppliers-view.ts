@@ -200,9 +200,9 @@ export class SuppliersView implements OnInit {
     if (editingId) {
       this.api.update(Number(editingId), {
         name: draft.name,
-        phone: draft.phone,
-        email: draft.email,
-        address: draft.address,
+        phone: draft.phone || undefined,
+        email: draft.email || undefined,
+        address: draft.address || undefined,
         avatarUrl: draft.avatarUrl,
       }).subscribe({
         next: (res) => {
@@ -215,9 +215,9 @@ export class SuppliersView implements OnInit {
     } else {
       this.api.create({
         name: draft.name,
-        phone: draft.phone,
-        email: draft.email,
-        address: draft.address,
+        phone: draft.phone || undefined,
+        email: draft.email || undefined,
+        address: draft.address || undefined,
       }).subscribe({
         next: (res) => {
           const mapped = SuppliersView.mapSupplier(res);

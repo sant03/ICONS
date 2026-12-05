@@ -79,6 +79,13 @@ public class Product extends TenantAwareEntity {
 
     public void softDelete() {
         this.deletedAt = Instant.now();
+        String suffix = "_DEL_" + this.id;
+        if (this.code != null && !this.code.contains("_DEL_")) {
+            this.code = this.code + suffix;
+        }
+        if (this.reference != null && !this.reference.contains("_DEL_")) {
+            this.reference = this.reference + suffix;
+        }
     }
 
     public String computeStatus() {

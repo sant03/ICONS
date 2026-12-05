@@ -36,19 +36,20 @@ public class CustomerService {
     @Transactional
     public CustomerResponse create(CreateCustomerRequest request) {
         Long tenantId = TenantContext.require();
+        String docId = blankToNull(request.docId());
 
-        if (request.docId() != null && !request.docId().isBlank()) {
-            if (customerRepository.existsByTenantIdAndDocIdAndDeletedAtIsNull(tenantId, request.docId())) {
+        if (docId != null) {
+            if (customerRepository.existsByTenantIdAndDocIdAndDeletedAtIsNull(tenantId, docId)) {
                 throw BusinessException.conflict("Ya existe un cliente con ese documento");
             }
         }
 
         Customer customer = Customer.builder()
             .name(request.name())
-            .docId(request.docId())
-            .phone(request.phone())
-            .email(request.email())
-            .address(request.address())
+            .docId(docId)
+            .phone(blankToNull(request.phone()))
+            .email(blankToNull(request.email()))
+            .address(blankToNull(request.address()))
             .build();
         customer = customerRepository.save(customer);
         auditService.log("CREATE", "CONTACTS", "Customer", customer.getId(),
@@ -92,6 +93,10 @@ public class CustomerService {
         Long tenantId = TenantContext.require();
         return customerRepository.findByIdAndTenantIdAndDeletedAtIsNull(id, tenantId)
             .orElseThrow(() -> BusinessException.notFound("Cliente", id));
+    }
+
+    private static String blankToNull(String s) {
+        return (s == null || s.isBlank()) ? null : s;
     }
 
     private CustomerResponse toResponse(Customer c) {

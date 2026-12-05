@@ -202,10 +202,10 @@ export class ClientsView implements OnInit {
     if (editingId) {
       this.api.update(Number(editingId), {
         name: draft.name,
-        docId: draft.docId,
-        phone: draft.phone,
-        email: draft.email,
-        address: draft.address,
+        docId: draft.docId || undefined,
+        phone: draft.phone || undefined,
+        email: draft.email || undefined,
+        address: draft.address || undefined,
         avatarUrl: draft.avatarUrl,
       }).subscribe({
         next: (res) => {
@@ -218,10 +218,10 @@ export class ClientsView implements OnInit {
     } else {
       this.api.create({
         name: draft.name,
-        docId: draft.docId,
-        phone: draft.phone,
-        email: draft.email,
-        address: draft.address,
+        docId: draft.docId || undefined,
+        phone: draft.phone || undefined,
+        email: draft.email || undefined,
+        address: draft.address || undefined,
       }).subscribe({
         next: (res) => {
           const mapped = ClientsView.mapCustomer(res);

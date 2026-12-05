@@ -41,9 +41,9 @@ public class SupplierService {
         Supplier supplier = Supplier.builder()
             .name(request.name())
             .code(sequenceService.nextCode("SUPPLIER"))
-            .phone(request.phone())
-            .email(request.email())
-            .address(request.address())
+            .phone(blankToNull(request.phone()))
+            .email(blankToNull(request.email()))
+            .address(blankToNull(request.address()))
             .build();
         supplier.setTenantId(tenantId);
         Supplier saved = supplierRepository.save(supplier);
@@ -79,6 +79,10 @@ public class SupplierService {
         Long tenantId = TenantContext.require();
         return supplierRepository.findByIdAndTenantIdAndDeletedAtIsNull(id, tenantId)
             .orElseThrow(() -> new BusinessException("Proveedor no encontrado"));
+    }
+
+    private static String blankToNull(String s) {
+        return (s == null || s.isBlank()) ? null : s;
     }
 
     private SupplierResponse toResponse(Supplier s) {
