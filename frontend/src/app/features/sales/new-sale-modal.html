@@ -30,13 +30,24 @@
         <div class="space-y-1">
           <label class="text-xs font-semibold text-[var(--text-primary)]" for="sale-client">Cliente</label>
           @if (customerOptions().length > 0) {
-            <app-select
-              id="sale-client"
-              name="clientName"
-              [options]="customerOptions()"
-              [ngModel]="clientName()"
-              (ngModelChange)="clientName.set($event)"
-            />
+            <!-- Desktop: select -->
+            <div class="hidden sm:block">
+              <app-select
+                id="sale-client"
+                name="clientName"
+                [options]="customerOptions()"
+                [ngModel]="clientName()"
+                (ngModelChange)="clientName.set($event)"
+              />
+            </div>
+            <!-- Mobile: bottom drawer picker -->
+            <div class="sm:hidden">
+              <app-client-picker-drawer
+                [customers]="apiCustomers()"
+                [selectedName]="clientName()"
+                (customerSelected)="clientName.set($event)"
+              />
+            </div>
           } @else {
             <div class="relative">
               <svg lucideUser class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]"></svg>

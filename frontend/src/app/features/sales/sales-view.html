@@ -843,13 +843,24 @@
               <div>
                 <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">Cliente</label>
                 @if (customerOptions().length > 0) {
-                  <app-select
-                    name="editClient"
-                    [options]="customerOptions()"
-                    [ngModel]="form.client"
-                    (ngModelChange)="patchEditForm({ client: $event })"
-                    placeholder="Selecciona un cliente"
-                  />
+                  <!-- Desktop: select -->
+                  <div class="hidden sm:block">
+                    <app-select
+                      name="editClient"
+                      [options]="customerOptions()"
+                      [ngModel]="form.client"
+                      (ngModelChange)="patchEditForm({ client: $event })"
+                      placeholder="Selecciona un cliente"
+                    />
+                  </div>
+                  <!-- Mobile: bottom drawer picker -->
+                  <div class="sm:hidden">
+                    <app-client-picker-drawer
+                      [customers]="customers()"
+                      [selectedName]="form.client"
+                      (customerSelected)="patchEditForm({ client: $event })"
+                    />
+                  </div>
                 } @else {
                   <input
                     type="text"

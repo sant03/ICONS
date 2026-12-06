@@ -3,12 +3,13 @@ import { FormsModule } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
 import { LucideBox, LucideSearch, LucideX } from '@lucide/angular';
 import { SwipeDismissDirective } from '../../directives/swipe-dismiss.directive';
+import { StorageUrlPipe } from '../../pipes/resolve-storage-url.pipe';
 import { ProductResponse } from '../../../core/api/products.api';
 
 @Component({
   selector: 'app-product-picker-drawer',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, SwipeDismissDirective, LucideBox, LucideSearch, LucideX],
+  imports: [FormsModule, DecimalPipe, SwipeDismissDirective, StorageUrlPipe, LucideBox, LucideSearch, LucideX],
   templateUrl: './product-picker-drawer.html',
 })
 export class ProductPickerDrawerComponent {

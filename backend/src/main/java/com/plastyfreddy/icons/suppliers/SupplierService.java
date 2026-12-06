@@ -39,7 +39,7 @@ public class SupplierService {
     public SupplierResponse create(CreateSupplierRequest request) {
         Long tenantId = TenantContext.require();
         Supplier supplier = Supplier.builder()
-            .name(request.name())
+            .name(request.name().trim())
             .code(sequenceService.nextCode("SUPPLIER"))
             .phone(blankToNull(request.phone()))
             .email(blankToNull(request.email()))
@@ -55,11 +55,11 @@ public class SupplierService {
     @Transactional
     public SupplierResponse update(Long id, UpdateSupplierRequest request) {
         Supplier supplier = findActive(id);
-        if (request.name() != null)    supplier.setName(request.name());
-        if (request.phone() != null)   supplier.setPhone(request.phone());
-        if (request.email() != null)   supplier.setEmail(request.email());
-        if (request.address() != null) supplier.setAddress(request.address());
-        if (request.avatarUrl() != null) supplier.setAvatarUrl(request.avatarUrl());
+        if (request.name() != null)    supplier.setName(request.name().trim());
+        if (request.phone() != null)   supplier.setPhone(blankToNull(request.phone()));
+        if (request.email() != null)   supplier.setEmail(blankToNull(request.email()));
+        if (request.address() != null) supplier.setAddress(blankToNull(request.address()));
+        if (request.avatarUrl() != null) supplier.setAvatarUrl(blankToNull(request.avatarUrl()));
         SupplierResponse response = toResponse(supplierRepository.save(supplier));
         auditService.log("UPDATE", "CONTACTS", "Supplier", supplier.getId(),
             "Proveedor actualizado: " + supplier.getName(), null);

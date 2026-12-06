@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { CustomSelectComponent, GroupedSelectOption } from '../../shared/ui/custom-select/custom-select';
 import { CustomDatePickerComponent } from '../../shared/ui/custom-datepicker/custom-datepicker';
 import { ProductPickerDrawerComponent } from '../../shared/ui/product-picker-drawer/product-picker-drawer';
+import { ClientPickerDrawerComponent } from '../../shared/ui/client-picker-drawer/client-picker-drawer';
+import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
 import {
   LucideCheckCircle2,
   LucideAlertCircle,
@@ -27,6 +29,8 @@ import { ToastNotificationService } from '../../core/services/toast-notification
     CustomSelectComponent,
     CustomDatePickerComponent,
     ProductPickerDrawerComponent,
+    ClientPickerDrawerComponent,
+    SwipeDismissDirective,
     LucideAlertCircle,
     LucideCheckCircle,
     LucideCheckCircle2,

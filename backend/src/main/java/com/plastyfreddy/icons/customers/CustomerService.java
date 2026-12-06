@@ -62,18 +62,19 @@ public class CustomerService {
         Long tenantId = TenantContext.require();
         Customer customer = findOrFail(id);
 
-        if (request.name() != null) customer.setName(request.name());
-        if (request.docId() != null && !request.docId().equals(customer.getDocId())) {
-            if (!request.docId().isBlank() &&
-                customerRepository.existsByTenantIdAndDocIdAndDeletedAtIsNull(tenantId, request.docId())) {
+        if (request.name() != null) customer.setName(request.name().trim());
+        if (request.docId() != null) {
+            String docId = normalize(request.docId());
+            if (docId != null && !docId.equals(customer.getDocId()) &&
+                customerRepository.existsByTenantIdAndDocIdAndDeletedAtIsNull(tenantId, docId)) {
                 throw BusinessException.conflict("Ya existe un cliente con ese documento");
             }
-            customer.setDocId(request.docId());
+            customer.setDocId(docId);
         }
-        if (request.phone() != null) customer.setPhone(request.phone());
-        if (request.email() != null) customer.setEmail(request.email());
-        if (request.address() != null) customer.setAddress(request.address());
-        if (request.avatarUrl() != null) customer.setAvatarUrl(request.avatarUrl());
+        if (request.phone() != null) customer.setPhone(normalize(request.phone()));
+        if (request.email() != null) customer.setEmail(normalize(request.email()));
+        if (request.address() != null) customer.setAddress(normalize(request.address()));
+        if (request.avatarUrl() != null) customer.setAvatarUrl(normalize(request.avatarUrl()));
 
         CustomerResponse response = toResponse(customer);
         auditService.log("UPDATE", "CONTACTS", "Customer", customer.getId(),
@@ -104,5 +105,11 @@ public class CustomerService {
             c.getId(), c.getName(), c.getDocId(), c.getPhone(),
             c.getEmail(), c.getAddress(), c.getAvatarUrl(), c.getCreatedAt()
         );
+    }
+
+    private String normalize(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

@@ -31,6 +31,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { SalesApi, SaleResponse, OrdersApi, CreateOrderRequest } from '../../core/api';
 import { CustomersApi, CustomerResponse } from '../../core/api/customers.api';
 import { ProductsApi, ProductResponse } from '../../core/api/products.api';
+import { ClientPickerDrawerComponent } from '../../shared/ui/client-picker-drawer/client-picker-drawer';
 
 type SortOption =
   | 'date_desc'
@@ -47,6 +48,7 @@ type SortOption =
     FormsModule,
     CustomSelectComponent,
     CustomDatePickerComponent,
+    ClientPickerDrawerComponent,
     LucideAlertCircle,
     LucideArrowUpDown,
     LucideCalendar,

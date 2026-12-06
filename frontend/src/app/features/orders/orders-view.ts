@@ -3,6 +3,7 @@ import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CustomSelectComponent, GroupedSelectOption } from '../../shared/ui/custom-select/custom-select';
 import { ProductPickerDrawerComponent } from '../../shared/ui/product-picker-drawer/product-picker-drawer';
+import { ClientPickerDrawerComponent } from '../../shared/ui/client-picker-drawer/client-picker-drawer';
 import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
 import {
   LucideAlertCircle,
@@ -48,6 +49,7 @@ type ModalPaymentStatus = 'Pagado' | 'Pendiente' | 'Abono';
     FormsModule,
     CustomSelectComponent,
     ProductPickerDrawerComponent,
+    ClientPickerDrawerComponent,
     SwipeDismissDirective,
     LucideAlertCircle,
     LucideArrowUpDown,
