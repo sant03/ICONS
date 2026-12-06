@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { CustomSelectComponent } from '../../shared/ui/custom-select/custom-select';
+import { CustomSelectComponent, GroupedSelectOption } from '../../shared/ui/custom-select/custom-select';
 import {
   LucideCheckCircle2,
   LucideAlertCircle,
@@ -63,8 +63,19 @@ export class NewSaleModal implements OnInit {
   protected readonly productOptions = computed(() =>
     this.apiProducts()
       .filter((p) => !p.blocked && p.stock > 0)
-      .map((p) => p.reference),
+      .map((p) => ({ value: p.id, label: p.reference })),
   );
+
+  protected readonly groupedProductOptions = computed<GroupedSelectOption[]>(() => {
+    const products = this.apiProducts().filter((p) => !p.blocked && p.stock > 0);
+    const groups = new Map<string, { value: any; label: string }[]>();
+    for (const p of products) {
+      const cat = p.categoryName || 'Sin categoría';
+      if (!groups.has(cat)) groups.set(cat, []);
+      groups.get(cat)!.push({ value: p.id, label: p.reference });
+    }
+    return Array.from(groups, ([label, items]) => ({ label, items }));
+  });
 
   protected readonly selectedProduct = computed(() => {
     const id = this.selectedProductId();
@@ -122,15 +133,6 @@ export class NewSaleModal implements OnInit {
     this.partialAmount.set('');
     this.notes.set('');
     this.submitting.set(false);
-  }
-
-  protected onProductChange(name: string): void {
-    const product = this.apiProducts().find((p) => p.reference === name);
-    this.selectedProductId.set(product?.id ?? null);
-  }
-
-  protected selectedProductName(): string {
-    return this.selectedProduct()?.reference ?? '';
   }
 
   protected requestClose(): void {

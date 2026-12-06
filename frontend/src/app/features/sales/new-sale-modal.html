@@ -72,9 +72,11 @@
             <app-select
               id="sale-product"
               name="product"
-              [options]="productOptions()"
-              [ngModel]="selectedProductName()"
-              (ngModelChange)="onProductChange($event)"
+              [group]="true"
+              [groupedOptions]="groupedProductOptions()"
+              [filter]="true"
+              [ngModel]="selectedProductId()"
+              (ngModelChange)="selectedProductId.set($event)"
             />
           } @else {
             <div class="px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-muted)] border border-[var(--border-color)]">

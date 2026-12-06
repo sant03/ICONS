@@ -468,7 +468,9 @@
                   <div class="col-span-9">
                     <app-select
                       name="modalProduct"
-                      [options]="productOptions()"
+                      [group]="true"
+                      [groupedOptions]="groupedProductOptions()"
+                      [filter]="true"
                       [ngModel]="modalSelectedProductId()"
                       (ngModelChange)="modalSelectedProductId.set($event)"
                       placeholder="Seleccionar producto..."

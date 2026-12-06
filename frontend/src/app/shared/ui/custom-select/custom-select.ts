@@ -15,6 +15,11 @@ export interface SelectOption {
   [key: string]: any;
 }
 
+export interface GroupedSelectOption {
+  label: string;
+  items: SelectOption[];
+}
+
 @Component({
   selector: 'app-select',
   standalone: true,
@@ -30,11 +35,14 @@ export interface SelectOption {
 })
 export class CustomSelectComponent implements ControlValueAccessor {
   @Input() options: (string | SelectOption)[] = [];
+  @Input() groupedOptions: GroupedSelectOption[] = [];
   @Input() placeholder: string = 'Seleccionar...';
   @Input() disabled: boolean = false;
   @Input() id: string = '';
   @Input() name: string = '';
   @Input() triggerClass: string = '';
+  @Input() filter: boolean = false;
+  @Input() group: boolean = false;
 
   @Output() valueChange = new EventEmitter<any>();
   @Output() selectionChange = new EventEmitter<SelectOption>();
@@ -55,6 +63,10 @@ export class CustomSelectComponent implements ControlValueAccessor {
       }
       return { value: opt, label: String(opt) };
     });
+  }
+
+  get resolvedOptions(): any[] {
+    return this.group ? this.groupedOptions : this.normalizedOptions;
   }
 
   onSelectChange(val: any): void {

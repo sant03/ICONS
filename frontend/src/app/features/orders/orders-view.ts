@@ -1,7 +1,7 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { CustomSelectComponent } from '../../shared/ui/custom-select/custom-select';
+import { CustomSelectComponent, GroupedSelectOption } from '../../shared/ui/custom-select/custom-select';
 import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
 import {
   LucideAlertCircle,
@@ -149,6 +149,17 @@ export class OrdersView implements OnInit {
       .filter((p) => !p.blocked && p.stock > 0)
       .map((p) => ({ value: p.id, label: `${p.reference} / ${p.code} ($${p.salePrice.toLocaleString()})` })),
   );
+
+  protected readonly groupedProductOptions = computed<GroupedSelectOption[]>(() => {
+    const products = this.apiProducts().filter((p) => !p.blocked && p.stock > 0);
+    const groups = new Map<string, { value: any; label: string }[]>();
+    for (const p of products) {
+      const cat = p.categoryName || 'Sin categoría';
+      if (!groups.has(cat)) groups.set(cat, []);
+      groups.get(cat)!.push({ value: p.id, label: `${p.reference} / ${p.code} ($${p.salePrice.toLocaleString()})` });
+    }
+    return Array.from(groups, ([label, items]) => ({ label, items }));
+  });
 
   protected readonly modalSelectedProduct = computed(() => {
     const id = this.modalSelectedProductId();
@@ -446,6 +457,7 @@ export class OrdersView implements OnInit {
         },
       ];
     });
+    this.modalSelectedProductId.set(null);
     this.modalItemQty.set(1);
   }
 
