@@ -77,4 +77,12 @@ public class SaleController {
         saleService.cancel(id);
         return ResponseEntity.noContent().build();
     }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('SALES_CANCEL')")
+    @Operation(summary = "Eliminar una venta permanentemente (devuelve stock)")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        saleService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
 }

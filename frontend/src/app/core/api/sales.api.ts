@@ -42,6 +42,7 @@ export interface CreateSaleRequest {
 export interface UpdateSaleRequest {
   customerId?: number;
   customerName?: string;
+  date?: string;
   amountPaid?: number;
   notes?: string;
 }
@@ -81,5 +82,9 @@ export class SalesApi {
 
   cancel(id: number) {
     return this.http.post<SaleResponse>(`${this.base}/${id}/cancel`, {});
+  }
+
+  delete(id: number) {
+    return this.http.delete<void>(`${this.base}/${id}`);
   }
 }

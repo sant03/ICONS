@@ -165,6 +165,9 @@ public class SaleService {
         if (request.customerId() != null) {
             sale.setCustomerId(request.customerId());
         }
+        if (request.date() != null) {
+            sale.setDate(request.date());
+        }
         if (request.notes() != null) {
             sale.setNotes(request.notes());
         }
@@ -199,6 +202,26 @@ public class SaleService {
         sale.cancel();
         auditService.log("CANCEL", "SALES", "Sale", sale.getId(),
             "Venta cancelada: " + sale.getCode(), null);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        Long tenantId = TenantContext.require();
+        Sale sale = saleRepository.findByIdAndTenantIdWithItems(id, tenantId)
+            .orElseThrow(() -> BusinessException.notFound("Venta", id));
+
+        if (!sale.isCancelled()) {
+            for (SaleItem item : sale.getItems()) {
+                stockService.adjustStock(item.getProductId(), MovementType.RETURN_IN,
+                    item.getQuantity(), "SALE", sale.getId(),
+                    "Devolución por eliminación de venta " + sale.getCode());
+            }
+        }
+
+        String code = sale.getCode();
+        saleRepository.delete(sale);
+        auditService.log("DELETE", "SALES", "Sale", id,
+            "Venta eliminada: " + code, null);
     }
 
     private PaymentStatus resolvePaymentStatus(BigDecimal paid, BigDecimal total) {

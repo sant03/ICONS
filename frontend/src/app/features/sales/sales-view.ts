@@ -541,6 +541,7 @@ export class SalesView implements OnInit {
     const payload = {
       customerId: customer?.id,
       customerName: form.client,
+      date: form.date,
       amountPaid: form.amountPaid ?? 0,
       notes: form.notes ?? '',
     };
@@ -575,12 +576,12 @@ export class SalesView implements OnInit {
     if (!id) return;
 
     if (backendId) {
-      this.api.cancel(backendId).subscribe({
+      this.api.delete(backendId).subscribe({
         next: () => {
-          this.showToast('Venta cancelada exitosamente', 'success');
+          this.showToast('Venta eliminada exitosamente', 'success');
           this.loadSales();
         },
-        error: (err) => this.showToast(err?.error?.detail ?? 'Error al cancelar la venta', 'error'),
+        error: (err) => this.showToast(err?.error?.detail ?? 'Error al eliminar la venta', 'error'),
       });
     } else {
       this.allSales.update((list) => list.filter((s) => s.id !== id));

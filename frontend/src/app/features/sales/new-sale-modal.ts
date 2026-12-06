@@ -48,6 +48,7 @@ export class NewSaleModal implements OnInit {
   protected readonly apiCustomers = signal<CustomerResponse[]>([]);
 
   protected readonly clientName = signal('');
+  protected readonly saleDate = signal(new Date().toISOString().slice(0, 10));
   protected readonly selectedProductId = signal<number | null>(null);
   protected readonly quantity = signal(1);
   protected readonly paymentMode = signal<'pagado' | 'abono' | 'debe'>('pagado');
@@ -114,6 +115,7 @@ export class NewSaleModal implements OnInit {
 
   private resetForm(): void {
     this.clientName.set('');
+    this.saleDate.set(new Date().toISOString().slice(0, 10));
     this.selectedProductId.set(null);
     this.quantity.set(1);
     this.paymentMode.set('pagado');
@@ -164,7 +166,7 @@ export class NewSaleModal implements OnInit {
     const request: CreateSaleRequest = {
       customerId: customer?.id,
       customerName: this.clientName().trim(),
-      date: new Date().toISOString().slice(0, 10),
+      date: this.saleDate(),
       amountPaid,
       notes: this.notes().trim() || undefined,
       items: [{ productId: product.id, quantity: this.quantity() }],
