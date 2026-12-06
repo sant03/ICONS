@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -135,6 +136,31 @@ public class CustomerOrderService {
 
         Sale sale = saleRepository.findByIdAndTenantIdWithItems(saleId, tenantId)
             .orElseThrow(() -> BusinessException.notFound("Venta", saleId));
+
+        if (order.getSales().stream().anyMatch(s -> Objects.equals(s.getId(), saleId))) {
+            throw new BusinessException("La venta ya está vinculada a este pedido");
+        }
+
+        String orderCustomer = normalizeCustomer(order.getCustomerId(), order.getCustomerName());
+        String saleCustomer = normalizeCustomer(sale.getCustomerId(), sale.getCustomerName());
+        if (orderCustomer != null && saleCustomer != null && !orderCustomer.equals(saleCustomer)) {
+            throw new BusinessException("Solo se pueden agrupar ventas del mismo cliente en un pedido");
+        }
+
+        boolean mixedExisting = order.getSales().stream()
+            .map(s -> normalizeCustomer(s.getCustomerId(), s.getCustomerName()))
+            .filter(Objects::nonNull)
+            .anyMatch(c -> saleCustomer != null && !c.equals(saleCustomer));
+        if (mixedExisting) {
+            throw new BusinessException("Solo se pueden agrupar ventas del mismo cliente en un pedido");
+        }
+
+        if (order.getCustomerId() == null && sale.getCustomerId() != null) {
+            order.setCustomerId(sale.getCustomerId());
+        }
+        if ((order.getCustomerName() == null || order.getCustomerName().isBlank()) && sale.getCustomerName() != null) {
+            order.setCustomerName(sale.getCustomerName());
+        }
 
         order.getSales().add(sale);
         recalculate(order);
@@ -283,6 +309,15 @@ public class CustomerOrderService {
         if ("Pendiente".equalsIgnoreCase(paymentStatus)) return BigDecimal.ZERO;
         if (requested != null) return requested;
         return BigDecimal.ZERO;
+    }
+
+    private String normalizeCustomer(Long customerId, String customerName) {
+        if (customerId != null) return "ID:" + customerId;
+        if (customerName == null) return null;
+        String name = customerName.trim();
+        if (name.isBlank()) return null;
+        if ("cliente varios".equalsIgnoreCase(name)) return null;
+        return "NAME:" + name.toLowerCase();
     }
 
     private CustomerOrderResponse toResponse(CustomerOrder o) {

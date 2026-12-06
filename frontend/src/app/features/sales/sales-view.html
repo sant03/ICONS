@@ -152,7 +152,7 @@
       </button>
 
       <!-- Search-field toggle chips -->
-      <div class="flex items-center gap-3 text-xs text-[var(--text-secondary)]">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-[var(--text-secondary)]">
         <label class="flex items-center gap-1.5 cursor-pointer">
           <input name="colDate" type="checkbox" [ngModel]="searchByDate()" (ngModelChange)="searchByDate.set($event)" class="rounded text-cyan-500 focus:ring-cyan-500" />
           <span>Fecha</span>
@@ -164,10 +164,6 @@
         <label class="flex items-center gap-1.5 cursor-pointer">
           <input name="colClient" type="checkbox" [ngModel]="searchByClient()" (ngModelChange)="searchByClient.set($event)" class="rounded text-cyan-500 focus:ring-cyan-500" />
           <span>Cliente</span>
-        </label>
-        <label class="flex items-center gap-1.5 cursor-pointer">
-          <input name="colOrder" type="checkbox" [ngModel]="searchByOrder()" (ngModelChange)="searchByOrder.set($event)" class="rounded text-cyan-500 focus:ring-cyan-500" />
-          <span>Pedido</span>
         </label>
         <label class="flex items-center gap-1.5 cursor-pointer">
           <input name="colCode" type="checkbox" [ngModel]="searchByCode()" (ngModelChange)="searchByCode.set($event)" class="rounded text-cyan-500 focus:ring-cyan-500" />
@@ -268,7 +264,7 @@
         <h2 class="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
           <span>Hoy, {{ todayLabel }}</span>
           <span class="px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-500 text-[10px] font-mono font-semibold">
-            {{ sortedTodaySales().length }} registros encontrados
+            {{ sortedTodaySales().length }} registros
           </span>
         </h2>
       </div>
@@ -1299,9 +1295,10 @@
                 name="groupClient"
                 required
                 [ngModel]="groupClient()"
-                (ngModelChange)="groupClient.set($event)"
-                class="w-full px-3 py-2 border border-[var(--border-color)] rounded-xl text-xs font-medium bg-[var(--bg-tertiary)] text-[var(--text-primary)] focus:outline-hidden focus:border-cyan-500"
+                readonly
+                class="w-full px-3 py-2 border border-[var(--border-color)] rounded-xl text-xs font-medium bg-[var(--bg-tertiary)] text-[var(--text-muted)] cursor-not-allowed"
               />
+              <p class="mt-1 text-[10px] text-[var(--text-muted)]">Solo se pueden agrupar ventas del mismo cliente.</p>
             </div>
             <div>
               <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">Fecha Pedido</label>

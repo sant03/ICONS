@@ -40,8 +40,8 @@
       </div>
 
       <!-- Date Filter -->
-      <div class="inline-flex items-center gap-2 p-1.5 rounded-2xl bg-[var(--bg-tertiary)] border border-[var(--border-color)]">
-        <div class="w-32">
+      <div class="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-[var(--bg-tertiary)] border border-[var(--border-color)]">
+        <div class="w-32 min-w-0 flex-1 sm:flex-none">
           <app-datepicker
             id="recon-date-from"
             name="filterFrom"
@@ -51,7 +51,7 @@
           />
         </div>
         <span class="text-xs text-[var(--text-muted)]">a</span>
-        <div class="w-32">
+        <div class="w-32 min-w-0 flex-1 sm:flex-none">
           <app-datepicker
             id="recon-date-to"
             name="filterTo"
@@ -61,7 +61,7 @@
           />
         </div>
         <button type="button" (click)="applyDateFilter()"
-          class="px-3 py-1.5 rounded-xl bg-cyan-500 text-white text-xs font-semibold cursor-pointer hover:bg-cyan-600 transition-colors">
+          class="px-3 py-1.5 rounded-xl bg-cyan-500 text-white text-xs font-semibold cursor-pointer hover:bg-cyan-600 transition-colors w-full sm:w-auto">
           Filtrar
         </button>
         @if (isDateFiltered()) {

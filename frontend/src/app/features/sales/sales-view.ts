@@ -104,7 +104,6 @@ export class SalesView implements OnInit {
   protected readonly searchByDate = signal(true);
   protected readonly searchByProduct = signal(true);
   protected readonly searchByClient = signal(true);
-  protected readonly searchByOrder = signal(false);
   protected readonly searchByCode = signal(false);
   protected readonly todayLabel = new Date().toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' });
 
@@ -290,7 +289,6 @@ export class SalesView implements OnInit {
     if (this.searchByDate() && s.date.includes(term)) return true;
     if (this.searchByProduct() && s.product.toLowerCase().includes(term)) return true;
     if (this.searchByClient() && s.client.toLowerCase().includes(term)) return true;
-    if (this.searchByOrder() && s.id.toLowerCase().includes(term)) return true;
     if (this.searchByCode() && s.code && s.code.toLowerCase().includes(term)) return true;
     return false;
   }
@@ -357,6 +355,14 @@ export class SalesView implements OnInit {
   }
 
   protected toggleSelectSale(id: string): void {
+    const sale = this.allSales().find((s) => s.id === id);
+    if (!sale) return;
+    const selected = this.selectedSales();
+    const isSelected = this.selectedSaleIds().includes(id);
+    if (!isSelected && selected.length > 0 && selected[0].client !== sale.client) {
+      this.showToast('Solo puedes agrupar ventas del mismo cliente', 'error');
+      return;
+    }
     this.selectedSaleIds.update((ids) =>
       ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id],
     );
@@ -365,15 +371,36 @@ export class SalesView implements OnInit {
   protected toggleSelectAll(list: SaleRecord[]): void {
     const allIds = list.map((s) => s.id);
     const everySelected = allIds.every((id) => this.selectedSaleIds().includes(id));
-    this.selectedSaleIds.update((ids) =>
-      everySelected ? ids.filter((id) => !allIds.includes(id)) : [...new Set([...ids, ...allIds])],
-    );
+    if (everySelected) {
+      this.selectedSaleIds.update((ids) => ids.filter((id) => !allIds.includes(id)));
+      return;
+    }
+
+    const selected = this.selectedSales();
+    const clients = new Set(list.map((s) => s.client));
+    if (selected.length > 0) {
+      const selectedClient = selected[0].client;
+      if (list.some((s) => s.client !== selectedClient)) {
+        this.showToast('Solo puedes agrupar ventas del mismo cliente', 'error');
+        return;
+      }
+    } else if (clients.size > 1) {
+      this.showToast('Selecciona ventas de un solo cliente para agrupar', 'error');
+      return;
+    }
+
+    this.selectedSaleIds.update((ids) => [...new Set([...ids, ...allIds])]);
   }
 
   protected openGroupModal(): void {
     const selected = this.selectedSales();
     if (selected.length === 0) {
       this.isGroupAlertVisible.set(true);
+      return;
+    }
+    const clients = new Set(selected.map((s) => s.client));
+    if (clients.size > 1) {
+      this.showToast('Solo puedes agrupar ventas del mismo cliente', 'error');
       return;
     }
     this.groupClient.set(selected[0].client);
@@ -388,13 +415,19 @@ export class SalesView implements OnInit {
     const selected = this.selectedSales();
     if (selected.length === 0) return;
 
+    const clients = new Set(selected.map((s) => s.client));
+    if (clients.size > 1) {
+      this.showToast('Solo puedes agrupar ventas del mismo cliente', 'error');
+      return;
+    }
+
     this.isSaving.set(true);
 
     const paymentStatus = this.groupComputedPaymentStatus();
     const amountPaid = this.selectedAmountPaid();
 
     const request: CreateOrderRequest = {
-      customerName: this.groupClient() || 'Cliente Varios',
+      customerName: selected[0].client,
       date: new Date().toISOString().slice(0, 10),
       paymentStatus,
       amountPaid: paymentStatus !== 'Pagado' ? amountPaid : undefined,

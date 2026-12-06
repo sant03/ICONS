@@ -1,20 +1,29 @@
 @if (isVisible()) {
   <div
-    class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+    class="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
     [class.animate-fade-in]="!isAnimatingOut()"
     [class.animate-fade-out]="isAnimatingOut()"
     (click)="onBackdropClick($event)"
   >
     <div
-      class="bg-[var(--bg-card)] rounded-3xl border border-[var(--border-color)] shadow-2xl w-full max-w-md p-6 space-y-5"
-      [class.animate-modal-in]="!isAnimatingOut()"
-      [class.animate-modal-out]="isAnimatingOut()"
+      appSwipeDismiss
+      direction="down"
+      (dismiss)="requestClose()"
+      class="bg-[var(--bg-card)] rounded-t-3xl sm:rounded-3xl border-t sm:border border-[var(--border-color)] shadow-2xl w-full sm:max-w-md max-h-[92dvh] sm:max-h-[90vh] flex flex-col overflow-hidden"
+      [class.animate-drawer-in]="!isAnimatingOut()"
+      [class.animate-drawer-out]="isAnimatingOut()"
       (click)="$event.stopPropagation()"
     >
-      <div class="flex items-center justify-between border-b border-[var(--border-color)] pb-3">
+      <!-- Mobile Drawer Pull Indicator -->
+      <div class="sm:hidden pt-2.5 pb-1 flex justify-center shrink-0">
+        <div class="w-10 h-1 rounded-full bg-[var(--border-color)]"></div>
+      </div>
+
+      <!-- Header -->
+      <div class="px-5 sm:px-6 py-3.5 sm:py-4 border-b border-[var(--border-color)] flex items-center justify-between shrink-0 bg-[var(--bg-card)]">
         <div class="flex items-center gap-2">
           <svg lucideTrendingUp class="w-5 h-5 text-cyan-500"></svg>
-          <h3 class="text-lg font-bold text-[var(--text-primary)]">Registrar Nueva Venta</h3>
+          <h3 class="text-base sm:text-lg font-bold text-[var(--text-primary)]">Registrar Nueva Venta</h3>
         </div>
         <button
           type="button"
@@ -26,229 +35,232 @@
         </button>
       </div>
 
-      <form (ngSubmit)="handleSubmit()" class="space-y-4">
-        <div class="space-y-1">
-          <label class="text-xs font-semibold text-[var(--text-primary)]" for="sale-client">Cliente</label>
-          @if (customerOptions().length > 0) {
-            <!-- Desktop: select -->
-            <div class="hidden sm:block">
-              <app-select
-                id="sale-client"
-                name="clientName"
-                [options]="customerOptions()"
-                [ngModel]="clientName()"
-                (ngModelChange)="clientName.set($event)"
-              />
+      <form (ngSubmit)="handleSubmit()" class="flex-1 flex flex-col min-h-0">
+        <div class="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-4">
+          <div class="space-y-1">
+            <label class="text-xs font-semibold text-[var(--text-primary)]" for="sale-client">Cliente</label>
+            @if (customerOptions().length > 0) {
+              <!-- Desktop: select -->
+              <div class="hidden sm:block">
+                <app-select
+                  id="sale-client"
+                  name="clientName"
+                  [options]="customerOptions()"
+                  [ngModel]="clientName()"
+                  (ngModelChange)="clientName.set($event)"
+                />
+              </div>
+              <!-- Mobile: bottom drawer picker -->
+              <div class="sm:hidden">
+                <app-client-picker-drawer
+                  [customers]="apiCustomers()"
+                  [selectedName]="clientName()"
+                  (customerSelected)="clientName.set($event)"
+                />
+              </div>
+            } @else {
+              <div class="relative">
+                <svg lucideUser class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]"></svg>
+                <input
+                  id="sale-client"
+                  name="clientName"
+                  type="text"
+                  [ngModel]="clientName()"
+                  (ngModelChange)="clientName.set($event)"
+                  placeholder="Nombre del cliente"
+                  class="w-full pl-10 pr-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] focus:outline-none focus:border-cyan-500"
+                  required
+                />
+              </div>
+            }
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-xs font-semibold text-[var(--text-primary)]" for="sale-date">Fecha de Venta</label>
+            <app-datepicker
+              id="sale-date"
+              name="saleDate"
+              [ngModel]="saleDate()"
+              (ngModelChange)="saleDate.set($event)"
+            />
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-xs font-semibold text-[var(--text-primary)]" for="sale-product">Producto</label>
+            @if (productOptions().length > 0) {
+              <!-- Desktop: grouped select with filter -->
+              <div class="hidden sm:block">
+                <app-select
+                  id="sale-product"
+                  name="product"
+                  [group]="true"
+                  [groupedOptions]="groupedProductOptions()"
+                  [filter]="true"
+                  [ngModel]="selectedProductId()"
+                  (ngModelChange)="selectedProductId.set($event)"
+                />
+              </div>
+              <!-- Mobile: bottom drawer picker -->
+              <div class="sm:hidden">
+                <app-product-picker-drawer
+                  [products]="apiProducts()"
+                  [selectedId]="selectedProductId()"
+                  (productSelected)="selectedProductId.set($event)"
+                />
+              </div>
+            } @else {
+              <div class="px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-muted)] border border-[var(--border-color)]">
+                Cargando productos...
+              </div>
+            }
+          </div>
+
+          @if (selectedProduct(); as prod) {
+            <div class="p-2.5 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] flex items-center justify-between text-xs text-[var(--text-muted)]">
+              <span>Stock: <strong class="text-[var(--text-primary)] font-mono">{{ prod.stock }}</strong></span>
+              <span>Precio: <strong class="text-cyan-500 font-mono">${{ prod.salePrice | number:'1.0-0' }}</strong></span>
             </div>
-            <!-- Mobile: bottom drawer picker -->
-            <div class="sm:hidden">
-              <app-client-picker-drawer
-                [customers]="apiCustomers()"
-                [selectedName]="clientName()"
-                (customerSelected)="clientName.set($event)"
-              />
-            </div>
-          } @else {
-            <div class="relative">
-              <svg lucideUser class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]"></svg>
+          }
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="space-y-1">
+              <label class="text-xs font-semibold text-[var(--text-primary)]" for="sale-quantity">Cantidad</label>
               <input
-                id="sale-client"
-                name="clientName"
-                type="text"
-                [ngModel]="clientName()"
-                (ngModelChange)="clientName.set($event)"
-                placeholder="Nombre del cliente"
-                class="w-full pl-10 pr-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] focus:outline-none focus:border-cyan-500"
+                id="sale-quantity"
+                name="quantity"
+                type="number"
+                min="1"
+                [max]="selectedProduct()?.stock ?? 9999"
+                [ngModel]="quantity()"
+                (ngModelChange)="quantity.set(+$event)"
+                class="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] font-mono"
+              />
+            </div>
+
+            <div class="space-y-1">
+              <label class="text-xs font-semibold text-[var(--text-primary)]">Precio Unitario ($)</label>
+              <div class="px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-muted)] border border-[var(--border-color)] font-mono">
+                ${{ unitPrice() | number:'1.0-0' }}
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="text-xs font-semibold text-[var(--text-primary)]">Estado de Pago</label>
+            <div class="flex gap-1.5">
+              @for (opt of $any([
+                { id: 'pagado', label: 'Pago Completo', color: 'emerald' },
+                { id: 'abono', label: 'Abono', color: 'amber' },
+                { id: 'debe', label: 'Debe', color: 'rose' }
+              ]); track opt.id) {
+                <button
+                  type="button"
+                  (click)="paymentMode.set($any(opt.id))"
+                  [class]="'flex-1 py-2 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ' +
+                    (paymentMode() === opt.id
+                      ? (opt.color === 'emerald'
+                          ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-500'
+                          : opt.color === 'amber'
+                            ? 'bg-amber-500/15 border-amber-500/50 text-amber-500'
+                            : 'bg-rose-500/15 border-rose-500/50 text-rose-500')
+                      : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-muted)] hover:border-[var(--text-muted)]')"
+                >
+                  {{ opt.label }}
+                </button>
+              }
+            </div>
+          </div>
+
+          @if (paymentMode() === 'abono') {
+            <div class="space-y-1">
+              <label class="text-xs font-semibold text-[var(--text-primary)]" for="sale-partial">Monto Abonado ($)</label>
+              <input
+                id="sale-partial"
+                name="partialAmount"
+                type="number"
+                min="0"
+                [max]="totalAmount()"
+                [ngModel]="partialAmount()"
+                (ngModelChange)="partialAmount.set($event)"
+                placeholder="0"
+                class="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-amber-500/40 font-mono font-bold focus:outline-none focus:border-amber-500"
                 required
               />
             </div>
           }
-        </div>
-
-        <div class="space-y-1">
-          <label class="text-xs font-semibold text-[var(--text-primary)]" for="sale-date">Fecha de Venta</label>
-          <app-datepicker
-            id="sale-date"
-            name="saleDate"
-            [ngModel]="saleDate()"
-            (ngModelChange)="saleDate.set($event)"
-          />
-        </div>
-
-        <div class="space-y-1">
-          <label class="text-xs font-semibold text-[var(--text-primary)]" for="sale-product">Producto</label>
-          @if (productOptions().length > 0) {
-            <!-- Desktop: grouped select with filter -->
-            <div class="hidden sm:block">
-              <app-select
-                id="sale-product"
-                name="product"
-                [group]="true"
-                [groupedOptions]="groupedProductOptions()"
-                [filter]="true"
-                [ngModel]="selectedProductId()"
-                (ngModelChange)="selectedProductId.set($event)"
-              />
-            </div>
-            <!-- Mobile: bottom drawer picker -->
-            <div class="sm:hidden">
-              <app-product-picker-drawer
-                [products]="apiProducts()"
-                [selectedId]="selectedProductId()"
-                (productSelected)="selectedProductId.set($event)"
-              />
-            </div>
-          } @else {
-            <div class="px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-muted)] border border-[var(--border-color)]">
-              Cargando productos...
-            </div>
-          }
-        </div>
-
-        @if (selectedProduct(); as prod) {
-          <div class="p-2.5 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] flex items-center justify-between text-xs text-[var(--text-muted)]">
-            <span>Stock: <strong class="text-[var(--text-primary)] font-mono">{{ prod.stock }}</strong></span>
-            <span>Precio: <strong class="text-cyan-500 font-mono">${{ prod.salePrice | number:'1.0-0' }}</strong></span>
-          </div>
-        }
-
-        <div class="grid grid-cols-2 gap-3">
-          <div class="space-y-1">
-            <label class="text-xs font-semibold text-[var(--text-primary)]" for="sale-quantity">Cantidad</label>
-            <input
-              id="sale-quantity"
-              name="quantity"
-              type="number"
-              min="1"
-              [max]="selectedProduct()?.stock ?? 9999"
-              [ngModel]="quantity()"
-              (ngModelChange)="quantity.set(+$event)"
-              class="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] font-mono"
-            />
-          </div>
 
           <div class="space-y-1">
-            <label class="text-xs font-semibold text-[var(--text-primary)]">Precio Unitario ($)</label>
-            <div class="px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-muted)] border border-[var(--border-color)] font-mono">
-              ${{ unitPrice() | number:'1.0-0' }}
-            </div>
+            <label class="text-xs font-semibold text-[var(--text-primary)]" for="sale-notes">Comentarios adicionales (opcional)</label>
+            <textarea
+              id="sale-notes"
+              name="notes"
+              rows="2"
+              [ngModel]="notes()"
+              (ngModelChange)="notes.set($event)"
+              placeholder="Ej: Entrega parcial, observaciones del cliente..."
+              class="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] focus:outline-none focus:border-cyan-500 resize-none"
+            ></textarea>
           </div>
-        </div>
 
-        <div class="space-y-1.5">
-          <label class="text-xs font-semibold text-[var(--text-primary)]">Estado de Pago</label>
-          <div class="flex gap-1.5">
-            @for (opt of $any([
-              { id: 'pagado', label: 'Pago Completo', color: 'emerald' },
-              { id: 'abono', label: 'Abono', color: 'amber' },
-              { id: 'debe', label: 'Debe', color: 'rose' }
-            ]); track opt.id) {
-              <button
-                type="button"
-                (click)="paymentMode.set($any(opt.id))"
-                [class]="'flex-1 py-2 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ' +
-                  (paymentMode() === opt.id
-                    ? (opt.color === 'emerald'
-                        ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-500'
-                        : opt.color === 'amber'
-                          ? 'bg-amber-500/15 border-amber-500/50 text-amber-500'
-                          : 'bg-rose-500/15 border-rose-500/50 text-rose-500')
-                    : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-muted)] hover:border-[var(--text-muted)]')"
-              >
-                {{ opt.label }}
-              </button>
-            }
-          </div>
-        </div>
-
-        @if (paymentMode() === 'abono') {
-          <div class="space-y-1">
-            <label class="text-xs font-semibold text-[var(--text-primary)]" for="sale-partial">Monto Abonado ($)</label>
-            <input
-              id="sale-partial"
-              name="partialAmount"
-              type="number"
-              min="0"
-              [max]="totalAmount()"
-              [ngModel]="partialAmount()"
-              (ngModelChange)="partialAmount.set($event)"
-              placeholder="0"
-              class="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-amber-500/40 font-mono font-bold focus:outline-none focus:border-amber-500"
-              required
-            />
-          </div>
-        }
-
-        <div class="space-y-1">
-          <label class="text-xs font-semibold text-[var(--text-primary)]" for="sale-notes">Comentarios adicionales (opcional)</label>
-          <textarea
-            id="sale-notes"
-            name="notes"
-            rows="2"
-            [ngModel]="notes()"
-            (ngModelChange)="notes.set($event)"
-            placeholder="Ej: Entrega parcial, observaciones del cliente..."
-            class="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] focus:outline-none focus:border-cyan-500 resize-none"
-          ></textarea>
-        </div>
-
-        <div class="p-3 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] space-y-1.5">
-          <div class="flex justify-between items-center text-xs">
-            <span class="text-[var(--text-muted)] font-semibold">Total:</span>
-            <span class="font-mono font-black text-cyan-500 text-base">
-              ${{ totalAmount() | number:'1.0-0' }}
-            </span>
-          </div>
-          @if (paymentMode() === 'abono') {
-            <div class="flex justify-between items-center text-xs border-t border-[var(--border-color)] pt-1.5">
-              <span class="text-amber-500 font-semibold">Abonado:</span>
-              <span class="font-mono font-bold text-amber-500">${{ (+partialAmount() || 0) | number:'1.0-0' }}</span>
-            </div>
+          <div class="p-3 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] space-y-1.5">
             <div class="flex justify-between items-center text-xs">
-              <span class="text-rose-500 font-semibold">Resta:</span>
-              <span class="font-mono font-bold text-rose-500">${{ (totalAmount() - (+partialAmount() || 0)) | number:'1.0-0' }}</span>
+              <span class="text-[var(--text-muted)] font-semibold">Total:</span>
+              <span class="font-mono font-black text-cyan-500 text-base">
+                ${{ totalAmount() | number:'1.0-0' }}
+              </span>
             </div>
-          } @else if (paymentMode() === 'debe') {
-            <div class="flex justify-between items-center text-xs border-t border-[var(--border-color)] pt-1.5">
-              <span class="text-rose-500 font-semibold">Deuda pendiente:</span>
-              <span class="font-mono font-bold text-rose-500">${{ totalAmount() | number:'1.0-0' }}</span>
-            </div>
-          }
+            @if (paymentMode() === 'abono') {
+              <div class="flex justify-between items-center text-xs border-t border-[var(--border-color)] pt-1.5">
+                <span class="text-amber-500 font-semibold">Abonado:</span>
+                <span class="font-mono font-bold text-amber-500">${{ (+partialAmount() || 0) | number:'1.0-0' }}</span>
+              </div>
+              <div class="flex justify-between items-center text-xs">
+                <span class="text-rose-500 font-semibold">Resta:</span>
+                <span class="font-mono font-bold text-rose-500">${{ (totalAmount() - (+partialAmount() || 0)) | number:'1.0-0' }}</span>
+              </div>
+            } @else if (paymentMode() === 'debe') {
+              <div class="flex justify-between items-center text-xs border-t border-[var(--border-color)] pt-1.5">
+                <span class="text-rose-500 font-semibold">Deuda pendiente:</span>
+                <span class="font-mono font-bold text-rose-500">${{ totalAmount() | number:'1.0-0' }}</span>
+              </div>
+            }
+          </div>
         </div>
 
-        <div class="pt-2 flex gap-3">
-          <button
-            type="button"
-            (click)="requestClose()"
-            class="flex-1 py-2.5 rounded-xl border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] transition-colors cursor-pointer"
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            [disabled]="submitting() || !clientName().trim() || !selectedProduct()"
-            class="flex-1 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs font-semibold shadow-md shadow-cyan-500/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
-          >
-            @if (submitting()) {
-              <span class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-              <span>Registrando...</span>
-            } @else {
-              <svg lucideCheckCircle2 class="w-4 h-4"></svg>
-              <span>Confirmar Venta</span>
-            }
-          </button>
+        <div class="p-5 sm:p-6 border-t border-[var(--border-color)] bg-[var(--bg-card)] shrink-0">
+          <div class="flex gap-3">
+            <button
+              type="button"
+              (click)="requestClose()"
+              class="flex-1 py-2.5 rounded-xl border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] transition-colors cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              [disabled]="submitting() || !clientName().trim() || !selectedProduct()"
+              class="flex-1 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs font-semibold shadow-md shadow-cyan-500/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+            >
+              @if (submitting()) {
+                <span class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                <span>Registrando...</span>
+              } @else {
+                <svg lucideCheckCircle2 class="w-4 h-4"></svg>
+                <span>Confirmar Venta</span>
+              }
+            </button>
+          </div>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Toast -->
   @if (toastOpen()) {
     <div
-      [class]="'fixed bottom-6 right-6 z-[70] max-w-xs w-full px-4 py-3 rounded-2xl shadow-xl border flex items-center gap-3 transition-all duration-300 animate-fade-in ' +
+      [class]="'fixed bottom-6 right-6 z-[70] px-5 py-3 rounded-2xl shadow-xl border text-xs font-semibold flex items-center gap-3 animate-fade-in ' +
         (toastType() === 'success'
-          ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500'
-          : 'bg-rose-500/10 border-rose-500/30 text-rose-500')"
+          ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+          : 'bg-rose-50 border-rose-200 text-rose-700')"
     >
       @if (toastType() === 'success') {
         <svg lucideCheckCircle class="w-5 h-5 shrink-0"></svg>
