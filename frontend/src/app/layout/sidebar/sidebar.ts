@@ -83,9 +83,9 @@ export class Sidebar implements AfterViewInit {
 
   protected readonly menuItems: MenuItem[] = [
     { id: 'dashboard', label: 'Inicio', icon: LucideHome },
-    { id: 'users', label: 'Usuarios', icon: LucideUsers, badge: '1' },
+    { id: 'users', label: 'Usuarios', icon: LucideUsers },
     { id: 'sales', label: 'Ventas', icon: LucideTrendingUp },
-    { id: 'orders', label: 'Pedidos / Ventas', icon: LucideShoppingBag, badge: '8' },
+    { id: 'orders', label: 'Pedidos / Ventas', icon: LucideShoppingBag },
     { id: 'products', label: 'Productos', icon: LucidePackage },
     { id: 'purchase-orders', label: 'Orden de Compra', icon: LucideFileText, highlight: true },
     { id: 'clients', label: 'Clientes / Proveedores', icon: LucideHandshake },
