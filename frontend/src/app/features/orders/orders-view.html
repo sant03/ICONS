@@ -466,15 +466,26 @@
                     Producto
                   </label>
                   <div class="col-span-9">
-                    <app-select
-                      name="modalProduct"
-                      [group]="true"
-                      [groupedOptions]="groupedProductOptions()"
-                      [filter]="true"
-                      [ngModel]="modalSelectedProductId()"
-                      (ngModelChange)="modalSelectedProductId.set($event)"
-                      placeholder="Seleccionar producto..."
-                    />
+                    <!-- Desktop: grouped select with filter -->
+                    <div class="hidden sm:block">
+                      <app-select
+                        name="modalProduct"
+                        [group]="true"
+                        [groupedOptions]="groupedProductOptions()"
+                        [filter]="true"
+                        [ngModel]="modalSelectedProductId()"
+                        (ngModelChange)="modalSelectedProductId.set($event)"
+                        placeholder="Seleccionar producto..."
+                      />
+                    </div>
+                    <!-- Mobile: bottom drawer picker -->
+                    <div class="sm:hidden">
+                      <app-product-picker-drawer
+                        [products]="apiProducts()"
+                        [selectedId]="modalSelectedProductId()"
+                        (productSelected)="modalSelectedProductId.set($event)"
+                      />
+                    </div>
                   </div>
                 </div>
 

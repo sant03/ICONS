@@ -2,6 +2,8 @@ import { Component, computed, effect, inject, OnInit, signal } from '@angular/co
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CustomSelectComponent, GroupedSelectOption } from '../../shared/ui/custom-select/custom-select';
+import { CustomDatePickerComponent } from '../../shared/ui/custom-datepicker/custom-datepicker';
+import { ProductPickerDrawerComponent } from '../../shared/ui/product-picker-drawer/product-picker-drawer';
 import {
   LucideCheckCircle2,
   LucideAlertCircle,
@@ -23,6 +25,8 @@ import { ToastNotificationService } from '../../core/services/toast-notification
     DecimalPipe,
     FormsModule,
     CustomSelectComponent,
+    CustomDatePickerComponent,
+    ProductPickerDrawerComponent,
     LucideAlertCircle,
     LucideCheckCircle,
     LucideCheckCircle2,
