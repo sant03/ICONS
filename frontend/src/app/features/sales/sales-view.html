@@ -1016,9 +1016,15 @@
             </button>
             <button
               type="submit"
-              class="px-6 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white font-bold text-xs shadow-md cursor-pointer"
+              [disabled]="isSavingEdit()"
+              class="px-6 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs shadow-md cursor-pointer flex items-center gap-2"
             >
-              Guardar cambios
+              @if (isSavingEdit()) {
+                <span class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                <span>Guardando...</span>
+              } @else {
+                <span>Guardar cambios</span>
+              }
             </button>
           </div>
         </form>

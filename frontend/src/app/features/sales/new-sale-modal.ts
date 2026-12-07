@@ -21,6 +21,13 @@ import { ProductsApi, ProductResponse } from '../../core/api/products.api';
 import { CustomersApi, CustomerResponse } from '../../core/api/customers.api';
 import { ToastNotificationService } from '../../core/services/toast-notification.service';
 
+function localIsoDate(d: Date = new Date()): string {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 @Component({
   selector: 'app-new-sale-modal',
   imports: [
@@ -56,7 +63,7 @@ export class NewSaleModal implements OnInit {
   protected readonly apiCustomers = signal<CustomerResponse[]>([]);
 
   protected readonly clientName = signal('');
-  protected readonly saleDate = signal(new Date().toISOString().slice(0, 10));
+  protected readonly saleDate = signal(localIsoDate(new Date()));
   protected readonly selectedProductId = signal<number | null>(null);
   protected readonly quantity = signal(1);
   protected readonly paymentMode = signal<'pagado' | 'abono' | 'debe'>('pagado');
@@ -134,7 +141,7 @@ export class NewSaleModal implements OnInit {
 
   private resetForm(): void {
     this.clientName.set('');
-    this.saleDate.set(new Date().toISOString().slice(0, 10));
+    this.saleDate.set(localIsoDate(new Date()));
     this.selectedProductId.set(null);
     this.quantity.set(1);
     this.paymentMode.set('pagado');

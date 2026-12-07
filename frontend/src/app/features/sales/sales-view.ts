@@ -41,6 +41,13 @@ type SortOption =
   | 'amount_desc'
   | 'amount_asc';
 
+function localIsoDate(d: Date = new Date()): string {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 @Component({
   selector: 'app-sales-view',
   imports: [
@@ -124,6 +131,7 @@ export class SalesView implements OnInit {
   protected readonly editModalAnimatingOut = signal(false);
 
   protected readonly isSaving = signal(false);
+  protected readonly isSavingEdit = signal(false);
   protected readonly toastOpen = signal(false);
   protected readonly toastMessage = signal('');
   protected readonly toastType = signal<'success' | 'error'>('success');
@@ -204,7 +212,7 @@ export class SalesView implements OnInit {
     };
   }
 
-  private readonly todayStr = new Date().toISOString().slice(0, 10);
+  private readonly todayStr = localIsoDate(new Date());
 
   protected readonly hasDateFilter = computed(() => this.dateFrom() !== null || this.dateTo() !== null);
 
@@ -227,7 +235,7 @@ export class SalesView implements OnInit {
 
   protected setDatePreset(preset: string): void {
     const today = new Date();
-    const iso = (d: Date) => d.toISOString().slice(0, 10);
+    const iso = (d: Date) => localIsoDate(d);
     switch (preset) {
       case 'today':
         this.dateFrom.set(iso(today));
@@ -428,7 +436,7 @@ export class SalesView implements OnInit {
 
     const request: CreateOrderRequest = {
       customerName: selected[0].client,
-      date: new Date().toISOString().slice(0, 10),
+      date: localIsoDate(new Date()),
       paymentStatus,
       amountPaid: paymentStatus !== 'Pagado' ? amountPaid : undefined,
       itemsSummary: selected.map((s) => `${s.quantity} x ${s.product}`).join(', '),
@@ -570,7 +578,7 @@ export class SalesView implements OnInit {
 
   protected saveEdit(): void {
     const form = this.editForm();
-    if (!form) return;
+    if (!form || this.isSavingEdit()) return;
 
     const customer = this.customers().find((c) => c.name === form.client);
     const payload = {
@@ -582,17 +590,20 @@ export class SalesView implements OnInit {
     };
 
     if (form.backendId) {
-      this.api.update(form.backendId, payload).subscribe({
-        next: () => {
-          this.allSales.update((list) => list.map((s) => (s.id === form.id ? form : s)));
-          this.editForm.set(null);
-          this.showToast('Venta actualizada', 'success');
-          this.loadSales();
-        },
-        error: (err) => {
-          this.showToast(err?.error?.detail ?? 'Error al actualizar la venta', 'error');
-        },
-      });
+      this.isSavingEdit.set(true);
+      this.api.update(form.backendId, payload)
+        .pipe(finalize(() => this.isSavingEdit.set(false)))
+        .subscribe({
+          next: () => {
+            this.allSales.update((list) => list.map((s) => (s.id === form.id ? form : s)));
+            this.editForm.set(null);
+            this.showToast('Venta actualizada', 'success');
+            this.loadSales();
+          },
+          error: (err) => {
+            this.showToast(err?.error?.detail ?? 'Error al actualizar la venta', 'error');
+          },
+        });
       return;
     }
 

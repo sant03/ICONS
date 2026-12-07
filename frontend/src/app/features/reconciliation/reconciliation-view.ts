@@ -22,6 +22,13 @@ import {
 import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
 import { CustomDatePickerComponent } from '../../shared/ui/custom-datepicker/custom-datepicker';
 import { forkJoin } from 'rxjs';
+
+function localIsoDate(d: Date = new Date()): string {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
 import {
   SalesApi,
   SaleResponse,
@@ -79,7 +86,7 @@ export class ReconciliationView implements OnInit {
   private readonly ordersApi = inject(OrdersApi);
   private readonly dailyClosesApi = inject(DailyClosesApi);
   private readonly auth = inject(AuthService);
-  private readonly todayStr = new Date().toISOString().slice(0, 10);
+  private readonly todayStr = localIsoDate(new Date());
 
   protected readonly canView = computed(() =>
     this.auth.currentUser()?.permissions?.includes('RECONCILIATION_VIEW') ?? false
@@ -113,10 +120,10 @@ export class ReconciliationView implements OnInit {
   protected readonly isHistoryDrawerReady = signal(false);
 
   protected readonly unifiedRows = computed<UnifiedIncomeRow[]>(() => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localIsoDate(new Date());
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
-    const weekAgoStr = weekAgo.toISOString().slice(0, 10);
+    const weekAgoStr = localIsoDate(weekAgo);
 
     const saleRows: UnifiedIncomeRow[] = this.sales()
       .filter(s => s.status !== 'CANCELLED')

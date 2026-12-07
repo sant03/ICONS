@@ -74,6 +74,13 @@ const QUICK_REJECTION_REASONS = [
 type StatusFilter = 'ALL' | DispatchStatus;
 type RoleView = 'dispatcher' | 'delivery';
 
+function localIsoDate(d: Date = new Date()): string {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 @Component({
   selector: 'app-dispatches-view',
   imports: [
@@ -548,7 +555,7 @@ export class DispatchesView implements OnInit {
       totalAmount: this.newTotalAmount() || undefined,
       driverId: this.newDriverId() || undefined,
       priority: this.newPriority(),
-      scheduledDate: new Date().toISOString().slice(0, 10),
+      scheduledDate: localIsoDate(new Date()),
     }).subscribe({
       next: () => {
         this.isCreatingDispatch.set(false);

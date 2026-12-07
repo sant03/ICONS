@@ -37,6 +37,13 @@ import { PurchaseOrdersApi, CreatePurchaseOrderRequest } from '../../core/api/pu
 import { SuppliersApi, SupplierResponse } from '../../core/api/suppliers.api';
 import { ProductsApi } from '../../core/api/products.api';
 
+function localIsoDate(d: Date = new Date()): string {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 interface OrderLineItem {
   id: string;
   productId: number;
@@ -147,7 +154,7 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
   });
 
   protected readonly supplier = signal('');
-  protected readonly creationDate = signal(new Date().toISOString().slice(0, 10));
+  protected readonly creationDate = signal(localIsoDate(new Date()));
   protected readonly receptionDate = signal('');
   protected readonly madeBy = signal('');
   protected readonly department = signal('');
@@ -235,7 +242,7 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
           phone: po.supplierPhone ?? undefined,
           email: po.supplierEmail ?? undefined,
         });
-        this.creationDate.set(po.date ?? new Date().toISOString().slice(0, 10));
+        this.creationDate.set(po.date ?? localIsoDate(new Date()));
         this.receptionDate.set(po.receptionDate ?? '');
         this.madeBy.set(po.madeBy ?? '');
         this.department.set(po.area ?? '');
