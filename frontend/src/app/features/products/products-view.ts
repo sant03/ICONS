@@ -6,6 +6,7 @@ import {
   LucideAlertCircle,
   LucideAlertTriangle,
   LucideArrowDownToLine,
+  LucideArrowUp,
   LucideChevronLeft,
   LucideChevronRight,
   LucideBarcode,
@@ -48,6 +49,7 @@ import { ProductsApi, ProductResponse, CategoriesApi, CategoryResponse } from '.
     LucideAlertCircle,
     LucideAlertTriangle,
     LucideArrowDownToLine,
+    LucideArrowUp,
     LucideChevronLeft,
     LucideChevronRight,
     LucideBarcode,
@@ -149,8 +151,10 @@ export class ProductsView implements OnInit, AfterViewInit {
   protected readonly breakQuantity = signal(1);
 
   protected readonly chipsContainer = viewChild<ElementRef<HTMLElement>>('chipsContainer');
+  protected readonly productsScroll = viewChild<ElementRef<HTMLElement>>('productsScroll');
   protected readonly canScrollLeft = signal(false);
   protected readonly canScrollRight = signal(false);
+  protected readonly showScrollTop = signal(false);
 
   protected readonly categoryNames = computed(() => (this.apiCategories() ?? []).map((c) => c.name));
 
@@ -177,6 +181,15 @@ export class ProductsView implements OnInit, AfterViewInit {
     if (!el) return;
     el.scrollBy({ left: direction === 'left' ? -200 : 200, behavior: 'smooth' });
     setTimeout(() => this.updateChipsScroll(), 350);
+  }
+
+  protected onProductsScroll(event: Event): void {
+    const el = event.target as HTMLElement;
+    this.showScrollTop.set(el.scrollTop > 500);
+  }
+
+  protected scrollToTop(): void {
+    this.productsScroll()?.nativeElement.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   ngOnInit(): void {

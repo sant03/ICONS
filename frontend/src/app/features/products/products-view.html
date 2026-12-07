@@ -1,4 +1,4 @@
-<div class="h-full overflow-y-auto overflow-x-hidden lg:overflow-hidden lg:flex lg:flex-col lg:min-h-0 p-4 lg:px-8 lg:pt-8 lg:pb-0 space-y-4">
+<div #productsScroll (scroll)="onProductsScroll($event)" class="h-full overflow-y-auto overflow-x-hidden lg:overflow-hidden lg:flex lg:flex-col lg:min-h-0 p-4 lg:px-8 lg:pt-8 lg:pb-0 space-y-4">
   <!-- Header -->
   <div class="shrink-0 flex flex-col lg:flex-row lg:items-center justify-between gap-4 animate-fade-down">
     <div>
@@ -578,6 +578,18 @@
       </aside>
     }
   </div>
+
+  <!-- Scroll to top (mobile only) -->
+  @if (showScrollTop()) {
+    <button
+      type="button"
+      (click)="scrollToTop()"
+      aria-label="Volver arriba"
+      class="sm:hidden fixed bottom-[5.75rem] right-7 w-11 h-11 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-primary)] shadow-lg flex items-center justify-center transition-all cursor-pointer z-40 hover:scale-105 active:scale-95 animate-fade-in"
+    >
+      <svg lucideArrowUp class="w-5 h-5"></svg>
+    </button>
+  }
 
   <!-- FAB (mobile only) -->
   @if (canCreate()) {

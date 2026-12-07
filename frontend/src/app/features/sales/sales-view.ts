@@ -330,6 +330,15 @@ export class SalesView implements OnInit {
     return this.allSales().filter((s) => ids.has(s.id));
   });
 
+  protected readonly hasMixedSelectedClients = computed(() => {
+    const names = new Set(
+      this.selectedSales()
+        .map((s) => s.client.trim().toLowerCase())
+        .filter((name) => name.length > 0),
+    );
+    return names.size > 1;
+  });
+
   protected readonly selectedUnits = computed(() =>
     this.selectedSales().reduce((sum, s) => sum + s.quantity, 0),
   );
