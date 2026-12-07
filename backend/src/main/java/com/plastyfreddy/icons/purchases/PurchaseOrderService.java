@@ -286,7 +286,7 @@ public class PurchaseOrderService {
             : "proveedor sin definir";
         String title = "Orden de compra aprobada";
         String description = "La orden " + order.getCode() + " por $"
-            + order.getTotal().toPlainString() + " para " + supplier
+            + order.getTotal().setScale(0, java.math.RoundingMode.HALF_UP).toPlainString() + " para " + supplier
             + " fue aprobada y quedó disponible.";
         String link = "/purchase-order-detail/" + order.getId();
 

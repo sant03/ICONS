@@ -116,7 +116,7 @@ public class SaleService {
         notificationService.send(tenantId, CurrentUser.getUserId(),
             NotificationType.ORDER,
             "Nueva venta " + code,
-            "Venta por $" + sale.getTotal().toPlainString() + " a " + sale.getCustomerName(),
+            "Venta por $" + sale.getTotal().setScale(0, java.math.RoundingMode.HALF_UP).toPlainString() + " a " + sale.getCustomerName(),
             "/sales");
 
         auditService.log("CREATE", "SALES", "Sale", sale.getId(),

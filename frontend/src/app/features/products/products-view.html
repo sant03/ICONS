@@ -983,7 +983,7 @@
                 class="aspect-square w-28 rounded-xl border-2 border-dashed border-[var(--border-color)] bg-[var(--bg-tertiary)] flex items-center justify-center cursor-pointer hover:border-cyan-500/50 transition-all overflow-hidden"
               >
                 @if (productImageUrl()) {
-                  <img [src]="productImageUrl()" alt="Imagen del producto" class="w-full h-full object-cover" />
+                  <img [src]="productImageUrl() | storageUrl" alt="Imagen del producto" class="w-full h-full object-cover" />
                   <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                     <span class="text-white text-xs font-semibold flex items-center gap-1.5">
                       <svg lucideCamera class="w-4 h-4"></svg>

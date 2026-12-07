@@ -224,6 +224,8 @@ public class ProductService {
     public ProductResponse update(Long id, UpdateProductRequest request) {
         Long tenantId = TenantContext.require();
         Product product = findOrFail(id);
+        int previousStock = product.getStock();
+        int previousMinStock = product.getMinStock();
 
         if (request.reference() != null && !request.reference().equals(product.getReference())) {
             if (productRepository.existsByTenantIdAndReferenceAndDeletedAtIsNull(tenantId, request.reference())) {
@@ -251,6 +253,8 @@ public class ProductService {
         if (request.blocked() != null) product.setBlocked(request.blocked());
         if (request.imageUrl() != null) product.setImageUrl(request.imageUrl());
         if (request.unitsPerPackage() != null) product.setUnitsPerPackage(request.unitsPerPackage());
+
+        stockService.notifyStockThresholdIfNeeded(tenantId, product, previousStock, product.getStock(), previousMinStock);
 
         auditService.log("UPDATE", "PRODUCTS", "Product", product.getId(),
             "Producto actualizado: " + product.getReference(), null);

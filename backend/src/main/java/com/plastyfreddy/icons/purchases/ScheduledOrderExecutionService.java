@@ -429,13 +429,13 @@ public class ScheduledOrderExecutionService {
         if (requiresApproval) {
             title = "Orden de compra pendiente de aprobación";
             description = "La programación '" + rule.getName() + "' generó la orden "
-                + order.getCode() + " por $" + order.getTotal().toPlainString()
+                + order.getCode() + " por $" + order.getTotal().setScale(0, java.math.RoundingMode.HALF_UP).toPlainString()
                 + " para " + supplier + ". Requiere aprobación gerencial para continuar.";
         } else {
             title = "Orden de compra aprobada";
             description = "La programación '" + rule.getName() + "' generó y aprobó "
                 + "automáticamente la orden " + order.getCode() + " por $"
-                + order.getTotal().toPlainString() + " para " + supplier + ".";
+                + order.getTotal().setScale(0, java.math.RoundingMode.HALF_UP).toPlainString() + " para " + supplier + ".";
         }
 
         for (User recipient : recipients) {
@@ -462,8 +462,8 @@ public class ScheduledOrderExecutionService {
 
         String title = "Orden automática no generada por presupuesto";
         String description = "La programación '" + rule.getName() + "' no generó la orden de "
-            + itemsCount + " producto(s): el total estimado $" + total.toPlainString()
-            + " supera el tope de $" + maxBudget.toPlainString()
+            + itemsCount + " producto(s): el total estimado $" + total.setScale(0, java.math.RoundingMode.HALF_UP).toPlainString()
+            + " supera el tope de $" + maxBudget.setScale(0, java.math.RoundingMode.HALF_UP).toPlainString()
             + ". Ajusta el tope de presupuesto o el umbral de stock.";
         String link = "/purchase-orders";
 
