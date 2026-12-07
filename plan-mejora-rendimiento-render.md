@@ -66,15 +66,17 @@
 ```dockerfile
 ENTRYPOINT ["sh", "-c", "java \
   -XX:+UseContainerSupport \
-  -XX:MaxRAMPercentage=50.0 \
+  -XX:MaxRAMPercentage=45.0 \
   -XX:InitialRAMPercentage=10.0 \
-  -XX:MaxMetaspaceSize=96m \
-  -XX:ReservedCodeCacheSize=48m \
+  -XX:MaxMetaspaceSize=160m \
+  -XX:ReservedCodeCacheSize=32m \
   -Xss256k \
   -XX:+UseSerialGC \
   -Djava.security.egd=file:/dev/./urandom \
   -jar app.jar"]
 ```
+
+> **Ajuste aplicado tras fallo de deploy:** la primera Fase 1 usó `MaxRAMPercentage=50.0` y `MaxMetaspaceSize=96m`, pero el arranque falló con `OutOfMemoryError: Metaspace` al cargar clases (S3/Storage). Se subió Metaspace a `160m` y se bajó heap a `45%` para balancear en 512 MB.
 (Alternativa equivalente: configurar `JAVA_TOOL_OPTIONS` en Render; pero el Dockerfile hoy fija opciones, conviene dejar una sola fuente de verdad.)
 
 | Aspecto | Detalle |
