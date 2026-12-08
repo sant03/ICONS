@@ -77,6 +77,7 @@ export class Dashboard implements AfterViewInit, OnInit {
   protected readonly orders = signal<OrderItem[]>([]);
   protected readonly purchaseOrders = signal<PurchaseOrder[]>([]);
   protected readonly products = signal<ProductCatalogItem[]>([]);
+  protected readonly financialLoaded = signal(false);
 
   private initialized = false;
 
@@ -122,12 +123,14 @@ export class Dashboard implements AfterViewInit, OnInit {
       error: () => this.recentActivities.set([]),
     });
 
+    this.financialLoaded.set(false);
     this.financialOverview.loadSnapshot().subscribe((snapshot) => {
       this.products.set(snapshot.products);
       this.todaySales.set(snapshot.todaySales);
       this.historicalSales.set(snapshot.historicalSales);
       this.orders.set(snapshot.orders);
       this.purchaseOrders.set(snapshot.purchaseOrders);
+      this.financialLoaded.set(true);
     });
   }
 

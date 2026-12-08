@@ -43,81 +43,96 @@
 
   <!-- Metric Cards Grid -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-    <!-- Metric 1 -->
-    <div class="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm hover:border-cyan-500/40 animate-fade-up stagger-1 space-y-3 cursor-default transition-colors">
-      <div class="flex items-center justify-between">
-        <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-          VENTAS DE HOY
-        </span>
-        <div class="p-2 rounded-xl bg-cyan-500/10 text-cyan-500">
-          <svg lucideTrendingUp class="w-4 h-4"></svg>
+    @if (!stats()) {
+      @for (i of [1,2,3,4]; track i) {
+        <div class="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm space-y-3 animate-pulse">
+          <div class="flex items-center justify-between">
+            <div class="w-24 h-3 bg-[var(--bg-tertiary)] rounded"></div>
+            <div class="w-8 h-8 bg-[var(--bg-tertiary)] rounded-xl"></div>
+          </div>
+          <div class="space-y-2">
+            <div class="w-32 h-7 bg-[var(--bg-tertiary)] rounded"></div>
+            <div class="w-24 h-3 bg-[var(--bg-tertiary)] rounded"></div>
+          </div>
+        </div>
+      }
+    } @else {
+      <!-- Metric 1 -->
+      <div class="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm hover:border-cyan-500/40 animate-fade-up stagger-1 space-y-3 cursor-default transition-colors">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            VENTAS DE HOY
+          </span>
+          <div class="p-2 rounded-xl bg-cyan-500/10 text-cyan-500">
+            <svg lucideTrendingUp class="w-4 h-4"></svg>
+          </div>
+        </div>
+        <div>
+          <p class="text-2xl font-black text-[var(--text-primary)] tracking-tight">${{ stats()?.salesToday?.total?.toLocaleString('en-US', {minimumFractionDigits: 2}) ?? '0.00' }}</p>
+          <p class="text-[11px] text-emerald-500 font-semibold flex items-center gap-1 mt-1">
+            <svg lucideArrowUpRight class="w-3.5 h-3.5"></svg>
+            <span>{{ stats()?.salesToday?.count ?? 0 }} ventas hoy</span>
+          </p>
         </div>
       </div>
-      <div>
-        <p class="text-2xl font-black text-[var(--text-primary)] tracking-tight">${{ stats()?.salesToday?.total?.toLocaleString('en-US', {minimumFractionDigits: 2}) ?? '0.00' }}</p>
-        <p class="text-[11px] text-emerald-500 font-semibold flex items-center gap-1 mt-1">
-          <svg lucideArrowUpRight class="w-3.5 h-3.5"></svg>
-          <span>{{ stats()?.salesToday?.count ?? 0 }} ventas hoy</span>
-        </p>
-      </div>
-    </div>
 
-    <!-- Metric 2 -->
-    <div class="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm hover:border-amber-500/40 animate-fade-up stagger-2 space-y-3 cursor-default transition-colors">
-      <div class="flex items-center justify-between">
-        <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-          STOCK CRÍTICO / BAJO
-        </span>
-        <div class="p-2 rounded-xl bg-amber-500/10 text-amber-500">
-          <svg lucidePackage class="w-4 h-4"></svg>
+      <!-- Metric 2 -->
+      <div class="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm hover:border-amber-500/40 animate-fade-up stagger-2 space-y-3 cursor-default transition-colors">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            STOCK CRÍTICO / BAJO
+          </span>
+          <div class="p-2 rounded-xl bg-amber-500/10 text-amber-500">
+            <svg lucidePackage class="w-4 h-4"></svg>
+          </div>
+        </div>
+        <div>
+          <p class="text-2xl font-black text-[var(--text-primary)] tracking-tight">{{ (stats()?.stockAlert?.outOfStock ?? 0) + (stats()?.stockAlert?.lowStock ?? 0) }} Items</p>
+          <p class="text-[11px] text-rose-500 font-semibold flex items-center gap-1 mt-1">
+            <svg lucideArrowDownRight class="w-3.5 h-3.5"></svg>
+            <span>{{ stats()?.stockAlert?.outOfStock ?? 0 }} agotados, {{ stats()?.stockAlert?.lowStock ?? 0 }} stock bajo</span>
+          </p>
         </div>
       </div>
-      <div>
-        <p class="text-2xl font-black text-[var(--text-primary)] tracking-tight">{{ (stats()?.stockAlert?.outOfStock ?? 0) + (stats()?.stockAlert?.lowStock ?? 0) }} Items</p>
-        <p class="text-[11px] text-rose-500 font-semibold flex items-center gap-1 mt-1">
-          <svg lucideArrowDownRight class="w-3.5 h-3.5"></svg>
-          <span>{{ stats()?.stockAlert?.outOfStock ?? 0 }} agotados, {{ stats()?.stockAlert?.lowStock ?? 0 }} stock bajo</span>
-        </p>
-      </div>
-    </div>
 
-    <!-- Metric 3 -->
-    <div class="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm hover:border-indigo-500/40 animate-fade-up stagger-3 space-y-3 cursor-default transition-colors">
-      <div class="flex items-center justify-between">
-        <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-          PEDIDOS PENDIENTES
-        </span>
-        <div class="p-2 rounded-xl bg-indigo-500/10 text-indigo-500">
-          <svg lucideShoppingBag class="w-4 h-4"></svg>
+      <!-- Metric 3 -->
+      <div class="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm hover:border-indigo-500/40 animate-fade-up stagger-3 space-y-3 cursor-default transition-colors">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            PEDIDOS PENDIENTES
+          </span>
+          <div class="p-2 rounded-xl bg-indigo-500/10 text-indigo-500">
+            <svg lucideShoppingBag class="w-4 h-4"></svg>
+          </div>
+        </div>
+        <div>
+          <p class="text-2xl font-black text-[var(--text-primary)] tracking-tight">{{ stats()?.pendingOrders ?? 0 }}</p>
+          <p class="text-[11px] text-cyan-500 font-semibold flex items-center gap-1 mt-1">
+            <svg lucideSparkles class="w-3.5 h-3.5"></svg>
+            <span>Pendientes de entrega</span>
+          </p>
         </div>
       </div>
-      <div>
-        <p class="text-2xl font-black text-[var(--text-primary)] tracking-tight">{{ stats()?.pendingOrders ?? 0 }}</p>
-        <p class="text-[11px] text-cyan-500 font-semibold flex items-center gap-1 mt-1">
-          <svg lucideSparkles class="w-3.5 h-3.5"></svg>
-          <span>Pendientes de entrega</span>
-        </p>
-      </div>
-    </div>
 
-    <!-- Metric 4 -->
-    <div class="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm hover:border-emerald-500/40 animate-fade-up stagger-4 space-y-3 cursor-default transition-colors">
-      <div class="flex items-center justify-between">
-        <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-          NUEVOS CLIENTES
-        </span>
-        <div class="p-2 rounded-xl bg-emerald-500/10 text-emerald-500">
-          <svg lucideUsers class="w-4 h-4"></svg>
+      <!-- Metric 4 -->
+      <div class="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm hover:border-emerald-500/40 animate-fade-up stagger-4 space-y-3 cursor-default transition-colors">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            NUEVOS CLIENTES
+          </span>
+          <div class="p-2 rounded-xl bg-emerald-500/10 text-emerald-500">
+            <svg lucideUsers class="w-4 h-4"></svg>
+          </div>
+        </div>
+        <div>
+          <p class="text-2xl font-black text-[var(--text-primary)] tracking-tight">{{ stats()?.newCustomersThisMonth ?? 0 }}</p>
+          <p class="text-[11px] text-emerald-500 font-semibold flex items-center gap-1 mt-1">
+            <svg lucideArrowUpRight class="w-3.5 h-3.5"></svg>
+            <span>Este mes</span>
+          </p>
         </div>
       </div>
-      <div>
-        <p class="text-2xl font-black text-[var(--text-primary)] tracking-tight">{{ stats()?.newCustomersThisMonth ?? 0 }}</p>
-        <p class="text-[11px] text-emerald-500 font-semibold flex items-center gap-1 mt-1">
-          <svg lucideArrowUpRight class="w-3.5 h-3.5"></svg>
-          <span>Este mes</span>
-        </p>
-      </div>
-    </div>
+    }
   </div>
 
   <!-- System Modules Section with Horizontal Scroll & Floating Action Button -->
@@ -415,23 +430,55 @@
 
   <!-- Financial Overview Cards: Rentabilidad del Negocio & Capital Disponible -->
   <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 animate-fade-up stagger-5">
-    <app-profitability-card
-      [todaySales]="todaySales()"
-      [historicalSales]="historicalSales()"
-      [orders]="orders()"
-      [purchaseOrders]="purchaseOrders()"
-      [products]="products()"
-      (navigate)="store.navigate($event)"
-    />
+    @if (!financialLoaded()) {
+      @for (i of [1,2]; track i) {
+        <div class="p-6 rounded-3xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm space-y-5 animate-pulse">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 bg-[var(--bg-tertiary)] rounded-2xl"></div>
+            <div class="space-y-2 flex-1">
+              <div class="w-40 h-4 bg-[var(--bg-tertiary)] rounded"></div>
+              <div class="w-56 h-3 bg-[var(--bg-tertiary)] rounded"></div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="p-4 rounded-2xl bg-[var(--bg-tertiary)]/60 space-y-2">
+              <div class="w-24 h-3 bg-[var(--bg-tertiary)] rounded"></div>
+              <div class="w-32 h-7 bg-[var(--bg-tertiary)] rounded"></div>
+            </div>
+            <div class="p-4 rounded-2xl bg-[var(--bg-tertiary)]/60 space-y-2">
+              <div class="w-24 h-3 bg-[var(--bg-tertiary)] rounded"></div>
+              <div class="w-32 h-7 bg-[var(--bg-tertiary)] rounded"></div>
+            </div>
+          </div>
+          <div class="space-y-2">
+            <div class="w-full h-3 bg-[var(--bg-tertiary)] rounded-full"></div>
+            <div class="flex gap-4">
+              <div class="w-20 h-3 bg-[var(--bg-tertiary)] rounded"></div>
+              <div class="w-20 h-3 bg-[var(--bg-tertiary)] rounded"></div>
+              <div class="w-20 h-3 bg-[var(--bg-tertiary)] rounded"></div>
+            </div>
+          </div>
+        </div>
+      }
+    } @else {
+      <app-profitability-card
+        [todaySales]="todaySales()"
+        [historicalSales]="historicalSales()"
+        [orders]="orders()"
+        [purchaseOrders]="purchaseOrders()"
+        [products]="products()"
+        (navigate)="store.navigate($event)"
+      />
 
-    <app-available-capital-card
-      [todaySales]="todaySales()"
-      [historicalSales]="historicalSales()"
-      [orders]="orders()"
-      [purchaseOrders]="purchaseOrders()"
-      [products]="products()"
-      (navigate)="store.navigate($event)"
-    />
+      <app-available-capital-card
+        [todaySales]="todaySales()"
+        [historicalSales]="historicalSales()"
+        [orders]="orders()"
+        [purchaseOrders]="purchaseOrders()"
+        [products]="products()"
+        (navigate)="store.navigate($event)"
+      />
+    }
   </div>
 
   <!-- Actividad Reciente Cards -->
