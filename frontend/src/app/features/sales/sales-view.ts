@@ -151,6 +151,7 @@ export class SalesView implements OnInit {
   protected readonly isGroupModalOpen = signal(false);
   protected readonly isGroupAlertVisible = signal(false);
   protected readonly groupClient = signal('');
+  protected readonly isClientPickerOpen = signal(false);
 
   protected readonly editModalAnimatingOut = signal(false);
 
@@ -446,6 +447,33 @@ export class SalesView implements OnInit {
     return names.size > 1;
   });
 
+  protected readonly selectedDistinctProducts = computed(() => {
+    const products = new Set(this.selectedSales().map(s => s.product));
+    return products.size;
+  });
+
+  protected readonly canGroupSales = computed(() => {
+    const selected = this.selectedSales();
+    if (selected.length === 0) return false;
+    if (this.hasMixedSelectedClients()) return false;
+    return this.selectedDistinctProducts() >= 3;
+  });
+
+  protected readonly groupDisabledReason = computed(() => {
+    const selected = this.selectedSales();
+    if (selected.length === 0) return '';
+    if (this.hasMixedSelectedClients()) return 'Solo puedes agrupar ventas del mismo cliente';
+    const count = this.selectedDistinctProducts();
+    if (count < 3) return `Mínimo 3 productos distintos (tienes ${count})`;
+    return '';
+  });
+
+  protected readonly uniqueVisibleClients = computed(() => {
+    const all = [...this.sortedTodaySales(), ...this.sortedHistoricalSales()];
+    const clients = new Set(all.map(s => s.client));
+    return [...clients].sort();
+  });
+
   protected readonly selectedUnits = computed(() =>
     this.selectedSales().reduce((sum, s) => sum + s.quantity, 0),
   );
@@ -474,9 +502,6 @@ export class SalesView implements OnInit {
     return this.selectedSaleIds().includes(id);
   }
 
-  protected isAllSelected(list: SaleRecord[]): boolean {
-    return list.length > 0 && list.every((s) => this.selectedSaleIds().includes(s.id));
-  }
 
   protected toggleSelectSale(id: string): void {
     const sale = this.allSales().find((s) => s.id === id);
@@ -492,28 +517,16 @@ export class SalesView implements OnInit {
     );
   }
 
-  protected toggleSelectAll(list: SaleRecord[]): void {
-    const allIds = list.map((s) => s.id);
-    const everySelected = allIds.every((id) => this.selectedSaleIds().includes(id));
-    if (everySelected) {
-      this.selectedSaleIds.update((ids) => ids.filter((id) => !allIds.includes(id)));
-      return;
-    }
+  protected selectAllByClient(client: string): void {
+    const all = [...this.sortedTodaySales(), ...this.sortedHistoricalSales()];
+    const ids = all.filter(s => s.client === client).map(s => s.id);
+    this.selectedSaleIds.set(ids);
+    this.isClientPickerOpen.set(false);
+  }
 
-    const selected = this.selectedSales();
-    const clients = new Set(list.map((s) => s.client));
-    if (selected.length > 0) {
-      const selectedClient = selected[0].client;
-      if (list.some((s) => s.client !== selectedClient)) {
-        this.showToast('Solo puedes agrupar ventas del mismo cliente', 'error');
-        return;
-      }
-    } else if (clients.size > 1) {
-      this.showToast('Selecciona ventas de un solo cliente para agrupar', 'error');
-      return;
-    }
-
-    this.selectedSaleIds.update((ids) => [...new Set([...ids, ...allIds])]);
+  protected deselectAll(): void {
+    this.selectedSaleIds.set([]);
+    this.isClientPickerOpen.set(false);
   }
 
   protected openGroupModal(): void {
@@ -525,6 +538,11 @@ export class SalesView implements OnInit {
     const clients = new Set(selected.map((s) => s.client));
     if (clients.size > 1) {
       this.showToast('Solo puedes agrupar ventas del mismo cliente', 'error');
+      return;
+    }
+    const distinctProducts = new Set(selected.map(s => s.product));
+    if (distinctProducts.size < 3) {
+      this.showToast(`Mínimo 3 productos distintos para agrupar (tienes ${distinctProducts.size})`, 'error');
       return;
     }
     this.groupClient.set(selected[0].client);
@@ -545,6 +563,12 @@ export class SalesView implements OnInit {
       return;
     }
 
+    const distinctProducts = new Set(selected.map(s => s.product));
+    if (distinctProducts.size < 3) {
+      this.showToast(`Mínimo 3 productos distintos para agrupar (tienes ${distinctProducts.size})`, 'error');
+      return;
+    }
+
     this.isSaving.set(true);
 
     const paymentStatus = this.groupComputedPaymentStatus();
@@ -558,15 +582,23 @@ export class SalesView implements OnInit {
       itemsSummary: selected.map((s) => `${s.quantity} x ${s.product}`).join(', '),
     };
 
+    const saleBackendIds = selected
+      .map((s) => s.backendId)
+      .filter((id): id is number => id != null);
+
     this.ordersApi.create(request).pipe(
       switchMap((order) => {
-        const saleBackendIds = selected
-          .map((s) => s.backendId)
-          .filter((id): id is number => id != null);
-
         if (saleBackendIds.length > 0) {
           return concat(
             ...saleBackendIds.map((saleId) => this.ordersApi.linkSale(order.id, saleId))
+          ).pipe(last());
+        }
+        return of(null);
+      }),
+      switchMap(() => {
+        if (saleBackendIds.length > 0) {
+          return concat(
+            ...saleBackendIds.map((saleId) => this.api.delete(saleId))
           ).pipe(last());
         }
         return of(null);
@@ -576,7 +608,7 @@ export class SalesView implements OnInit {
       next: () => {
         this.selectedSaleIds.set([]);
         this.isGroupModalOpen.set(false);
-        this.showToast('Pedido creado exitosamente', 'success');
+        this.showToast('Pedido creado. Las ventas asociadas fueron eliminadas.', 'success');
         this.store.navigate('orders');
       },
       error: (err) => {

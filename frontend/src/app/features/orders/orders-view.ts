@@ -239,6 +239,15 @@ export class OrdersView implements OnInit {
     return total > 0 ? Number(((this.modalComputedTotalProfit() / total) * 100).toFixed(1)) : 0;
   });
 
+  protected readonly modalDistinctProductCount = computed(() => {
+    const ids = new Set(this.modalOrderLineItems().map(i => i.productId));
+    return ids.size;
+  });
+
+  protected readonly canSubmitOrder = computed(() =>
+    this.modalDistinctProductCount() >= 3,
+  );
+
   ngOnInit(): void {
     this.loadOrders();
     this.customersApi.list({ size: 500 }).subscribe({
@@ -327,6 +336,10 @@ export class OrdersView implements OnInit {
     }
     if (this.modalOrderLineItems().length === 0) {
       this.showToast('Añade al menos un producto al pedido', 'error');
+      return;
+    }
+    if (this.modalDistinctProductCount() < 3) {
+      this.showToast('Se necesitan mínimo 3 productos distintos para crear un pedido', 'error');
       return;
     }
     if (this.submitting()) return;
@@ -656,6 +669,10 @@ export class OrdersView implements OnInit {
     }
     if (this.modalOrderLineItems().length === 0) {
       this.showToast('Añade al menos un producto al pedido', 'error');
+      return;
+    }
+    if (this.modalDistinctProductCount() < 3) {
+      this.showToast('Se necesitan mínimo 3 productos distintos para guardar el pedido', 'error');
       return;
     }
 

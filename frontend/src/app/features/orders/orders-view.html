@@ -697,22 +697,30 @@
           </div>
 
           <!-- Fixed Footer Buttons -->
-          <div class="px-5 sm:px-7 py-3.5 sm:py-4 border-t border-[var(--border-color)] bg-[var(--bg-secondary)]/90 backdrop-blur-md flex items-center justify-between gap-4 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
-            <button
-              type="button"
-              (click)="closeOrderModal()"
-              class="px-6 py-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-tertiary)] hover:bg-[var(--border-color)] text-xs font-bold text-[var(--text-primary)] transition-colors cursor-pointer"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              (click)="isEditMode() ? handleEditOrderSubmit() : handleCreateOrderSubmit()"
-              [disabled]="submitting()"
-              class="px-7 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold shadow-lg shadow-cyan-500/20 transition-all cursor-pointer"
-            >
-              {{ submitting() ? (isEditMode() ? 'Guardando...' : 'Creando...') : (isEditMode() ? 'Guardar cambios' : 'Crear pedido') }}
-            </button>
+          <div class="px-5 sm:px-7 py-3.5 sm:py-4 border-t border-[var(--border-color)] bg-[var(--bg-secondary)]/90 backdrop-blur-md flex flex-col gap-2 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+            @if (!canSubmitOrder() && modalOrderLineItems().length > 0) {
+              <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-500 text-[11px] font-semibold">
+                <svg lucideAlertCircle class="w-3.5 h-3.5 shrink-0"></svg>
+                <span>Mínimo 3 productos de diferente nominación (tienes {{ modalDistinctProductCount() }})</span>
+              </div>
+            }
+            <div class="flex items-center justify-between gap-4">
+              <button
+                type="button"
+                (click)="closeOrderModal()"
+                class="px-6 py-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-tertiary)] hover:bg-[var(--border-color)] text-xs font-bold text-[var(--text-primary)] transition-colors cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                (click)="isEditMode() ? handleEditOrderSubmit() : handleCreateOrderSubmit()"
+                [disabled]="submitting() || !canSubmitOrder()"
+                class="px-7 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold shadow-lg shadow-cyan-500/20 transition-all cursor-pointer"
+              >
+                {{ submitting() ? (isEditMode() ? 'Guardando...' : 'Creando...') : (isEditMode() ? 'Guardar cambios' : 'Crear pedido') }}
+              </button>
+            </div>
           </div>
         </form>
       </div>
