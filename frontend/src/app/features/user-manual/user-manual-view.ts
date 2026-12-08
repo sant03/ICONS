@@ -72,6 +72,30 @@ export class UserManualView {
           title: 'Historial Financiero',
           content: 'El historial financiero muestra las transacciones recientes del negocio organizadas cronológicamente. Puedes filtrar por tipo de transacción (ventas, compras, productos) y ver el impacto financiero de cada operación.',
         },
+        {
+          title: 'Card de Rentabilidad — Margen de Rentabilidad',
+          content: 'El porcentaje de margen de rentabilidad indica cuánto de cada peso que ingresa por ventas se convierte en ganancia neta. Por ejemplo, un margen del 38% significa que de cada $100 vendidos, $38 son utilidad después de descontar costos y gastos.',
+        },
+        {
+          title: 'Card de Rentabilidad — Estructura de Ingresos',
+          content: 'Muestra cómo se distribuye cada peso que entra por ventas. Se divide en tres partes: Utilidad (verde) es la ganancia neta que queda después de todo; Costos (cyan) es lo que costó comprar la mercancía vendida (costo de adquisición); Gastos (ámbar) son los gastos operativos del negocio (transporte, servicios, etc.). La barra visual muestra la proporción de cada uno sobre el ingreso total.',
+        },
+        {
+          title: 'Card de Rentabilidad — Canales de Venta',
+          content: 'En el pie de la tarjeta se muestra la distribución por canal: Mostrador indica el porcentaje de ventas directas (sin pedido); Pedidos indica el porcentaje vendido a través de pedidos agrupados; Variantes muestra el impacto en pesos de haber usado variantes de precio (positivo significa que se vendió por encima del precio base, negativo por debajo).',
+        },
+        {
+          title: 'Card de Capital Disponible — Liquidez Inmediata Neta',
+          content: 'Es la plata que realmente puedes usar ahora mismo. Se calcula como: Caja total (todo el dinero en caja y bancos) menos las Órdenes de Compra pendientes (POs), que es dinero comprometido que debes pagar a proveedores. Ejemplo: si tienes $228.100 en caja y $103.200 en POs pendientes, tu liquidez neta es $124.900.',
+        },
+        {
+          title: 'Card de Capital Disponible — Distribución de Capital de Trabajo',
+          content: 'Muestra cómo está repartido todo el capital que tiene el negocio trabajando. Se divide en: Líquido (cyan) es el dinero disponible en caja y bancos que puedes usar de inmediato; Cartera (ámbar) es la plata que te deben los clientes por ventas a crédito o pendientes de pago; Stock (índigo) es el valor total del inventario en bodega. Un negocio sano debe tener un balance entre los tres, aunque es normal que el stock sea el porcentaje más alto.',
+        },
+        {
+          title: 'Card de Capital Disponible — Por Cobrar e Inventario',
+          content: 'Por Cobrar muestra el monto total de las cuentas por cobrar a clientes (ventas que no se han pagado). Inventario muestra el valor total de los productos en stock calculado con su precio de compra. Debajo aparecen las Órdenes de Compra comprometidas: la cantidad de POs pendientes y el monto total que se debe a proveedores.',
+        },
       ],
     },
     {
