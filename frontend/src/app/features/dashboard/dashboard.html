@@ -413,6 +413,27 @@
     </div>
   </div>
 
+  <!-- Financial Overview Cards: Rentabilidad del Negocio & Capital Disponible -->
+  <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 animate-fade-up stagger-5">
+    <app-profitability-card
+      [todaySales]="todaySales()"
+      [historicalSales]="historicalSales()"
+      [orders]="orders()"
+      [purchaseOrders]="purchaseOrders()"
+      [products]="products()"
+      (navigate)="store.navigate($event)"
+    />
+
+    <app-available-capital-card
+      [todaySales]="todaySales()"
+      [historicalSales]="historicalSales()"
+      [orders]="orders()"
+      [purchaseOrders]="purchaseOrders()"
+      [products]="products()"
+      (navigate)="store.navigate($event)"
+    />
+  </div>
+
   <!-- Actividad Reciente Cards -->
   <div appScrollReveal class="md:bg-[var(--bg-card)] md:rounded-3xl md:border md:border-[var(--border-color)] md:shadow-sm md:p-6 space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-3">

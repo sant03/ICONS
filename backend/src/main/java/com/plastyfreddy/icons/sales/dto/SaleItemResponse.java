@@ -8,5 +8,6 @@ public record SaleItemResponse(
     String productName,
     int quantity,
     BigDecimal unitPrice,
-    BigDecimal total
+    BigDecimal total,
+    String priceVariantLabel
 ) {}

@@ -6,7 +6,9 @@ import { CustomDatePickerComponent } from '../../shared/ui/custom-datepicker/cus
 import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
 import {
   LucideAlertCircle,
+  LucideArrowDownRight,
   LucideArrowUpDown,
+  LucideArrowUpRight,
   LucideCalendar,
   LucideCheckCircle,
   LucideChevronDown,
@@ -25,7 +27,7 @@ import {
   LucideX,
 } from '@lucide/angular';
 import { concat, EMPTY, last, of, switchMap, finalize } from 'rxjs';
-import { PaymentStatus, SaleRecord } from '../../core/models/types';
+import { PaymentStatus, ProductPriceVariant, SaleRecord } from '../../core/models/types';
 import { AppStore } from '../../core/state/app-store';
 import { AuthService } from '../../core/auth/auth.service';
 import { SalesApi, SaleResponse, OrdersApi, CreateOrderRequest } from '../../core/api';
@@ -40,6 +42,8 @@ type SortOption =
   | 'alpha_desc'
   | 'amount_desc'
   | 'amount_asc';
+
+type EditPriceVariantId = 'base' | 'discount10' | 'wholesale15' | 'special15' | 'custom';
 
 function localIsoDate(d: Date = new Date()): string {
   const year = d.getFullYear();
@@ -57,7 +61,9 @@ function localIsoDate(d: Date = new Date()): string {
     CustomDatePickerComponent,
     ClientPickerDrawerComponent,
     LucideAlertCircle,
+    LucideArrowDownRight,
     LucideArrowUpDown,
+    LucideArrowUpRight,
     LucideCalendar,
     LucideCheckCircle,
     LucideChevronDown,
@@ -117,11 +123,20 @@ export class SalesView implements OnInit {
   protected readonly isDatePickerOpen = signal(false);
   protected readonly dateFrom = signal<string | null>(null);
   protected readonly dateTo = signal<string | null>(null);
+  protected readonly activeDatePreset = signal<string | null>('last7');
 
   protected readonly selectedSaleIds = signal<string[]>([]);
   protected readonly sortOption = signal<SortOption>('date_desc');
   protected readonly isSortModalOpen = signal(false);
   protected readonly editForm = signal<SaleRecord | null>(null);
+  protected readonly editVariantId = signal<EditPriceVariantId>('base');
+  protected readonly editSelectedCustomVariantLabel = signal<string | null>(null);
+  protected readonly editVariantOptions: { id: EditPriceVariantId; label: string }[] = [
+    { id: 'base', label: 'Base' },
+    { id: 'discount10', label: '-10% Desc.' },
+    { id: 'wholesale15', label: '-15% May.' },
+    { id: 'special15', label: '+15% Esp.' },
+  ];
   protected readonly deleteSaleId = signal<string | null>(null);
   protected readonly deleteSaleBackendId = signal<number | null>(null);
   protected readonly isGroupModalOpen = signal(false);
@@ -153,6 +168,52 @@ export class SalesView implements OnInit {
   protected readonly avgTicketFormatted = computed(() =>
     Math.round(this.avgTicket()).toLocaleString('es-CO'),
   );
+
+  protected readonly editSelectedProduct = computed(() => {
+    const form = this.editForm();
+    if (!form) return undefined;
+    return this.products().find((p) => p.reference === form.product);
+  });
+
+  protected readonly editBasePrice = computed(
+    () => this.editSelectedProduct()?.salePrice ?? this.editForm()?.baseUnitPrice ?? this.editForm()?.unitPrice ?? 0,
+  );
+
+  protected readonly editCostPrice = computed(() => {
+    const prod = this.editSelectedProduct();
+    if (prod) return prod.purchasePrice ?? Math.round(prod.salePrice * 0.6);
+    const form = this.editForm();
+    if (form?.costUnitPrice != null) return form.costUnitPrice;
+    return Math.round(this.editBasePrice() * 0.6);
+  });
+
+  protected readonly editProductVariants = computed<ProductPriceVariant[]>(() => {
+    const prod = this.editSelectedProduct();
+    return (prod?.priceVariants ?? []) as unknown as ProductPriceVariant[];
+  });
+
+  protected readonly editTotalAmount = computed(() => {
+    const form = this.editForm();
+    if (!form) return 0;
+    return Math.max(1, form.quantity) * form.unitPrice;
+  });
+
+  protected readonly editSaleProfit = computed(() => {
+    const form = this.editForm();
+    if (!form) return 0;
+    return this.editTotalAmount() - Math.max(1, form.quantity) * this.editCostPrice();
+  });
+
+  protected readonly editSaleMargin = computed(() => {
+    const total = this.editTotalAmount();
+    return total > 0 ? (this.editSaleProfit() / total) * 100 : 0;
+  });
+
+  protected readonly editVarianceVsBase = computed(() => {
+    const form = this.editForm();
+    if (!form) return 0;
+    return (form.unitPrice - this.editBasePrice()) * Math.max(1, form.quantity);
+  });
 
   constructor() {
     effect(() => {
@@ -194,6 +255,9 @@ export class SalesView implements OnInit {
 
   private static mapSale(s: SaleResponse): SaleRecord {
     const firstItem = s.items[0];
+    const total = s.total;
+    const profit = s.profit ?? undefined;
+    const profitMargin = s.profitMargin ?? (profit != null && total > 0 ? Number(((profit / total) * 100).toFixed(1)) : undefined);
     return {
       id: s.code ?? String(s.id),
       backendId: s.id,
@@ -201,7 +265,10 @@ export class SalesView implements OnInit {
       product: firstItem?.productName ?? '(varios)',
       quantity: firstItem?.quantity ?? s.items.reduce((sum, i) => sum + i.quantity, 0),
       unitPrice: firstItem?.unitPrice ?? 0,
-      total: s.total,
+      priceVariantLabel: firstItem?.priceVariantLabel ?? undefined,
+      profit,
+      profitMargin,
+      total,
       date: s.date,
       code: s.code,
       status: s.status === 'CANCELLED' ? 'Reembolsado' : s.amountDue > 0 ? 'Pendiente' : 'Completado',
@@ -274,12 +341,14 @@ export class SalesView implements OnInit {
         break;
       }
     }
+    this.activeDatePreset.set(preset);
     this.isDatePickerOpen.set(false);
   }
 
   protected clearDateFilter(): void {
     this.dateFrom.set(null);
     this.dateTo.set(null);
+    this.activeDatePreset.set(null);
     this.isDatePickerOpen.set(false);
   }
 
@@ -480,7 +549,41 @@ export class SalesView implements OnInit {
 
   protected openEditModal(sale: SaleRecord): void {
     this.editModalAnimatingOut.set(false);
-    this.editForm.set({ ...sale });
+    const metrics = this.getSaleMetrics(sale);
+    const prod = this.products().find((p) => p.reference === sale.product);
+    const base = metrics.basePrice;
+    const price = metrics.unitPrice;
+
+    let detectedVariantId: EditPriceVariantId = 'custom';
+    let detectedCustomLabel: string | null = null;
+    const customVariants = (prod?.priceVariants ?? []) as Array<{ label: string; price: number }>;
+    const matchedCustom = customVariants.find(
+      (v) => v.label === metrics.variantLabel || Number(v.price) === price,
+    );
+
+    if (matchedCustom && metrics.variantLabel === matchedCustom.label) {
+      detectedVariantId = 'custom';
+      detectedCustomLabel = matchedCustom.label;
+    } else if (price === base) {
+      detectedVariantId = 'base';
+    } else if (price === Math.round(base * 0.9)) {
+      detectedVariantId = 'discount10';
+    } else if (price === Math.round(base * 0.85)) {
+      detectedVariantId = 'wholesale15';
+    } else if (price === Math.round(base * 1.15)) {
+      detectedVariantId = 'special15';
+    }
+
+    this.editVariantId.set(detectedVariantId);
+    this.editSelectedCustomVariantLabel.set(detectedCustomLabel);
+    this.editForm.set({
+      ...sale,
+      unitPrice: price,
+      baseUnitPrice: base,
+      costUnitPrice: metrics.costUnit,
+      total: sale.quantity * price,
+      priceVariantLabel: metrics.variantLabel,
+    });
     this.loadCustomers();
     this.loadProducts();
   }
@@ -544,6 +647,69 @@ export class SalesView implements OnInit {
     this.editForm.set(next);
   }
 
+  protected selectEditBaseVariantFromCustomRow(): void {
+    const base = this.editBasePrice();
+    this.editVariantId.set('base');
+    this.editSelectedCustomVariantLabel.set(null);
+    this.patchEditForm({
+      unitPrice: base,
+      baseUnitPrice: base,
+      costUnitPrice: this.editCostPrice(),
+      priceVariantLabel: 'Precio Base',
+    });
+  }
+
+  protected selectEditCustomVariant(variant: ProductPriceVariant): void {
+    this.editVariantId.set('custom');
+    this.editSelectedCustomVariantLabel.set(variant.label);
+    this.patchEditForm({
+      unitPrice: variant.price,
+      baseUnitPrice: this.editBasePrice(),
+      costUnitPrice: this.editCostPrice(),
+      priceVariantLabel: variant.label,
+    });
+  }
+
+  protected selectEditPresetVariant(id: EditPriceVariantId): void {
+    this.editSelectedCustomVariantLabel.set(null);
+    this.editVariantId.set(id);
+    const base = this.editBasePrice();
+    let price = base;
+    let label = 'Precio Base';
+    if (id === 'discount10') {
+      price = Math.round(base * 0.9);
+      label = 'Descuento (-10%)';
+    } else if (id === 'wholesale15') {
+      price = Math.round(base * 0.85);
+      label = 'Mayorista (-15%)';
+    } else if (id === 'special15') {
+      price = Math.round(base * 1.15);
+      label = 'Especial (+15%)';
+    }
+    this.patchEditForm({
+      unitPrice: price,
+      baseUnitPrice: base,
+      costUnitPrice: this.editCostPrice(),
+      priceVariantLabel: label,
+    });
+  }
+
+  protected onEditUnitPriceChange(val: number): void {
+    const clean = Math.max(0, Number(val) || 0);
+    const base = this.editBasePrice();
+    const diffPct = base > 0 ? Math.round(((clean - base) / base) * 100) : 0;
+    const label =
+      clean === base ? 'Precio Base' : diffPct > 0 ? `Especial (+${diffPct}%)` : `Descuento (${diffPct}%)`;
+    this.editSelectedCustomVariantLabel.set(null);
+    this.editVariantId.set('custom');
+    this.patchEditForm({
+      unitPrice: clean,
+      baseUnitPrice: base,
+      costUnitPrice: this.editCostPrice(),
+      priceVariantLabel: label,
+    });
+  }
+
   protected onEditProductChange(productName: string): void {
     const current = this.editForm();
     if (!current) return;
@@ -554,6 +720,7 @@ export class SalesView implements OnInit {
     }
 
     const unitPrice = product.salePrice ?? 0;
+    const costUnitPrice = product.purchasePrice ?? Math.round(unitPrice * 0.6);
     const total = current.quantity * unitPrice;
     const amountPaid = current.amountPaid ?? 0;
 
@@ -574,10 +741,15 @@ export class SalesView implements OnInit {
       amountDue = total - amountPaid;
     }
 
+    this.editVariantId.set('base');
+    this.editSelectedCustomVariantLabel.set(null);
     this.editForm.set({
       ...current,
       product: product.reference,
       unitPrice,
+      baseUnitPrice: unitPrice,
+      costUnitPrice,
+      priceVariantLabel: 'Precio Base',
       total,
       paymentStatus,
       amountPaid: nextPaid,
@@ -585,26 +757,68 @@ export class SalesView implements OnInit {
     });
   }
 
+  private getEditVariantLabel(form: SaleRecord): string {
+    const customLabel = this.editSelectedCustomVariantLabel();
+    if (customLabel) return customLabel;
+    const base = this.editBasePrice();
+    if (form.unitPrice === base) return 'Precio Base';
+    const vId = this.editVariantId();
+    if (vId === 'discount10') return 'Descuento (-10%)';
+    if (vId === 'wholesale15') return 'Mayorista (-15%)';
+    if (vId === 'special15') return 'Especial (+15%)';
+    const diffPct = base > 0 ? Math.round(((form.unitPrice - base) / base) * 100) : 0;
+    return diffPct > 0 ? `Especial (+${diffPct}%)` : `Descuento (${diffPct}%)`;
+  }
+
   protected saveEdit(): void {
     const form = this.editForm();
     if (!form || this.isSavingEdit()) return;
 
-    const customer = this.customers().find((c) => c.name === form.client);
-    const payload = {
-      customerId: customer?.id,
-      customerName: form.client,
-      date: form.date,
-      amountPaid: form.amountPaid ?? 0,
-      notes: form.notes ?? '',
+    const variantLabel = this.getEditVariantLabel(form);
+    const baseUnitPrice = this.editBasePrice();
+    const costUnitPrice = this.editCostPrice();
+    const updatedForm: SaleRecord = {
+      ...form,
+      total: form.quantity * form.unitPrice,
+      baseUnitPrice,
+      costUnitPrice,
+      priceVariantLabel: variantLabel,
+      profit: this.editSaleProfit(),
+      profitMargin: Number(this.editSaleMargin().toFixed(1)),
     };
 
-    if (form.backendId) {
+    const customer = this.customers().find((c) => c.name === updatedForm.client);
+    const selectedProduct = this.products().find((p) => p.reference === updatedForm.product);
+    const selectedRealVariant = (selectedProduct?.priceVariants ?? []).find((v: any) => v.label === variantLabel);
+    const payload = {
+      customerId: customer?.id,
+      customerName: updatedForm.client,
+      date: updatedForm.date,
+      amountPaid: updatedForm.amountPaid ?? 0,
+      notes: updatedForm.notes ?? '',
+      ...(selectedProduct ? {
+        items: [{
+          productId: selectedProduct.id,
+          quantity: Math.max(1, updatedForm.quantity),
+          ...(selectedRealVariant ? { priceVariantLabel: selectedRealVariant.label } : {}),
+        }],
+      } : {}),
+    };
+
+    this.store.setSalePriceMeta(updatedForm.code ?? updatedForm.id, {
+      unitPrice: updatedForm.unitPrice,
+      baseUnitPrice,
+      costUnitPrice,
+      priceVariantLabel: variantLabel,
+    });
+
+    if (updatedForm.backendId) {
       this.isSavingEdit.set(true);
-      this.api.update(form.backendId, payload)
+      this.api.update(updatedForm.backendId, payload)
         .pipe(finalize(() => this.isSavingEdit.set(false)))
         .subscribe({
           next: () => {
-            this.allSales.update((list) => list.map((s) => (s.id === form.id ? form : s)));
+            this.allSales.update((list) => list.map((s) => (s.id === updatedForm.id ? updatedForm : s)));
             this.editForm.set(null);
             this.showToast('Venta actualizada', 'success');
             this.loadSales();
@@ -616,7 +830,7 @@ export class SalesView implements OnInit {
       return;
     }
 
-    this.allSales.update((list) => list.map((s) => (s.id === form.id ? form : s)));
+    this.allSales.update((list) => list.map((s) => (s.id === updatedForm.id ? updatedForm : s)));
     this.editForm.set(null);
   }
 
@@ -643,8 +857,46 @@ export class SalesView implements OnInit {
     }
 
     this.selectedSaleIds.update((ids) => ids.filter((item) => item !== id));
+    this.store.removeSalePriceMeta(id);
     this.deleteSaleId.set(null);
     this.deleteSaleBackendId.set(null);
+  }
+
+  protected getSaleMetrics(item: SaleRecord): {
+    unitPrice: number;
+    basePrice: number;
+    costUnit: number;
+    total: number;
+    profit: number;
+    margin: number;
+    priceDiff: number;
+    variantLabel: string;
+  } {
+    const meta = this.store.getSalePriceMeta(item.code ?? item.id);
+    const prod = this.products().find((p) => p.reference === item.product);
+    const fallbackUnitPrice =
+      item.unitPrice || (item.quantity > 0 ? Math.round(item.total / item.quantity) : item.total);
+    const unitPrice = meta?.unitPrice ?? fallbackUnitPrice;
+    const total = meta ? item.quantity * unitPrice : item.total;
+    const basePrice = meta?.baseUnitPrice ?? item.baseUnitPrice ?? prod?.salePrice ?? unitPrice;
+    const costUnit =
+      meta?.costUnitPrice ?? item.costUnitPrice ?? prod?.purchasePrice ?? Math.round(basePrice * 0.6);
+    const profit = meta ? total - costUnit * item.quantity : (item.profit ?? total - costUnit * item.quantity);
+    const margin = total > 0 ? Number(((profit / total) * 100).toFixed(1)) : 0;
+    const priceDiff = (unitPrice - basePrice) * item.quantity;
+
+    let variantLabel = meta?.priceVariantLabel ?? item.priceVariantLabel;
+    if (!variantLabel) {
+      const customVariants = prod ? this.store.getProductPriceVariants(prod.id) : [];
+      const matchedCustom = customVariants.find((v) => v.price === unitPrice);
+      if (matchedCustom) {
+        variantLabel = matchedCustom.label;
+      } else {
+        variantLabel = priceDiff === 0 ? 'Precio Base' : priceDiff > 0 ? 'Sobre Base' : 'Descuento';
+      }
+    }
+
+    return { unitPrice, basePrice, costUnit, total, profit, margin, priceDiff, variantLabel };
   }
 
   protected formatMoney(value: number): string {

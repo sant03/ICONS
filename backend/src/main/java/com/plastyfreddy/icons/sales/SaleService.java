@@ -4,6 +4,8 @@ import com.plastyfreddy.icons.audit.AuditService;
 import com.plastyfreddy.icons.catalog.StockService;
 import com.plastyfreddy.icons.catalog.domain.MovementType;
 import com.plastyfreddy.icons.catalog.domain.Product;
+import com.plastyfreddy.icons.catalog.domain.ProductPriceVariant;
+import com.plastyfreddy.icons.catalog.domain.ProductPriceVariantRepository;
 import com.plastyfreddy.icons.catalog.domain.ProductRepository;
 import com.plastyfreddy.icons.notifications.NotificationService;
 import com.plastyfreddy.icons.notifications.domain.NotificationType;
@@ -32,6 +34,7 @@ public class SaleService {
     private final SequenceService sequenceService;
     private final NotificationService notificationService;
     private final AuditService auditService;
+    private final ProductPriceVariantRepository productPriceVariantRepository;
 
     @Transactional(readOnly = true)
     public Page<SaleResponse> list(String search, Long customerId, String paymentStatus,
@@ -76,6 +79,7 @@ public class SaleService {
             .build();
 
         BigDecimal subtotal = BigDecimal.ZERO;
+        BigDecimal totalCost = BigDecimal.ZERO;
 
         for (var itemReq : request.items()) {
             Product product = productRepository
@@ -86,18 +90,30 @@ public class SaleService {
                 throw new BusinessException("El producto '%s' está bloqueado".formatted(product.getReference()));
             }
 
-            BigDecimal lineTotal = product.getSalePrice().multiply(BigDecimal.valueOf(itemReq.quantity()));
+            BigDecimal unitPrice = product.getSalePrice();
+            String variantLabel = normalizeVariantLabel(itemReq.priceVariantLabel());
+            if (variantLabel != null) {
+                ProductPriceVariant variant = resolveVariant(tenantId, product.getId(), variantLabel);
+                unitPrice = variant.getPrice();
+                variantLabel = variant.getLabel();
+            }
+
+            BigDecimal lineTotal = unitPrice.multiply(BigDecimal.valueOf(itemReq.quantity()));
+            BigDecimal lineCost = (product.getPurchasePrice() != null ? product.getPurchasePrice() : BigDecimal.ZERO)
+                .multiply(BigDecimal.valueOf(itemReq.quantity()));
 
             SaleItem item = SaleItem.builder()
                 .productId(product.getId())
                 .productName(product.getReference())
                 .quantity(itemReq.quantity())
-                .unitPrice(product.getSalePrice())
+                .unitPrice(unitPrice)
                 .total(lineTotal)
+                .priceVariantLabel(variantLabel)
                 .build();
             sale.addItem(item);
 
             subtotal = subtotal.add(lineTotal);
+            totalCost = totalCost.add(lineCost);
 
             stockService.adjustStock(product.getId(), MovementType.SALE_OUT,
                 itemReq.quantity(), "SALE", null, "Venta " + code);
@@ -105,6 +121,12 @@ public class SaleService {
 
         sale.setSubtotal(subtotal);
         sale.setTotal(subtotal);
+        sale.setTotalCost(totalCost);
+        BigDecimal profit = subtotal.subtract(totalCost);
+        sale.setProfit(profit);
+        sale.setProfitMargin(subtotal.compareTo(BigDecimal.ZERO) > 0
+            ? profit.multiply(BigDecimal.valueOf(100)).divide(subtotal, 2, java.math.RoundingMode.HALF_UP)
+            : BigDecimal.ZERO);
 
         BigDecimal amountPaid = request.amountPaid() != null ? request.amountPaid() : BigDecimal.ZERO;
         sale.setAmountPaid(amountPaid);
@@ -171,12 +193,70 @@ public class SaleService {
         if (request.notes() != null) {
             sale.setNotes(request.notes());
         }
-        if (request.amountPaid() != null) {
-            BigDecimal paid = request.amountPaid();
-            sale.setAmountPaid(paid);
-            sale.setAmountDue(sale.getTotal().subtract(paid));
-            sale.setPaymentStatus(resolvePaymentStatus(paid, sale.getTotal()));
+
+        if (request.items() != null && !request.items().isEmpty()) {
+            for (SaleItem oldItem : new java.util.ArrayList<>(sale.getItems())) {
+                stockService.adjustStock(oldItem.getProductId(), MovementType.RETURN_IN,
+                    oldItem.getQuantity(), "SALE", sale.getId(),
+                    "Devolución por edición de venta " + sale.getCode());
+            }
+            sale.getItems().clear();
+
+            BigDecimal subtotal = BigDecimal.ZERO;
+            BigDecimal totalCost = BigDecimal.ZERO;
+            for (var itemReq : request.items()) {
+                Product product = productRepository
+                    .findByIdAndTenantIdAndDeletedAtIsNull(itemReq.productId(), tenantId)
+                    .orElseThrow(() -> BusinessException.notFound("Producto", itemReq.productId()));
+                if (product.isBlocked()) {
+                    throw new BusinessException("El producto '%s' está bloqueado".formatted(product.getReference()));
+                }
+
+                BigDecimal unitPrice = product.getSalePrice();
+                String variantLabel = normalizeVariantLabel(itemReq.priceVariantLabel());
+                if (variantLabel != null) {
+                    ProductPriceVariant variant = resolveVariant(tenantId, product.getId(), variantLabel);
+                    unitPrice = variant.getPrice();
+                    variantLabel = variant.getLabel();
+                }
+
+                BigDecimal lineTotal = unitPrice.multiply(BigDecimal.valueOf(itemReq.quantity()));
+                BigDecimal lineCost = (product.getPurchasePrice() != null ? product.getPurchasePrice() : BigDecimal.ZERO)
+                    .multiply(BigDecimal.valueOf(itemReq.quantity()));
+
+                SaleItem item = SaleItem.builder()
+                    .productId(product.getId())
+                    .productName(product.getReference())
+                    .quantity(itemReq.quantity())
+                    .unitPrice(unitPrice)
+                    .total(lineTotal)
+                    .priceVariantLabel(variantLabel)
+                    .build();
+                sale.addItem(item);
+                subtotal = subtotal.add(lineTotal);
+                totalCost = totalCost.add(lineCost);
+
+                stockService.adjustStock(product.getId(), MovementType.SALE_OUT,
+                    itemReq.quantity(), "SALE", sale.getId(), "Venta " + sale.getCode() + " (edición)");
+            }
+
+            sale.setSubtotal(subtotal);
+            sale.setTotal(subtotal);
+            sale.setTotalCost(totalCost);
+            BigDecimal profit = subtotal.subtract(totalCost);
+            sale.setProfit(profit);
+            sale.setProfitMargin(subtotal.compareTo(BigDecimal.ZERO) > 0
+                ? profit.multiply(BigDecimal.valueOf(100)).divide(subtotal, 2, java.math.RoundingMode.HALF_UP)
+                : BigDecimal.ZERO);
         }
+
+        BigDecimal paid = request.amountPaid() != null ? request.amountPaid() : sale.getAmountPaid();
+        if (paid.compareTo(sale.getTotal()) > 0) {
+            paid = sale.getTotal();
+        }
+        sale.setAmountPaid(paid);
+        sale.setAmountDue(sale.getTotal().subtract(paid));
+        sale.setPaymentStatus(resolvePaymentStatus(paid, sale.getTotal()));
 
         auditService.log("UPDATE", "SALES", "Sale", sale.getId(),
             "Venta actualizada: " + sale.getCode(), null);
@@ -230,15 +310,30 @@ public class SaleService {
         return PaymentStatus.NO_PAGADO;
     }
 
+    private String normalizeVariantLabel(String label) {
+        if (label == null) return null;
+        String trimmed = label.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private ProductPriceVariant resolveVariant(Long tenantId, Long productId, String label) {
+        return productPriceVariantRepository.findByTenantIdAndProductIdOrderByIdAsc(tenantId, productId).stream()
+            .filter(v -> v.getLabel() != null && v.getLabel().equalsIgnoreCase(label))
+            .findFirst()
+            .orElseThrow(() -> new BusinessException("La variante de precio '" + label + "' no existe para el producto seleccionado"));
+    }
+
     private SaleResponse toResponse(Sale s) {
         var items = s.getItems().stream()
             .map(i -> new SaleItemResponse(
                 i.getId(), i.getProductId(), i.getProductName(),
-                i.getQuantity(), i.getUnitPrice(), i.getTotal()))
+                i.getQuantity(), i.getUnitPrice(), i.getTotal(),
+                i.getPriceVariantLabel()))
             .toList();
         return new SaleResponse(
             s.getId(), s.getCode(), s.getCustomerId(), s.getCustomerName(),
             s.getDate(), s.getSubtotal(), s.getTotal(),
+            s.getTotalCost(), s.getProfit(), s.getProfitMargin(),
             s.getAmountPaid(), s.getAmountDue(),
             s.getPaymentStatus().name(), s.getStatus(), s.getNotes(),
             items, s.getCreatedAt(), s.getCreatedBy()

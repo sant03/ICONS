@@ -30,7 +30,15 @@
         </p>
       </div>
 
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <button
+          type="button"
+          (click)="isCapitalDialogOpen.set(true)"
+          class="px-4 py-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-sm hover:scale-105 active:scale-95"
+        >
+          <svg lucideWallet class="w-4 h-4"></svg>
+          <span>Capital Disponible</span>
+        </button>
         <button
           type="button"
           (click)="openScheduleDrawer()"
@@ -698,4 +706,8 @@
 </div>
 
 <app-schedule-order-drawer />
+<app-available-capital-dialog
+  [isOpen]="isCapitalDialogOpen()"
+  (closed)="isCapitalDialogOpen.set(false)"
+/>
 }

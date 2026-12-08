@@ -4,8 +4,10 @@ import {
   ElementRef,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import {
@@ -28,6 +30,15 @@ import { AppStore } from '../../core/state/app-store';
 import { ScrollRevealDirective } from '../../shared/directives/scroll-reveal.directive';
 import { DashboardApi, DashboardStats } from '../../core/api';
 import { AuditApi, AuditLogResponse } from '../../core/api/audit.api';
+import {
+  OrderItem,
+  ProductCatalogItem,
+  PurchaseOrder,
+  SaleRecord,
+} from '../../core/models/types';
+import { ProfitabilityCard } from './profitability-card/profitability-card';
+import { AvailableCapitalCard } from './available-capital-card/available-capital-card';
+import { FinancialOverviewService } from '../../core/services/financial-overview.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -47,6 +58,8 @@ import { AuditApi, AuditLogResponse } from '../../core/api/audit.api';
     LucideHandshake,
     LucideFileText,
     ScrollRevealDirective,
+    ProfitabilityCard,
+    AvailableCapitalCard,
   ],
   templateUrl: './dashboard.html',
 })
@@ -54,9 +67,27 @@ export class Dashboard implements AfterViewInit, OnInit {
   protected readonly store = inject(AppStore);
   private readonly dashboardApi = inject(DashboardApi);
   private readonly auditApi = inject(AuditApi);
+  private readonly financialOverview = inject(FinancialOverviewService);
 
   protected readonly stats = signal<DashboardStats | null>(null);
   protected readonly recentActivities = signal<AuditLogResponse[]>([]);
+
+  protected readonly todaySales = signal<SaleRecord[]>([]);
+  protected readonly historicalSales = signal<SaleRecord[]>([]);
+  protected readonly orders = signal<OrderItem[]>([]);
+  protected readonly purchaseOrders = signal<PurchaseOrder[]>([]);
+  protected readonly products = signal<ProductCatalogItem[]>([]);
+
+  private initialized = false;
+
+  constructor() {
+    effect(() => {
+      this.store.saleCreatedTick();
+      if (this.initialized) {
+        untracked(() => this.loadDashboardData());
+      }
+    });
+  }
 
   protected readonly modulesContainer = viewChild<ElementRef<HTMLDivElement>>('modulesContainer');
   protected readonly canScrollLeft = signal(false);
@@ -76,6 +107,11 @@ export class Dashboard implements AfterViewInit, OnInit {
   ];
 
   ngOnInit(): void {
+    this.initialized = true;
+    this.loadDashboardData();
+  }
+
+  private loadDashboardData(): void {
     this.dashboardApi.getStats().subscribe({
       next: (data) => {
         this.stats.set(data);
@@ -84,6 +120,14 @@ export class Dashboard implements AfterViewInit, OnInit {
     this.auditApi.recent().subscribe({
       next: (items) => this.recentActivities.set(items ?? []),
       error: () => this.recentActivities.set([]),
+    });
+
+    this.financialOverview.loadSnapshot().subscribe((snapshot) => {
+      this.products.set(snapshot.products);
+      this.todaySales.set(snapshot.todaySales);
+      this.historicalSales.set(snapshot.historicalSales);
+      this.orders.set(snapshot.orders);
+      this.purchaseOrders.set(snapshot.purchaseOrders);
     });
   }
 

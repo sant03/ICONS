@@ -39,4 +39,7 @@ public class CustomerOrderItem {
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal total;
+
+    @Column(name = "price_variant_label", length = 80)
+    private String priceVariantLabel;
 }

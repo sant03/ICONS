@@ -1,4 +1,4 @@
-import { NgTemplateOutlet } from '@angular/common';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -39,6 +39,13 @@ import {
   CreateDailyCloseRequest,
 } from '../../core/api';
 import { AuthService } from '../../core/auth/auth.service';
+import { AppStore } from '../../core/state/app-store';
+import {
+  EMPTY_FINANCIAL_SNAPSHOT,
+  FinancialOverviewService,
+  FinancialSnapshot,
+} from '../../core/services/financial-overview.service';
+import { ProfitabilityCard } from '../dashboard/profitability-card/profitability-card';
 
 interface UnifiedIncomeRow {
   id: string;
@@ -50,6 +57,8 @@ interface UnifiedIncomeRow {
   isPaid: boolean;
   statusLabel: string;
   amount: number;
+  profit: number;
+  profitMargin: number;
   isToday: boolean;
   isThisWeek: boolean;
 }
@@ -58,6 +67,7 @@ interface UnifiedIncomeRow {
   selector: 'app-reconciliation-view',
   imports: [
     FormsModule,
+    DecimalPipe,
     NgTemplateOutlet,
     LucideArrowLeft,
     LucideCalculator,
@@ -76,11 +86,14 @@ interface UnifiedIncomeRow {
     LucideX,
     SwipeDismissDirective,
     CustomDatePickerComponent,
+    ProfitabilityCard,
   ],
   host: { class: 'flex-1 min-h-0 flex flex-col overflow-hidden' },
   templateUrl: './reconciliation-view.html',
 })
 export class ReconciliationView implements OnInit {
+  protected readonly store = inject(AppStore);
+  private readonly financialOverview = inject(FinancialOverviewService);
   private readonly router = inject(Router);
   private readonly salesApi = inject(SalesApi);
   private readonly ordersApi = inject(OrdersApi);
@@ -97,6 +110,7 @@ export class ReconciliationView implements OnInit {
 
   protected readonly sales = signal<SaleResponse[]>([]);
   protected readonly orders = signal<CustomerOrderResponse[]>([]);
+  protected readonly financialSnapshot = signal<FinancialSnapshot>(EMPTY_FINANCIAL_SNAPSHOT);
 
   protected readonly period = signal<'daily' | 'weekly' | 'all'>('daily');
   protected readonly sourceFilter = signal<'all' | 'Venta' | 'Pedido' | 'pending'>('all');
@@ -127,35 +141,48 @@ export class ReconciliationView implements OnInit {
 
     const saleRows: UnifiedIncomeRow[] = this.sales()
       .filter(s => s.status !== 'CANCELLED')
-      .map(s => ({
-        id: `sale-${s.id}`,
-        reference: `#VT-${s.code}`,
-        source: 'Venta' as const,
-        client: s.customerName,
-        detail: s.items.map(i => `${i.productName} (${i.quantity})`).join(', ') || 'Venta directa',
-        date: s.date,
-        isPaid: s.paymentStatus === 'PAGADO',
-        statusLabel: s.paymentStatus === 'PAGADO' ? 'Pagado' : s.paymentStatus === 'PARCIAL' ? 'Parcial' : 'Pendiente',
-        amount: s.total,
-        isToday: s.date === today,
-        isThisWeek: s.date >= weekAgoStr,
-      }));
+      .map(s => {
+        const cost = s.totalCost ?? 0;
+        const profit = s.profit ?? (s.total - cost);
+        const profitMargin = s.profitMargin ?? (s.total > 0 ? Math.round((profit / s.total) * 1000) / 10 : 0);
+        return {
+          id: `sale-${s.id}`,
+          reference: `#VT-${s.code}`,
+          source: 'Venta' as const,
+          client: s.customerName,
+          detail: s.items.map(i => `${i.productName} (${i.quantity})`).join(', ') || 'Venta directa',
+          date: s.date,
+          isPaid: s.paymentStatus === 'PAGADO',
+          statusLabel: s.paymentStatus === 'PAGADO' ? 'Pagado' : s.paymentStatus === 'PARCIAL' ? 'Parcial' : 'Pendiente',
+          amount: s.total,
+          profit,
+          profitMargin,
+          isToday: s.date === today,
+          isThisWeek: s.date >= weekAgoStr,
+        };
+      });
 
     const orderRows: UnifiedIncomeRow[] = this.orders()
       .filter(o => o.status !== 'CANCELLED')
-      .map(o => ({
-        id: `order-${o.id}`,
-        reference: o.code,
-        source: 'Pedido' as const,
-        client: o.customerName,
-        detail: `${o.totalUnits} unidades`,
-        date: o.date,
-        isPaid: o.status === 'COMPLETED' || o.paymentStatus === 'Pagado',
-        statusLabel: o.paymentStatus || o.status,
-        amount: o.totalAmount,
-        isToday: o.date === today,
-        isThisWeek: o.date >= weekAgoStr,
-      }));
+      .map(o => {
+        const profit = o.profit ?? 0;
+        const profitMargin = o.profitMargin ?? (o.totalAmount > 0 ? Math.round((profit / o.totalAmount) * 1000) / 10 : 0);
+        return {
+          id: `order-${o.id}`,
+          reference: o.code,
+          source: 'Pedido' as const,
+          client: o.customerName,
+          detail: `${o.totalUnits} unidades`,
+          date: o.date,
+          isPaid: o.status === 'COMPLETED' || o.paymentStatus === 'Pagado',
+          statusLabel: o.paymentStatus || o.status,
+          amount: o.totalAmount,
+          profit,
+          profitMargin,
+          isToday: o.date === today,
+          isThisWeek: o.date >= weekAgoStr,
+        };
+      });
 
     return [...saleRows, ...orderRows].sort((a, b) => b.date.localeCompare(a.date));
   });
@@ -203,6 +230,42 @@ export class ReconciliationView implements OnInit {
     });
   });
 
+  protected readonly filteredCardSales = computed(() => {
+    const snap = this.financialSnapshot();
+    const all = [...snap.todaySales, ...snap.historicalSales];
+    const allowed = new Set(this.visibleRows().filter(r => r.source === 'Venta').map(r => r.id.replace('sale-', '')));
+    // if source filter excludes sales, return empty
+    const source = this.sourceFilter();
+    if (source === 'Pedido') return [];
+    return all.filter(s => allowed.has(s.id));
+  });
+
+  protected readonly filteredCardOrders = computed(() => {
+    const orders = this.financialSnapshot().orders;
+    const visibleOrderRefs = new Set(this.visibleRows().filter(r => r.source === 'Pedido').map(r => r.reference));
+    const source = this.sourceFilter();
+    if (source === 'Venta') return [];
+    return orders.filter(o => visibleOrderRefs.has(o.id) || visibleOrderRefs.has(o.orderNumber));
+  });
+
+  protected readonly cardFilterLabel = computed(() => {
+    const parts: string[] = [];
+    if (this.isDateFiltered()) {
+      const from = this.filterFrom();
+      const to = this.filterTo();
+      parts.push(from && to ? `${from} a ${to}` : (from ? `Desde ${from}` : `Hasta ${to}`));
+    } else {
+      parts.push(this.periodLabels[this.period()] ?? this.period());
+    }
+    const src = this.sourceFilter();
+    if (src === 'Venta') parts.push('solo ventas');
+    if (src === 'Pedido') parts.push('solo pedidos');
+    if (src === 'pending') parts.push('solo por cobrar');
+    const q = this.searchTerm().trim();
+    if (q) parts.push(`búsqueda: "${q}"`);
+    return `Filtrado por: ${parts.join(' · ')}`;
+  });
+
   protected readonly salesCount = computed(() => this.periodRows().filter(r => r.source === 'Venta').length);
   protected readonly ordersPaidCount = computed(() => this.periodRows().filter(r => r.source === 'Pedido' && r.isPaid).length);
   protected readonly pendingCount = computed(() => this.periodRows().filter(r => !r.isPaid).length);
@@ -245,6 +308,10 @@ export class ReconciliationView implements OnInit {
         this.error.set(err?.error?.detail ?? 'Error al cargar datos');
         this.loading.set(false);
       },
+    });
+
+    this.financialOverview.loadSnapshot().subscribe({
+      next: (snap) => this.financialSnapshot.set(snap),
     });
   }
 
@@ -355,15 +422,15 @@ export class ReconciliationView implements OnInit {
   }
 
   protected exportCsv(): void {
-    const header = 'Referencia,Origen,Cliente,Detalle,Fecha,Estado,Monto\n';
+    const header = 'Referencia,Origen,Cliente,Detalle,Fecha,Estado,Monto,Rentabilidad,Margen %\n';
     const body = this.visibleRows()
-      .map(r => `${r.reference},${r.source},"${r.client}","${r.detail}",${r.date},${r.statusLabel},${r.amount}`)
+      .map(r => `${r.reference},${r.source},"${r.client}","${r.detail}",${r.date},${r.statusLabel},${r.amount},${r.profit},${r.profitMargin}`)
       .join('\n');
     const blob = new Blob([header + body], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `conciliacion_${this.period()}.csv`;
+    link.download = `historial_${this.period()}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -394,6 +461,7 @@ export class ReconciliationView implements OnInit {
         <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;color:#1f2937"><strong>${r.client}</strong><br><span style="color:#6b7280;font-size:9px">${r.detail}</span></td>
         <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;text-align:center">${badge(r)}</td>
         <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;text-align:right;font-family:monospace;font-weight:700;color:#1f2937">${this.formatMoney(r.amount)}</td>
+        <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;text-align:right;font-family:monospace;font-weight:700;color:${r.profit >= 0 ? '#059669' : '#e11d48'}">${r.profit >= 0 ? '+' : '-'}${this.formatMoney(Math.abs(r.profit))}<br><span style="font-weight:500;color:#6b7280;font-size:9px">${r.profitMargin.toFixed(1)}%</span></td>
       </tr>
     `).join('');
 
@@ -427,7 +495,7 @@ export class ReconciliationView implements OnInit {
     ` : '';
 
     const html = `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>Conciliación — ${periodLabel}</title>
+<html><head><meta charset="utf-8"><title>Historial — ${periodLabel}</title>
 <style>
   @page { size: letter; margin: 16mm 14mm; }
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -439,7 +507,7 @@ export class ReconciliationView implements OnInit {
       <div style="font-size:22px;font-weight:800;letter-spacing:-0.5px;color:#06b6d4">ICONS<span style="display:block;font-size:10px;font-weight:500;color:#6b7280;letter-spacing:1px;text-transform:uppercase;margin-top:2px">Sistema de Gestión</span></div>
     </div>
     <div style="text-align:right">
-      <h1 style="font-size:14px;font-weight:700;color:#111827;margin-bottom:2px">Conciliación y Arqueo</h1>
+      <h1 style="font-size:14px;font-weight:700;color:#111827;margin-bottom:2px">Historial de Ventas y Pedidos</h1>
       <div style="font-size:10px;color:#6b7280;font-family:monospace;margin-top:4px">${periodLabel}</div>
     </div>
   </div>
@@ -474,6 +542,7 @@ export class ReconciliationView implements OnInit {
       <th style="${thStyle};text-align:left">Cliente & Detalle</th>
       <th style="${thStyle};text-align:center">Estado</th>
       <th style="${thStyle};text-align:right">Monto</th>
+      <th style="${thStyle};text-align:right">Rentabilidad</th>
     </tr></thead>
     <tbody>${tableRows}</tbody>
   </table>

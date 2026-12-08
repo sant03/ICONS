@@ -2,6 +2,7 @@ package com.plastyfreddy.icons.catalog.dto;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 public record ProductResponse(
     Long id,
@@ -24,5 +25,6 @@ public record ProductResponse(
     String linkedProductCode,
     String linkedProductReference,
     int totalPackagesOpened,
-    Integer linkedProductStock
+    Integer linkedProductStock,
+    List<ProductPriceVariantResponse> priceVariants
 ) {}

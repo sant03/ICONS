@@ -29,7 +29,7 @@ import {
   LucideTrash2,
   LucideX,
 } from '@lucide/angular';
-import { AvatarConfig, ProductCatalogItem, ProductUnit } from '../../core/models/types';
+import { AvatarConfig, ProductCatalogItem, ProductPriceVariant, ProductUnit } from '../../core/models/types';
 import { UploadPhotoModalComponent } from '../../shared/ui/upload-photo-modal/upload-photo-modal';
 import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
 import { StorageUrlPipe } from '../../shared/pipes/resolve-storage-url.pipe';
@@ -131,6 +131,15 @@ export class ProductsView implements OnInit, AfterViewInit {
   protected readonly stock = signal(10);
   protected readonly salePrice = signal(1500);
   protected readonly purchasePrice = signal(1000);
+  protected readonly priceVariants = signal<ProductPriceVariant[]>([]);
+  protected readonly variantLabel = signal('');
+  protected readonly variantPrice = signal(0);
+  protected readonly baseProfit = computed(() => this.salePrice() - this.purchasePrice());
+  protected readonly baseMarginPct = computed(() => {
+    const price = this.salePrice();
+    const cost = this.purchasePrice();
+    return price > 0 ? ((price - cost) / price) * 100 : 0;
+  });
   protected readonly minPurchase = signal(10);
   protected readonly minStock = signal(0);
   protected readonly unit = signal<ProductUnit>('Und');
@@ -224,6 +233,7 @@ export class ProductsView implements OnInit, AfterViewInit {
     const category = p.categoryName
       ?? this.apiCategories().find((c) => c.id === p.categoryId)?.name
       ?? '';
+    const variants = (p.priceVariants ?? []).map((v) => ({ id: v.id, label: v.label, price: Number(v.price) }));
     return {
       id: String(p.id),
       name: p.reference,
@@ -231,6 +241,7 @@ export class ProductsView implements OnInit, AfterViewInit {
       stock: p.stock,
       unitPrice: p.salePrice,
       purchasePrice: p.purchasePrice,
+      priceVariants: variants.length > 0 ? variants : undefined,
       minPurchase: p.minPurchase,
       minStock: p.minStock,
       unit: (p.unit as ProductUnit) || 'Und',
@@ -317,6 +328,9 @@ export class ProductsView implements OnInit, AfterViewInit {
     this.stock.set(0);
     this.salePrice.set(0);
     this.purchasePrice.set(0);
+    this.priceVariants.set([]);
+    this.variantLabel.set('');
+    this.variantPrice.set(0);
     this.minPurchase.set(1);
     this.minStock.set(0);
     this.unit.set('Und');
@@ -337,6 +351,10 @@ export class ProductsView implements OnInit, AfterViewInit {
     this.stock.set(product.stock);
     this.salePrice.set(product.unitPrice);
     this.purchasePrice.set(product.purchasePrice);
+    const existingVariants = product.priceVariants ?? [];
+    this.priceVariants.set(existingVariants.map((v) => ({ ...v })));
+    this.variantLabel.set('');
+    this.variantPrice.set(product.unitPrice);
     this.minPurchase.set(product.minPurchase);
     this.minStock.set(product.minStock);
     this.unit.set(product.unit);
@@ -385,6 +403,9 @@ export class ProductsView implements OnInit, AfterViewInit {
     }
     const catObj = this.apiCategories().find((c) => c.name === this.category());
     const editingId = this.editingProductId();
+    const variantsToSave = this.priceVariants()
+      .map((v) => ({ label: v.label.trim(), price: Number(v.price) }))
+      .filter((v) => !!v.label && !Number.isNaN(v.price) && v.price >= 0);
     if (editingId) {
       const sel = this.selectedProduct();
       const isPackageSide = sel?.unitsPerPackage != null;
@@ -398,6 +419,7 @@ export class ProductsView implements OnInit, AfterViewInit {
         salePrice: this.salePrice(),
         unit: this.unit(),
         imageUrl: this.productImageUrl() ?? undefined,
+        priceVariants: variantsToSave,
         ...(this.sellsByPackageAndUnit() && (this.unit() === 'Pqt')
           ? { unitsPerPackage: Math.max(1, this.unitsPerPackage()) }
           : {}),
@@ -451,6 +473,7 @@ export class ProductsView implements OnInit, AfterViewInit {
         salePrice: this.salePrice(),
         unit: this.unit(),
         imageUrl: this.productImageUrl() ?? undefined,
+        priceVariants: variantsToSave,
         ...(isPackage ? {
           unitsPerPackage: Math.max(1, this.unitsPerPackage()),
           unitSalePrice: this.unitSalePrice(),
@@ -471,6 +494,39 @@ export class ProductsView implements OnInit, AfterViewInit {
       });
     }
     this.closeProductModal();
+  }
+
+  protected handleAddVariant(): void {
+    const cleanLabel = this.variantLabel().trim();
+    const price = Number(this.variantPrice());
+    if (!cleanLabel || Number.isNaN(price) || price < 0) return;
+    this.priceVariants.update((prev) => [
+      ...prev,
+      {
+        id: `var-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        label: cleanLabel,
+        price,
+      },
+    ]);
+    this.variantLabel.set('');
+    this.variantPrice.set(this.salePrice());
+  }
+
+  protected handleAddPresetVariant(label: string, multiplier: number): void {
+    const computedPrice = Math.max(0, Math.round(this.salePrice() * multiplier));
+    if (this.priceVariants().some((v) => v.label.toLowerCase() === label.toLowerCase())) return;
+    this.priceVariants.update((prev) => [
+      ...prev,
+      {
+        id: `var-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        label,
+        price: computedPrice,
+      },
+    ]);
+  }
+
+  protected removePriceVariant(id: string | number): void {
+    this.priceVariants.update((prev) => prev.filter((item) => item.id !== id));
   }
 
   protected openCategoryModal(): void {

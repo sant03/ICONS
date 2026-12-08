@@ -9,5 +9,6 @@ public record CustomerOrderItemResponse(
     String productCode,
     int quantity,
     BigDecimal unitPrice,
-    BigDecimal total
+    BigDecimal total,
+    String priceVariantLabel
 ) {}

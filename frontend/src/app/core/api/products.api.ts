@@ -3,6 +3,12 @@ import { Injectable, inject } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import { PageResponse } from './api.types';
 
+export interface ProductPriceVariantResponse {
+  id: number;
+  label: string;
+  price: number;
+}
+
 export interface ProductResponse {
   id: number;
   code: string;
@@ -25,6 +31,12 @@ export interface ProductResponse {
   linkedProductReference: string | null;
   totalPackagesOpened: number;
   linkedProductStock: number | null;
+  priceVariants?: ProductPriceVariantResponse[];
+}
+
+export interface ProductPriceVariantRequest {
+  label: string;
+  price: number;
 }
 
 export interface CreateProductRequest {
@@ -40,6 +52,7 @@ export interface CreateProductRequest {
   unitsPerPackage?: number;
   unitSalePrice?: number;
   unitPurchasePrice?: number;
+  priceVariants?: ProductPriceVariantRequest[];
 }
 
 export interface UpdateProductRequest {
@@ -53,6 +66,7 @@ export interface UpdateProductRequest {
   unit?: string;
   imageUrl?: string;
   unitsPerPackage?: number;
+  priceVariants?: ProductPriceVariantRequest[];
 }
 
 export interface StockMovementResponse {

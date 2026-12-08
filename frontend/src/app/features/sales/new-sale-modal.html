@@ -86,7 +86,9 @@
           </div>
 
           <div class="space-y-1">
-            <label class="text-xs font-semibold text-[var(--text-primary)]" for="sale-product">Producto</label>
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs font-semibold text-[var(--text-primary)]" for="sale-product">Producto</label>
+            </div>
             @if (productOptions().length > 0) {
               <!-- Desktop: grouped select with filter -->
               <div class="hidden sm:block">
@@ -97,7 +99,7 @@
                   [groupedOptions]="groupedProductOptions()"
                   [filter]="true"
                   [ngModel]="selectedProductId()"
-                  (ngModelChange)="selectedProductId.set($event)"
+                  (ngModelChange)="onProductChange($event)"
                 />
               </div>
               <!-- Mobile: bottom drawer picker -->
@@ -105,7 +107,7 @@
                 <app-product-picker-drawer
                   [products]="apiProducts()"
                   [selectedId]="selectedProductId()"
-                  (productSelected)="selectedProductId.set($event)"
+                  (productSelected)="onProductChange($event)"
                 />
               </div>
             } @else {
@@ -118,7 +120,45 @@
           @if (selectedProduct(); as prod) {
             <div class="p-2.5 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] flex items-center justify-between text-xs text-[var(--text-muted)]">
               <span>Stock: <strong class="text-[var(--text-primary)] font-mono">{{ prod.stock }}</strong></span>
-              <span>Precio: <strong class="text-cyan-500 font-mono">${{ prod.salePrice | number:'1.0-0' }}</strong></span>
+              <span>Precio Base: <strong class="text-cyan-500 font-mono">${{ prod.salePrice | number:'1.0-0' }}</strong></span>
+            </div>
+          }
+
+          <!-- Price Variant Quick Selector -->
+          @if (selectedProductVariants().length > 0) {
+            <div class="space-y-1.5">
+              <label class="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                <svg lucideTag class="w-3.5 h-3.5 text-cyan-500"></svg>
+                <span>Variante de Precio para Cliente</span>
+              </label>
+              <div class="flex flex-wrap gap-1.5 pb-1">
+                <button
+                  type="button"
+                  (click)="selectBaseVariantFromCustomRow()"
+                  [class]="
+                    'px-2.5 py-1 rounded-xl text-[11px] font-semibold border transition-colors cursor-pointer ' +
+                    (variantId() === 'base' && !selectedCustomVariantLabel()
+                      ? 'bg-cyan-500 text-white border-cyan-500 shadow-sm'
+                      : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] border-[var(--border-color)] hover:text-[var(--text-primary)]')
+                  "
+                >
+                  Base (${{ basePrice() | number:'1.0-0' }})
+                </button>
+                @for (v of selectedProductVariants(); track v.id) {
+                  <button
+                    type="button"
+                    (click)="selectCustomVariant(v)"
+                    [class]="
+                      'px-2.5 py-1 rounded-xl text-[11px] font-semibold border transition-colors cursor-pointer ' +
+                      (selectedCustomVariantLabel() === v.label
+                        ? 'bg-cyan-500 text-white border-cyan-500 shadow-sm'
+                        : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] border-[var(--border-color)] hover:text-[var(--text-primary)]')
+                    "
+                  >
+                    {{ v.label }} (${{ v.price | number:'1.0-0' }})
+                  </button>
+                }
+              </div>
             </div>
           }
 
@@ -132,16 +172,23 @@
                 min="1"
                 [max]="selectedProduct()?.stock ?? 9999"
                 [ngModel]="quantity()"
-                (ngModelChange)="quantity.set(+$event)"
-                class="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] font-mono"
+                (ngModelChange)="quantity.set(+$event > 0 ? +$event : 1)"
+                class="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] font-mono focus:outline-none focus:border-cyan-500"
               />
             </div>
 
             <div class="space-y-1">
-              <label class="text-xs font-semibold text-[var(--text-primary)]">Precio Unitario ($)</label>
-              <div class="px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-muted)] border border-[var(--border-color)] font-mono">
-                ${{ unitPrice() | number:'1.0-0' }}
-              </div>
+              <label class="text-xs font-semibold text-[var(--text-primary)]" for="sale-unit-price">Precio Unitario ($)</label>
+              <input
+                id="sale-unit-price"
+                name="unitPrice"
+                type="number"
+                min="0"
+                [ngModel]="unitPrice()"
+                readonly
+                class="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] font-mono opacity-80 cursor-not-allowed"
+              />
+              <p class="mt-1 text-[10px] text-[var(--text-muted)]">Selecciona el precio base o una variante.</p>
             </div>
           </div>
 
@@ -202,13 +249,47 @@
             ></textarea>
           </div>
 
-          <div class="p-3 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] space-y-1.5">
-            <div class="flex justify-between items-center text-xs">
-              <span class="text-[var(--text-muted)] font-semibold">Total:</span>
+          <div class="p-3.5 rounded-2xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] space-y-2 text-xs">
+            <div class="flex justify-between items-center">
+              <span class="text-[var(--text-muted)] font-semibold">Total a Cobrar:</span>
               <span class="font-mono font-black text-cyan-500 text-base">
                 ${{ totalAmount() | number:'1.0-0' }}
               </span>
             </div>
+
+            <div class="flex justify-between items-center pt-1.5 border-t border-[var(--border-color)]">
+              <span class="text-[var(--text-muted)]">Variación vs Precio Base:</span>
+              <span
+                [class]="
+                  'font-mono font-semibold flex items-center gap-0.5 ' +
+                  (varianceVsBase() > 0
+                    ? 'text-emerald-500'
+                    : varianceVsBase() < 0
+                      ? 'text-amber-500'
+                      : 'text-[var(--text-secondary)]')
+                "
+              >
+                @if (varianceVsBase() > 0) {
+                  <svg lucideArrowUpRight class="w-3 h-3"></svg>
+                }
+                @if (varianceVsBase() < 0) {
+                  <svg lucideArrowDownRight class="w-3 h-3"></svg>
+                }
+                @if (varianceVsBase() === 0) {
+                  <span>Precio Base ($0)</span>
+                } @else {
+                  <span>{{ varianceVsBase() > 0 ? '+' : '-' }}${{ (varianceVsBase() < 0 ? -varianceVsBase() : varianceVsBase()) | number:'1.0-0' }}</span>
+                }
+              </span>
+            </div>
+
+            <div class="flex justify-between items-center">
+              <span class="text-[var(--text-muted)] font-semibold">Rentabilidad Generada:</span>
+              <span [class]="'font-mono font-bold ' + (saleProfit() >= 0 ? 'text-emerald-500' : 'text-rose-500')">
+                {{ saleProfit() >= 0 ? '+' : '-' }}${{ (saleProfit() < 0 ? -saleProfit() : saleProfit()) | number:'1.0-0' }} ({{ saleMargin() | number:'1.1-1' }}%)
+              </span>
+            </div>
+
             @if (paymentMode() === 'abono') {
               <div class="flex justify-between items-center text-xs border-t border-[var(--border-color)] pt-1.5">
                 <span class="text-amber-500 font-semibold">Abonado:</span>

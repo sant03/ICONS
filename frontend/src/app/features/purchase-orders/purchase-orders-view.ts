@@ -10,18 +10,21 @@ import {
   LucidePlus,
   LucideRotateCcw,
   LucideSearch,
+  LucideWallet,
   LucideX,
 } from '@lucide/angular';
 import { PurchaseOrder } from '../../core/models/types';
 import { AppStore } from '../../core/state/app-store';
 import { AuthService } from '../../core/auth/auth.service';
 import { PurchaseOrdersApi, PurchaseOrderResponse } from '../../core/api';
+import { AvailableCapitalDialog } from '../../shared/ui/available-capital-dialog/available-capital-dialog';
 import { ScheduleOrderDrawer } from '../../shared/ui/schedule-order-drawer/schedule-order-drawer';
 
 @Component({
   selector: 'app-purchase-orders-view',
   imports: [
     FormsModule,
+    AvailableCapitalDialog,
     ScheduleOrderDrawer,
     LucideAlertCircle,
     LucideCalendar,
@@ -31,6 +34,7 @@ import { ScheduleOrderDrawer } from '../../shared/ui/schedule-order-drawer/sched
     LucidePlus,
     LucideRotateCcw,
     LucideSearch,
+    LucideWallet,
     LucideX,
   ],
   templateUrl: './purchase-orders-view.html',
@@ -51,6 +55,7 @@ export class PurchaseOrdersView implements OnInit {
   protected readonly isLoading = signal(true);
   protected readonly purchaseOrders = signal<PurchaseOrder[]>([]);
   protected readonly searchTerm = signal('');
+  protected readonly isCapitalDialogOpen = signal(false);
 
   protected readonly toastOpen = signal(false);
   protected readonly toastMessage = signal('');

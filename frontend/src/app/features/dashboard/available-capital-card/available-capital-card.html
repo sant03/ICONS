@@ -1,0 +1,170 @@
+@let m = metrics();
+<div class="p-6 rounded-3xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm flex flex-col justify-between space-y-5 hover:border-cyan-500/30 transition-all h-full">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-2xl bg-cyan-500/10 text-cyan-500 border border-cyan-500/20 flex items-center justify-center shrink-0">
+        <svg lucideWallet class="w-5 h-5"></svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h3 class="text-base font-bold text-[var(--text-primary)]">
+            Capital Disponible
+          </h3>
+          <span [class]="'px-2 py-0.5 text-[10px] font-bold rounded-full border ' + badgeClasses()">
+            {{ m.liquidityStatus.label }}
+          </span>
+        </div>
+        <p class="text-xs text-[var(--text-muted)]">
+          Liquidez neta tras descontar órdenes de compra pendientes
+        </p>
+      </div>
+    </div>
+
+    <!-- Inline Base Reserve Editor Toggle -->
+    @if (isEditingReserve()) {
+      <div class="flex items-center gap-1.5 bg-[var(--bg-tertiary)] p-1 rounded-xl border border-cyan-500/40 self-start sm:self-auto">
+        <input
+          type="number"
+          min="0"
+          [ngModel]="reserveDraft()"
+          (ngModelChange)="reserveDraft.set($event)"
+          (keydown.enter)="handleSaveReserve()"
+          class="w-28 px-2 py-1 text-xs font-mono bg-[var(--bg-card)] text-[var(--text-primary)] rounded-lg border border-[var(--border-color)] focus:outline-none focus:border-cyan-500"
+          aria-label="Base en caja y bancos"
+        />
+        <button
+          type="button"
+          (click)="handleSaveReserve()"
+          class="p-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-600 text-white cursor-pointer transition-colors"
+          title="Guardar base"
+        >
+          <svg lucideCheck class="w-3.5 h-3.5"></svg>
+        </button>
+      </div>
+    } @else {
+      <button
+        type="button"
+        (click)="startEditReserve()"
+        class="px-2.5 py-1.5 rounded-xl bg-[var(--bg-tertiary)] hover:bg-[var(--border-color)] border border-[var(--border-color)] text-[11px] font-medium text-[var(--text-secondary)] flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto"
+      >
+        <svg lucideSlidersHorizontal class="w-3 h-3 text-cyan-500"></svg>
+        <span>Ajustar Base</span>
+      </button>
+    }
+  </div>
+
+  <!-- Hero Liquidity Metric + Breakdown -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="p-4 rounded-2xl bg-gradient-to-br from-cyan-500/10 via-sky-500/5 to-transparent border border-cyan-500/20 space-y-1.5">
+      <div class="flex items-center justify-between">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-500">
+          Liquidez Inmediata Neta
+        </span>
+        <svg lucideLandmark class="w-3.5 h-3.5 text-cyan-500"></svg>
+      </div>
+      <p
+        [class]="'text-2xl font-black tracking-tight font-mono ' +
+          (m.availableCapital >= 0 ? 'text-[var(--text-primary)]' : 'text-rose-500')"
+      >
+        {{ formatCurrency(m.availableCapital) }}
+      </p>
+      <p class="text-[11px] text-[var(--text-muted)]">
+        Caja total {{ formatCurrency(m.cashInHand) }} − POs {{ formatCurrency(m.committedPOs) }}
+      </p>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2.5">
+      <div class="p-3 rounded-2xl bg-[var(--bg-tertiary)]/60 border border-[var(--border-color)] flex flex-col justify-between">
+        <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+          <span>Por Cobrar</span>
+          <svg lucideClock class="w-3 h-3 text-amber-500"></svg>
+        </div>
+        <p class="text-sm font-black font-mono text-[var(--text-primary)] mt-1">
+          {{ formatCurrency(m.accountsReceivable) }}
+        </p>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-[var(--bg-tertiary)]/60 border border-[var(--border-color)] flex flex-col justify-between">
+        <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+          <span>Inventario</span>
+          <svg lucidePackage class="w-3 h-3 text-indigo-500"></svg>
+        </div>
+        <p class="text-sm font-black font-mono text-[var(--text-primary)] mt-1">
+          {{ formatCurrency(m.inventoryValue) }}
+        </p>
+      </div>
+
+      <div class="col-span-2 px-3 py-2 rounded-xl bg-[var(--bg-tertiary)]/40 border border-[var(--border-color)] flex items-center justify-between text-[11px]">
+        <span class="text-[var(--text-muted)] flex items-center gap-1.5 min-w-0">
+          <svg lucideFileText class="w-3.5 h-3.5 text-pink-500 shrink-0"></svg>
+          <span class="truncate">Órdenes de compra comprometidas ({{ m.pendingPOCount }})</span>
+        </span>
+        <span class="font-mono font-bold text-pink-500 shrink-0 ml-2">
+          -{{ formatCurrency(m.committedPOs) }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Working Capital Allocation Bar -->
+  <div class="space-y-2">
+    <div class="flex items-center justify-between text-xs">
+      <span class="font-semibold text-[var(--text-secondary)]">
+        Distribución de Capital de Trabajo
+      </span>
+      <span class="font-mono font-bold text-[var(--text-primary)]">
+        {{ formatCurrency(m.totalWorkingCapital) }}
+      </span>
+    </div>
+
+    <div class="w-full h-3 rounded-full bg-[var(--bg-tertiary)] overflow-hidden flex border border-[var(--border-color)]">
+      <div
+        [style.width.%]="m.liquidPct"
+        class="bg-cyan-500 transition-all duration-300"
+        [title]="'Capital Líquido: ' + formatCurrency(m.availableCapital)"
+      ></div>
+      <div
+        [style.width.%]="m.receivablePct"
+        class="bg-amber-500/85 transition-all duration-300"
+        [title]="'Por Cobrar: ' + formatCurrency(m.accountsReceivable)"
+      ></div>
+      <div
+        [style.width.%]="m.inventoryPct"
+        class="bg-indigo-500/85 transition-all duration-300"
+        [title]="'Inventario Valorizado: ' + formatCurrency(m.inventoryValue)"
+      ></div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[var(--text-muted)]">
+      <span class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-cyan-500"></span>
+        Líquido ({{ m.liquidPct.toFixed(0) }}%)
+      </span>
+      <span class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-amber-500/85"></span>
+        Cartera ({{ m.receivablePct.toFixed(0) }}%)
+      </span>
+      <span class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-indigo-500/85"></span>
+        Stock ({{ m.inventoryPct.toFixed(0) }}%)
+      </span>
+    </div>
+  </div>
+
+  <!-- Footer Actions -->
+  <div class="pt-3 border-t border-[var(--border-color)] flex items-center justify-between gap-3">
+    <span class="text-[11px] text-[var(--text-muted)]">
+      Base configurada:
+      <strong class="font-mono text-[var(--text-primary)]">{{ formatCurrency(baseReserve()) }}</strong>
+    </span>
+    <button
+      type="button"
+      (click)="navigate.emit('purchase-orders')"
+      class="text-xs font-semibold text-cyan-500 hover:text-cyan-400 flex items-center gap-1 cursor-pointer"
+    >
+      <span>Ver Órdenes de Compra</span>
+      <svg lucideChevronRight class="w-3.5 h-3.5"></svg>
+    </button>
+  </div>
+</div>

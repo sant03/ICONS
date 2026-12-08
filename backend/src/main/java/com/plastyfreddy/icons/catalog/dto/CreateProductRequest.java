@@ -1,8 +1,10 @@
 package com.plastyfreddy.icons.catalog.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 public record CreateProductRequest(
     @NotBlank(message = "La referencia del producto es obligatoria")
@@ -42,5 +44,8 @@ public record CreateProductRequest(
     BigDecimal unitSalePrice,
 
     @DecimalMin(value = "0.00", message = "El precio de compra unitario no puede ser negativo")
-    BigDecimal unitPurchasePrice
+    BigDecimal unitPurchasePrice,
+
+    @Valid
+    List<ProductPriceVariantRequest> priceVariants
 ) {}

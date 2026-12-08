@@ -1,10 +1,12 @@
 package com.plastyfreddy.icons.catalog.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 public record UpdateProductRequest(
     @Size(max = 150)
@@ -36,5 +38,8 @@ public record UpdateProductRequest(
     String imageUrl,
 
     @Min(value = 1, message = "Las unidades por paquete deben ser al menos 1")
-    Integer unitsPerPackage
+    Integer unitsPerPackage,
+
+    @Valid
+    List<ProductPriceVariantRequest> priceVariants
 ) {}

@@ -11,6 +11,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.*;
+import java.util.stream.Collectors;
+
 @Service
 @RequiredArgsConstructor
 public class ProductService {
@@ -20,6 +23,7 @@ public class ProductService {
     private final StockMovementRepository stockMovementRepository;
     private final StockService stockService;
     private final AuditService auditService;
+    private final ProductPriceVariantRepository priceVariantRepository;
 
     @Transactional(readOnly = true)
     public Page<ProductResponse> list(String search, Long categoryId, Pageable pageable) {
@@ -34,12 +38,17 @@ public class ProductService {
         } else {
             page = productRepository.findByTenantIdAndDeletedAtIsNull(tenantId, pageable);
         }
-        return page.map(this::toResponse);
+
+        List<Long> ids = page.getContent().stream().map(Product::getId).toList();
+        Map<Long, List<ProductPriceVariant>> variantsByProduct = loadVariantsByProduct(tenantId, ids);
+        return page.map(p -> toResponse(p, variantsByProduct.getOrDefault(p.getId(), List.of())));
     }
 
     @Transactional(readOnly = true)
     public ProductResponse getById(Long id) {
-        return toResponse(findOrFail(id));
+        Long tenantId = TenantContext.require();
+        Product product = findOrFail(id);
+        return toResponse(product, priceVariantRepository.findByTenantIdAndProductIdOrderByIdAsc(tenantId, product.getId()));
     }
 
     @Transactional
@@ -77,9 +86,10 @@ public class ProductService {
             .build();
 
         product = productRepository.save(product);
+        List<ProductPriceVariant> variants = replacePriceVariants(tenantId, product.getId(), request.priceVariants());
         auditService.log("CREATE", "PRODUCTS", "Product", product.getId(),
             "Producto creado: " + product.getReference(), null);
-        return toResponse(product);
+        return toResponse(product, variants);
     }
 
     private ProductResponse createWithPackageVariant(CreateProductRequest request, Long tenantId, String prefix) {
@@ -132,9 +142,10 @@ public class ProductService {
         packageProduct.setLinkedProductId(unitProduct.getId());
         productRepository.save(packageProduct);
 
+        List<ProductPriceVariant> variants = replacePriceVariants(tenantId, packageProduct.getId(), request.priceVariants());
         auditService.log("CREATE", "PRODUCTS", "Product", packageProduct.getId(),
             "Producto creado: " + packageProduct.getReference(), null);
-        return toResponse(packageProduct);
+        return toResponse(packageProduct, variants);
     }
 
     @Transactional
@@ -158,7 +169,8 @@ public class ProductService {
         stockService.adjustStock(packageProductId, MovementType.PACKAGE_BREAK_OUT, quantity, "PACKAGE_BREAK", null, notes);
         stockService.adjustStock(packageProduct.getLinkedProductId(), MovementType.PACKAGE_BREAK_IN, totalUnits, "PACKAGE_BREAK", packageProductId, notes);
 
-        return toResponse(productRepository.findByIdAndTenantIdAndDeletedAtIsNull(packageProductId, tenantId).orElseThrow());
+        Product refreshed = productRepository.findByIdAndTenantIdAndDeletedAtIsNull(packageProductId, tenantId).orElseThrow();
+        return toResponse(refreshed, priceVariantRepository.findByTenantIdAndProductIdOrderByIdAsc(tenantId, refreshed.getId()));
     }
 
     @Transactional
@@ -217,7 +229,7 @@ public class ProductService {
         source.setLinkedProductId(variant.getId());
         productRepository.save(source);
 
-        return toResponse(source);
+        return toResponse(source, priceVariantRepository.findByTenantIdAndProductIdOrderByIdAsc(tenantId, source.getId()));
     }
 
     @Transactional
@@ -254,11 +266,18 @@ public class ProductService {
         if (request.imageUrl() != null) product.setImageUrl(request.imageUrl());
         if (request.unitsPerPackage() != null) product.setUnitsPerPackage(request.unitsPerPackage());
 
+        List<ProductPriceVariant> variants;
+        if (request.priceVariants() != null) {
+            variants = replacePriceVariants(tenantId, product.getId(), request.priceVariants());
+        } else {
+            variants = priceVariantRepository.findByTenantIdAndProductIdOrderByIdAsc(tenantId, product.getId());
+        }
+
         stockService.notifyStockThresholdIfNeeded(tenantId, product, previousStock, product.getStock(), previousMinStock);
 
         auditService.log("UPDATE", "PRODUCTS", "Product", product.getId(),
             "Producto actualizado: " + product.getReference(), null);
-        return toResponse(product);
+        return toResponse(product, variants);
     }
 
     @Transactional
@@ -292,6 +311,7 @@ public class ProductService {
 
         product.setLinkedProductId(null);
         product.softDelete();
+        priceVariantRepository.deleteByTenantIdAndProductId(tenantId, product.getId());
         auditService.log("DELETE", "PRODUCTS", "Product", product.getId(),
             "Producto eliminado: " + product.getReference(), null);
     }
@@ -333,7 +353,56 @@ public class ProductService {
         }
     }
 
+    private List<ProductPriceVariant> replacePriceVariants(Long tenantId, Long productId, List<ProductPriceVariantRequest> requests) {
+        priceVariantRepository.deleteByTenantIdAndProductId(tenantId, productId);
+        if (requests == null || requests.isEmpty()) {
+            return List.of();
+        }
+
+        Set<String> seen = new HashSet<>();
+        List<ProductPriceVariant> toSave = new ArrayList<>();
+        for (ProductPriceVariantRequest req : requests) {
+            if (req == null) continue;
+            String label = req.label() == null ? "" : req.label().trim();
+            if (label.isEmpty()) {
+                throw new BusinessException("El nombre de la variante de precio es obligatorio");
+            }
+            String key = label.toLowerCase(Locale.ROOT);
+            if (!seen.add(key)) {
+                throw new BusinessException("La variante de precio '" + label + "' está repetida");
+            }
+            if (req.price() == null) {
+                throw new BusinessException("El precio de la variante '" + label + "' es obligatorio");
+            }
+            ProductPriceVariant variant = ProductPriceVariant.builder()
+                .productId(productId)
+                .label(label)
+                .price(req.price())
+                .build();
+            variant.setTenantId(tenantId);
+            toSave.add(variant);
+        }
+
+        if (toSave.isEmpty()) return List.of();
+        return priceVariantRepository.saveAll(toSave);
+    }
+
+    private Map<Long, List<ProductPriceVariant>> loadVariantsByProduct(Long tenantId, List<Long> productIds) {
+        if (productIds == null || productIds.isEmpty()) return Map.of();
+        return priceVariantRepository.findByTenantIdAndProductIdInOrderByProductIdAscIdAsc(tenantId, productIds)
+            .stream()
+            .collect(Collectors.groupingBy(ProductPriceVariant::getProductId));
+    }
+
     private ProductResponse toResponse(Product p) {
+        Long tenantId = p.getTenantId() != null ? p.getTenantId() : TenantContext.get();
+        List<ProductPriceVariant> variants = tenantId == null
+            ? List.of()
+            : priceVariantRepository.findByTenantIdAndProductIdOrderByIdAsc(tenantId, p.getId());
+        return toResponse(p, variants);
+    }
+
+    private ProductResponse toResponse(Product p, List<ProductPriceVariant> variants) {
         String categoryName = null;
         if (p.getCategory() != null) {
             categoryName = p.getCategory().getName();
@@ -357,6 +426,10 @@ public class ProductService {
             totalOpened = stockMovementRepository.sumQuantityByType(tenantId, p.getId(), MovementType.PACKAGE_BREAK_OUT);
         }
 
+        List<ProductPriceVariantResponse> variantResponses = variants == null ? List.of() : variants.stream()
+            .map(v -> new ProductPriceVariantResponse(v.getId(), v.getLabel(), v.getPrice()))
+            .toList();
+
         return new ProductResponse(
             p.getId(),
             p.getCode(),
@@ -378,7 +451,8 @@ public class ProductService {
             linkedCode,
             linkedRef,
             totalOpened,
-            linkedStock
+            linkedStock,
+            variantResponses
         );
     }
 }

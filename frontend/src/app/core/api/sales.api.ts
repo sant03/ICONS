@@ -10,6 +10,7 @@ export interface SaleItemResponse {
   quantity: number;
   unitPrice: number;
   total: number;
+  priceVariantLabel?: string | null;
 }
 
 export interface SaleResponse {
@@ -20,6 +21,9 @@ export interface SaleResponse {
   date: string;
   subtotal: number;
   total: number;
+  totalCost?: number;
+  profit?: number;
+  profitMargin?: number;
   amountPaid: number;
   amountDue: number;
   paymentStatus: string;
@@ -36,7 +40,7 @@ export interface CreateSaleRequest {
   date: string;
   amountPaid: number;
   notes?: string;
-  items: { productId: number; quantity: number }[];
+  items: { productId: number; quantity: number; priceVariantLabel?: string }[];
 }
 
 export interface UpdateSaleRequest {
@@ -45,6 +49,7 @@ export interface UpdateSaleRequest {
   date?: string;
   amountPaid?: number;
   notes?: string;
+  items?: { productId: number; quantity: number; priceVariantLabel?: string }[];
 }
 
 @Injectable({ providedIn: 'root' })

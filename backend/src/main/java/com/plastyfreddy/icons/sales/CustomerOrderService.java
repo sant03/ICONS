@@ -2,6 +2,8 @@ package com.plastyfreddy.icons.sales;
 
 import com.plastyfreddy.icons.audit.AuditService;
 import com.plastyfreddy.icons.catalog.domain.Product;
+import com.plastyfreddy.icons.catalog.domain.ProductPriceVariant;
+import com.plastyfreddy.icons.catalog.domain.ProductPriceVariantRepository;
 import com.plastyfreddy.icons.catalog.domain.ProductRepository;
 import com.plastyfreddy.icons.dispatches.domain.DispatchRepository;
 import com.plastyfreddy.icons.sales.domain.*;
@@ -30,6 +32,7 @@ public class CustomerOrderService {
     private final SequenceService sequenceService;
     private final DispatchRepository dispatchRepository;
     private final AuditService auditService;
+    private final ProductPriceVariantRepository productPriceVariantRepository;
 
     @Transactional(readOnly = true)
     public Page<CustomerOrderResponse> list(String search, String status,
@@ -80,6 +83,7 @@ public class CustomerOrderService {
 
         int totalUnits = 0;
         BigDecimal totalAmount = BigDecimal.ZERO;
+        BigDecimal totalCost = BigDecimal.ZERO;
 
         if (request.items() != null && !request.items().isEmpty()) {
             StringBuilder summary = new StringBuilder();
@@ -89,7 +93,15 @@ public class CustomerOrderService {
                     .findByIdAndTenantIdAndDeletedAtIsNull(itemReq.productId(), tenantId)
                     .orElseThrow(() -> BusinessException.notFound("Producto", itemReq.productId()));
 
-                BigDecimal lineTotal = itemReq.unitPrice()
+                BigDecimal unitPrice = itemReq.unitPrice();
+                String variantLabel = normalizeVariantLabel(itemReq.priceVariantLabel());
+                if (variantLabel != null) {
+                    ProductPriceVariant variant = resolveVariant(tenantId, product.getId(), variantLabel);
+                    unitPrice = variant.getPrice();
+                    variantLabel = variant.getLabel();
+                }
+                BigDecimal lineTotal = unitPrice.multiply(BigDecimal.valueOf(itemReq.quantity()));
+                BigDecimal lineCost = (product.getPurchasePrice() != null ? product.getPurchasePrice() : BigDecimal.ZERO)
                     .multiply(BigDecimal.valueOf(itemReq.quantity()));
 
                 CustomerOrderItem item = CustomerOrderItem.builder()
@@ -97,13 +109,15 @@ public class CustomerOrderService {
                     .productName(product.getReference())
                     .productCode(product.getCode())
                     .quantity(itemReq.quantity())
-                    .unitPrice(itemReq.unitPrice())
+                    .unitPrice(unitPrice)
                     .total(lineTotal)
+                    .priceVariantLabel(variantLabel)
                     .build();
 
                 order.addItem(item);
                 totalUnits += itemReq.quantity();
                 totalAmount = totalAmount.add(lineTotal);
+                totalCost = totalCost.add(lineCost);
 
                 if (i > 0) summary.append(", ");
                 summary.append(product.getReference()).append(" × ").append(itemReq.quantity());
@@ -117,6 +131,12 @@ public class CustomerOrderService {
 
         order.setTotalUnits(totalUnits);
         order.setTotalAmount(totalAmount);
+        order.setTotalCost(totalCost);
+        BigDecimal profit = totalAmount.subtract(totalCost);
+        order.setProfit(profit);
+        order.setProfitMargin(totalAmount.compareTo(BigDecimal.ZERO) > 0
+            ? profit.multiply(BigDecimal.valueOf(100)).divide(totalAmount, 2, java.math.RoundingMode.HALF_UP)
+            : BigDecimal.ZERO);
 
         BigDecimal amountPaid = resolveAmountPaid(request.amountPaid(), paymentStatus, totalAmount);
         order.setAmountPaid(amountPaid);
@@ -201,6 +221,7 @@ public class CustomerOrderService {
         order.getItems().clear();
         int totalUnits = 0;
         BigDecimal totalAmount = BigDecimal.ZERO;
+        BigDecimal totalCost = BigDecimal.ZERO;
 
         if (request.items() != null && !request.items().isEmpty()) {
             StringBuilder summary = new StringBuilder();
@@ -210,7 +231,15 @@ public class CustomerOrderService {
                     .findByIdAndTenantIdAndDeletedAtIsNull(itemReq.productId(), tenantId)
                     .orElseThrow(() -> BusinessException.notFound("Producto", itemReq.productId()));
 
-                BigDecimal lineTotal = itemReq.unitPrice()
+                BigDecimal unitPrice = itemReq.unitPrice();
+                String variantLabel = normalizeVariantLabel(itemReq.priceVariantLabel());
+                if (variantLabel != null) {
+                    ProductPriceVariant variant = resolveVariant(tenantId, product.getId(), variantLabel);
+                    unitPrice = variant.getPrice();
+                    variantLabel = variant.getLabel();
+                }
+                BigDecimal lineTotal = unitPrice.multiply(BigDecimal.valueOf(itemReq.quantity()));
+                BigDecimal lineCost = (product.getPurchasePrice() != null ? product.getPurchasePrice() : BigDecimal.ZERO)
                     .multiply(BigDecimal.valueOf(itemReq.quantity()));
 
                 CustomerOrderItem item = CustomerOrderItem.builder()
@@ -218,13 +247,15 @@ public class CustomerOrderService {
                     .productName(product.getReference())
                     .productCode(product.getCode())
                     .quantity(itemReq.quantity())
-                    .unitPrice(itemReq.unitPrice())
+                    .unitPrice(unitPrice)
                     .total(lineTotal)
+                    .priceVariantLabel(variantLabel)
                     .build();
 
                 order.addItem(item);
                 totalUnits += itemReq.quantity();
                 totalAmount = totalAmount.add(lineTotal);
+                totalCost = totalCost.add(lineCost);
 
                 if (i > 0) summary.append(", ");
                 summary.append(product.getReference()).append(" × ").append(itemReq.quantity());
@@ -283,11 +314,16 @@ public class CustomerOrderService {
     private void recalculate(CustomerOrder order) {
         int totalUnits = 0;
         BigDecimal totalAmount = BigDecimal.ZERO;
+        BigDecimal totalCost = BigDecimal.ZERO;
 
         if (order.getItems() != null && !order.getItems().isEmpty()) {
             for (CustomerOrderItem item : order.getItems()) {
                 totalUnits += item.getQuantity();
                 totalAmount = totalAmount.add(item.getTotal());
+                Product product = productRepository.findById(item.getProductId()).orElse(null);
+                if (product != null && product.getPurchasePrice() != null) {
+                    totalCost = totalCost.add(product.getPurchasePrice().multiply(BigDecimal.valueOf(item.getQuantity())));
+                }
             }
         } else {
             for (Sale sale : order.getSales()) {
@@ -296,12 +332,19 @@ public class CustomerOrderService {
                         totalUnits += item.getQuantity();
                     }
                     totalAmount = totalAmount.add(sale.getTotal());
+                    totalCost = totalCost.add(sale.getTotalCost() != null ? sale.getTotalCost() : BigDecimal.ZERO);
                 }
             }
         }
 
         order.setTotalUnits(totalUnits);
         order.setTotalAmount(totalAmount);
+        order.setTotalCost(totalCost);
+        BigDecimal profit = totalAmount.subtract(totalCost);
+        order.setProfit(profit);
+        order.setProfitMargin(totalAmount.compareTo(BigDecimal.ZERO) > 0
+            ? profit.multiply(BigDecimal.valueOf(100)).divide(totalAmount, 2, java.math.RoundingMode.HALF_UP)
+            : BigDecimal.ZERO);
     }
 
     private BigDecimal resolveAmountPaid(BigDecimal requested, String paymentStatus, BigDecimal total) {
@@ -309,6 +352,19 @@ public class CustomerOrderService {
         if ("Pendiente".equalsIgnoreCase(paymentStatus)) return BigDecimal.ZERO;
         if (requested != null) return requested;
         return BigDecimal.ZERO;
+    }
+
+    private String normalizeVariantLabel(String label) {
+        if (label == null) return null;
+        String trimmed = label.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private ProductPriceVariant resolveVariant(Long tenantId, Long productId, String label) {
+        return productPriceVariantRepository.findByTenantIdAndProductIdOrderByIdAsc(tenantId, productId).stream()
+            .filter(v -> v.getLabel() != null && v.getLabel().equalsIgnoreCase(label))
+            .findFirst()
+            .orElseThrow(() -> new BusinessException("La variante de precio '" + label + "' no existe para el producto seleccionado"));
     }
 
     private String normalizeCustomer(Long customerId, String customerName) {
@@ -327,7 +383,8 @@ public class CustomerOrderService {
             items = o.getItems().stream()
                 .map(i -> new CustomerOrderItemResponse(
                     i.getId(), i.getProductId(), i.getProductName(), i.getProductCode(),
-                    i.getQuantity(), i.getUnitPrice(), i.getTotal()))
+                    i.getQuantity(), i.getUnitPrice(), i.getTotal(),
+                    i.getPriceVariantLabel()))
                 .toList();
         } else {
             items = o.getSales().stream()
@@ -335,13 +392,15 @@ public class CustomerOrderService {
                 .flatMap(s -> s.getItems().stream())
                 .map(si -> new CustomerOrderItemResponse(
                     si.getId(), si.getProductId(), si.getProductName(), null,
-                    si.getQuantity(), si.getUnitPrice(), si.getTotal()))
+                    si.getQuantity(), si.getUnitPrice(), si.getTotal(),
+                    si.getPriceVariantLabel()))
                 .toList();
         }
         return new CustomerOrderResponse(
             o.getId(), o.getCode(), o.getCustomerId(), o.getCustomerName(),
             o.getDate(), o.getStatus(), o.getPaymentStatus(),
             o.getTotalUnits(), o.getTotalAmount(),
+            o.getTotalCost(), o.getProfit(), o.getProfitMargin(),
             o.getAmountPaid(), o.getAmountDue(),
             o.getItemsSummary(), o.getComments(),
             o.isAvailableForDispatch(),

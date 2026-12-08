@@ -11,6 +11,7 @@ export interface CustomerOrderItemResponse {
   quantity: number;
   unitPrice: number;
   total: number;
+  priceVariantLabel?: string | null;
 }
 
 export interface CustomerOrderResponse {
@@ -23,6 +24,9 @@ export interface CustomerOrderResponse {
   paymentStatus: string | null;
   totalUnits: number;
   totalAmount: number;
+  totalCost?: number;
+  profit?: number;
+  profitMargin?: number;
   amountPaid: number;
   amountDue: number;
   itemsSummary: string | null;
@@ -37,6 +41,7 @@ export interface CreateOrderItemRequest {
   productId: number;
   quantity: number;
   unitPrice: number;
+  priceVariantLabel?: string;
 }
 
 export interface CreateOrderRequest {

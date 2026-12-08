@@ -1,0 +1,225 @@
+import { Component, computed, input, output, signal } from '@angular/core';
+import {
+  LucideArrowUpRight,
+  LucideBarChart3,
+  LucideChevronRight,
+  LucideDollarSign,
+  LucidePercent,
+  LucideTrendingUp,
+} from '@lucide/angular';
+import {
+  OrderItem,
+  ProductCatalogItem,
+  PurchaseOrder,
+  SaleRecord,
+  ViewMode,
+} from '../../../core/models/types';
+
+export type PeriodOption = 'today' | 'week' | 'month';
+
+@Component({
+  selector: 'app-profitability-card',
+  standalone: true,
+  imports: [
+    LucideTrendingUp,
+    LucideArrowUpRight,
+    LucideDollarSign,
+    LucidePercent,
+    LucideChevronRight,
+    LucideBarChart3,
+  ],
+  templateUrl: './profitability-card.html',
+})
+export class ProfitabilityCard {
+  readonly todaySales = input<SaleRecord[]>([]);
+  readonly historicalSales = input<SaleRecord[]>([]);
+  readonly orders = input<OrderItem[]>([]);
+  readonly purchaseOrders = input<PurchaseOrder[]>([]);
+  readonly products = input<ProductCatalogItem[]>([]);
+
+  /** When provided, the card uses these as the only dataset (external filter mode). */
+  readonly filteredSales = input<SaleRecord[] | null>(null);
+  readonly filteredOrders = input<OrderItem[] | null>(null);
+  readonly filterLabel = input<string>('');
+
+  readonly navigate = output<ViewMode>();
+
+  protected readonly period = signal<PeriodOption>('month');
+
+  protected readonly periodOptions: { id: PeriodOption; label: string }[] = [
+    { id: 'today', label: 'Hoy' },
+    { id: 'week', label: '7 Días' },
+    { id: 'month', label: 'Mes' },
+  ];
+
+  protected readonly usesExternalFilter = computed(
+    () => this.filteredSales() !== null || this.filteredOrders() !== null,
+  );
+
+  protected readonly metrics = computed(() => {
+    const todaySales = this.todaySales();
+    const historicalSales = this.historicalSales();
+    const orders = this.orders();
+    const purchaseOrders = this.purchaseOrders();
+    const products = this.products();
+    const period = this.period();
+    const filteredSales = this.filteredSales();
+    const filteredOrders = this.filteredOrders();
+
+    const computeSalesStats = (sales: SaleRecord[]) =>
+      sales
+        .filter((s) => s.status !== 'Reembolsado')
+        .reduce(
+          (acc, s) => {
+            const unitPrice = s.unitPrice ?? (s.quantity > 0 ? s.total / s.quantity : s.total);
+            const basePrice = s.baseUnitPrice ?? unitPrice;
+            const costUnit = s.costUnitPrice ?? Math.round(basePrice * 0.6);
+            const costTotal = costUnit * s.quantity;
+            const variantImpact = (unitPrice - basePrice) * s.quantity;
+            return {
+              revenue: acc.revenue + s.total,
+              cost: acc.cost + costTotal,
+              variantImpact: acc.variantImpact + variantImpact,
+            };
+          },
+          { revenue: 0, cost: 0, variantImpact: 0 },
+        );
+
+    const todayStats = computeSalesStats(todaySales);
+    const historicalStats = computeSalesStats(historicalSales);
+
+    const paidOrders = orders.filter(
+      (o) => o.status === 'COMPLETED' || o.paymentStatus === 'Pagado',
+    );
+    const paidOrdersTotal = paidOrders.reduce(
+      (sum, o) => sum + (o.totalAmount ?? o.units * 400),
+      0,
+    );
+    const paidOrdersCost = paidOrders.reduce((sum, o) => {
+      const amt = o.totalAmount ?? o.units * 400;
+      const prof = o.totalProfit ?? Math.round(amt * 0.4);
+      return sum + Math.max(0, amt - prof);
+    }, 0);
+
+    const pendingOrdersTotal = orders
+      .filter(
+        (o) =>
+          o.status !== 'COMPLETED' &&
+          o.status !== 'CANCELLED' &&
+          o.paymentStatus !== 'Pagado',
+      )
+      .reduce((sum, o) => sum + (o.totalAmount ?? o.units * 400), 0);
+
+    const totalPurchases = purchaseOrders.reduce((sum, po) => sum + po.total, 0);
+    const usedPurchases = purchaseOrders
+      .filter((po) => po.status === 'Usada')
+      .reduce((sum, po) => sum + po.total, 0);
+
+    let revenue = 0;
+    let costOfGoods = 0;
+    let operatingExpenses = 0;
+    let priceVariantImpact = 0;
+    let trendPct = 4.2;
+
+    if (filteredSales !== null || filteredOrders !== null) {
+      const fSales = filteredSales ?? [];
+      const fOrders = filteredOrders ?? [];
+      const fSalesStats = computeSalesStats(fSales);
+      const fPaidOrders = fOrders.filter(
+        (o) => o.status === 'COMPLETED' || o.paymentStatus === 'Pagado',
+      );
+      const fPaidOrdersTotal = fPaidOrders.reduce(
+        (sum, o) => sum + (o.totalAmount ?? o.units * 400),
+        0,
+      );
+      const fPaidOrdersCost = fPaidOrders.reduce((sum, o) => {
+        const amt = o.totalAmount ?? o.units * 400;
+        const prof = o.totalProfit ?? Math.round(amt * 0.4);
+        return sum + Math.max(0, amt - prof);
+      }, 0);
+      revenue = fSalesStats.revenue + fPaidOrdersTotal;
+      costOfGoods = fSalesStats.cost + fPaidOrdersCost;
+      priceVariantImpact = fSalesStats.variantImpact;
+      operatingExpenses = Math.round(revenue * 0.09);
+      trendPct = 0;
+    } else if (period === 'today') {
+      const orderRev = Math.round(paidOrdersTotal * 0.25);
+      revenue = todayStats.revenue + orderRev;
+      costOfGoods = todayStats.cost + Math.round(paidOrdersCost * 0.25);
+      priceVariantImpact = todayStats.variantImpact;
+      operatingExpenses = Math.round(revenue * 0.08);
+      trendPct = 6.4;
+    } else if (period === 'week') {
+      const orderRev = Math.round(paidOrdersTotal * 0.65);
+      revenue = todayStats.revenue + historicalStats.revenue + orderRev;
+      costOfGoods =
+        todayStats.cost + historicalStats.cost + Math.round(paidOrdersCost * 0.65);
+      priceVariantImpact = todayStats.variantImpact + historicalStats.variantImpact;
+      operatingExpenses = Math.round(revenue * 0.07);
+      trendPct = 3.8;
+    } else {
+      const orderRev = paidOrdersTotal + Math.round(pendingOrdersTotal * 0.4);
+      revenue = todayStats.revenue + historicalStats.revenue + orderRev;
+      const salesCost = todayStats.cost + historicalStats.cost;
+      const ordersCost =
+        paidOrdersCost + Math.round(pendingOrdersTotal * 0.4 * 0.6);
+      costOfGoods =
+        salesCost +
+        ordersCost +
+        (usedPurchases > 0 ? 0 : Math.round(totalPurchases * 0.05));
+      priceVariantImpact = todayStats.variantImpact + historicalStats.variantImpact;
+      operatingExpenses = Math.round(revenue * 0.09);
+      trendPct = 5.1;
+    }
+
+    const totalCosts = costOfGoods + operatingExpenses;
+    const netProfit = Math.max(0, revenue - totalCosts);
+    const marginPct = revenue > 0 ? (netProfit / revenue) * 100 : 0;
+    const costPct = revenue > 0 ? Math.min(100, (costOfGoods / revenue) * 100) : 0;
+    const opexPct =
+      revenue > 0 ? Math.min(100 - costPct, (operatingExpenses / revenue) * 100) : 0;
+    const profitBarPct = Math.max(0, 100 - costPct - opexPct);
+
+    const counterRevenue = filteredSales !== null || filteredOrders !== null
+      ? computeSalesStats(filteredSales ?? []).revenue
+      : todayStats.revenue + (period === 'today' ? 0 : historicalStats.revenue);
+    const counterShare =
+      revenue > 0
+        ? Math.round((counterRevenue / Math.max(1, revenue)) * 100)
+        : 45;
+    const ordersShare = Math.max(10, 100 - counterShare);
+
+    const topProducts = [...products]
+      .sort((a, b) => b.unitPrice * b.stock - a.unitPrice * a.stock)
+      .slice(0, 2);
+
+    return {
+      revenue,
+      costOfGoods,
+      operatingExpenses,
+      totalCosts,
+      netProfit,
+      marginPct,
+      costPct,
+      opexPct,
+      profitBarPct,
+      trendPct,
+      priceVariantImpact,
+      counterShare: Math.min(90, Math.max(15, counterShare)),
+      ordersShare: Math.min(85, Math.max(10, ordersShare)),
+      topProducts,
+    };
+  });
+
+  protected readonly isHealthyMargin = computed(() => this.metrics().marginPct >= 25);
+  protected readonly absVariantImpact = computed(() =>
+    Math.abs(Math.round(this.metrics().priceVariantImpact)).toLocaleString('es-CO'),
+  );
+
+  protected formatCurrency(value: number): string {
+    return `$${Math.round(value).toLocaleString('es-CO', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    })}`;
+  }
+}

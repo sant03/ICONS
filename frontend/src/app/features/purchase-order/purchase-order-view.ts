@@ -25,10 +25,12 @@ import {
   LucideSearch,
   LucideSparkles,
   LucideTrash2,
+  LucideWallet,
   LucideX,
 } from '@lucide/angular';
 import { CustomSelectComponent } from '../../shared/ui/custom-select/custom-select';
 import { CustomDatePickerComponent } from '../../shared/ui/custom-datepicker/custom-datepicker';
+import { AvailableCapitalDialog } from '../../shared/ui/available-capital-dialog/available-capital-dialog';
 import { ScheduleOrderDrawer } from '../../shared/ui/schedule-order-drawer/schedule-order-drawer';
 import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
 import { AppStore } from '../../core/state/app-store';
@@ -68,6 +70,7 @@ interface CatalogProduct {
     FormsModule,
     CustomSelectComponent,
     CustomDatePickerComponent,
+    AvailableCapitalDialog,
     ScheduleOrderDrawer,
     SwipeDismissDirective,
     LucideAlertCircle,
@@ -84,6 +87,7 @@ interface CatalogProduct {
     LucideSearch,
     LucideSparkles,
     LucideTrash2,
+    LucideWallet,
     LucideX,
   ],
   templateUrl: './purchase-order-view.html',
@@ -107,6 +111,7 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
   protected readonly isEditMode = computed(() => this.editingOrderId() !== null);
   protected readonly isLoadingOrder = signal(false);
   protected readonly isSubmitting = signal(false);
+  protected readonly isCapitalDialogOpen = signal(false);
   private readonly editSupplierFallback = signal<{ id?: number; name: string; address?: string; phone?: string; email?: string } | null>(null);
 
   private readonly apiSuppliers = signal<SupplierResponse[]>([]);

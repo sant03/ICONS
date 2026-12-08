@@ -25,7 +25,7 @@
           class="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 text-xs font-semibold flex items-center gap-1.5 hover:bg-emerald-500/20 transition-colors cursor-pointer"
         >
           <svg lucideDatabase class="w-3.5 h-3.5"></svg>
-          <span>Conciliación</span>
+          <span>Historial</span>
         </button>
         }
         @if (canEdit() && pendingCount() > 0) {
@@ -142,7 +142,7 @@
   } @else {
     <!-- Order Cards Grid -->
     <div class="relative z-10 md:flex-1 md:min-h-0 md:overflow-y-auto pr-1 pt-1 pb-2">
-      <div class="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3 sm:gap-4 pb-6">
+      <div class="grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(195px,1fr))] gap-3 sm:gap-4 pb-6">
         @for (order of filteredOrders(); track order.id) {
           @let isCompleted = order.status === 'COMPLETED';
           @let isPending = order.status === 'PENDING';
@@ -218,6 +218,19 @@
                   </span>
                 </div>
               }
+
+              @let orderProfit = getOrderProfitSummary(order);
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[9px] sm:text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase shrink-0">RENTABILIDAD</span>
+                <span
+                  [class]="
+                    'font-mono font-bold text-[10px] sm:text-xs shrink-0 ' +
+                    (orderProfit.profit >= 0 ? 'text-emerald-500' : 'text-rose-500')
+                  "
+                >
+                  {{ orderProfit.profit >= 0 ? '+' : '-' }}${{ (orderProfit.profit < 0 ? -orderProfit.profit : orderProfit.profit) | number:'1.0-0' }} ({{ orderProfit.margin }}%)
+                </span>
+              </div>
             </div>
           </div>
         } @empty {
@@ -485,7 +498,7 @@
                         [groupedOptions]="groupedProductOptions()"
                         [filter]="true"
                         [ngModel]="modalSelectedProductId()"
-                        (ngModelChange)="modalSelectedProductId.set($event)"
+                        (ngModelChange)="handleModalSelectProduct($event)"
                         placeholder="Seleccionar producto..."
                       />
                     </div>
@@ -494,43 +507,110 @@
                       <app-product-picker-drawer
                         [products]="apiProducts()"
                         [selectedId]="modalSelectedProductId()"
-                        (productSelected)="modalSelectedProductId.set($event)"
+                        (productSelected)="handleModalSelectProduct($event)"
                       />
                     </div>
                   </div>
                 </div>
 
+                <!-- Price Variant Selection for Selected Product -->
+                @if (modalSelectedProduct() && modalActiveProductVariants().length > 0) {
+                  <div class="grid grid-cols-12 items-start gap-2">
+                    <label class="col-span-3 text-xs font-semibold text-[var(--text-primary)] pt-1.5">
+                      Variante
+                    </label>
+                    <div class="col-span-9 space-y-1.5">
+                      <div class="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          (click)="selectOrderModalVariant('Precio Base', modalActiveBasePrice())"
+                          [class]="
+                            'px-2 py-1 rounded-lg text-[10px] font-semibold border cursor-pointer transition-colors ' +
+                            (modalItemVariantLabel() === 'Precio Base'
+                              ? 'bg-cyan-500 text-white border-cyan-500'
+                              : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] border-[var(--border-color)] hover:text-[var(--text-primary)]')
+                          "
+                        >
+                          Base (${{ modalActiveBasePrice() | number:'1.0-0' }})
+                        </button>
+                        @for (v of modalActiveProductVariants(); track v.id) {
+                          <button
+                            type="button"
+                            (click)="selectOrderModalCustomVariant(v)"
+                            [class]="
+                              'px-2 py-1 rounded-lg text-[10px] font-semibold border cursor-pointer transition-colors ' +
+                              (modalItemVariantLabel() === v.label
+                                ? 'bg-cyan-500 text-white border-cyan-500'
+                                : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] border-[var(--border-color)] hover:text-[var(--text-primary)]')
+                            "
+                          >
+                            {{ v.label }} (${{ v.price | number:'1.0-0' }})
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                }
+
                 <div class="grid grid-cols-12 items-center gap-2">
                   <label class="col-span-3 text-xs font-semibold text-[var(--text-primary)]">
-                    Cantidad
+                    Cant. / Precio
                   </label>
-                  <div class="col-span-9 flex items-center gap-2.5">
+                  <div class="col-span-9 flex items-center gap-2">
                     <input
                       type="number"
                       min="1"
                       name="modalItemQty"
                       [ngModel]="modalItemQty()"
                       (ngModelChange)="setModalItemQty(+$event)"
-                      class="w-24 px-3 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] font-mono font-bold focus:outline-none focus:border-cyan-500"
+                      title="Cantidad"
+                      class="w-16 sm:w-20 px-2.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] font-mono font-bold focus:outline-none focus:border-cyan-500"
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      name="modalItemUnitPrice"
+                      [ngModel]="modalItemUnitPrice()"
+                      readonly
+                      title="Precio unitario (selecciona una variante)"
+                      class="w-24 sm:w-28 px-2.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] font-mono font-bold opacity-80 cursor-not-allowed"
                     />
                     <button
                       type="button"
                       (click)="handleAddLineItem()"
-                      class="flex-1 py-2 px-4 rounded-xl bg-[#0f172a] hover:bg-[#1e293b] text-white text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                      class="flex-1 py-2 px-3 sm:px-4 rounded-xl bg-[#0f172a] hover:bg-[#1e293b] dark:bg-cyan-500 dark:hover:bg-cyan-600 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                     >
                       <svg lucidePlus class="w-3.5 h-3.5"></svg>
                       <span>Añadir</span>
                     </button>
                   </div>
                 </div>
+
+                @if (modalSelectedProduct()) {
+                  <!-- Live Preview of Line Item Profitability -->
+                  <div class="flex items-center justify-between px-3 py-1.5 rounded-xl bg-[var(--bg-tertiary)]/60 border border-[var(--border-color)] text-[11px] gap-2">
+                    <span class="text-[var(--text-muted)] truncate">
+                      Rentabilidad estimada línea ({{ modalItemQty() }} × ${{ modalItemUnitPrice() | number:'1.0-0' }}):
+                    </span>
+                    <span
+                      [class]="
+                        'font-mono font-bold shrink-0 ' +
+                        (modalPreviewProfit() >= 0 ? 'text-emerald-500' : 'text-rose-500')
+                      "
+                    >
+                      {{ modalPreviewProfit() >= 0 ? '+' : '-' }}${{ (modalPreviewProfit() < 0 ? -modalPreviewProfit() : modalPreviewProfit()) | number:'1.0-0' }} ({{ modalPreviewMargin() | number:'1.1-1' }}%)
+                    </span>
+                  </div>
+                }
               </div>
 
               <!-- Scrollable Products Table -->
               <div class="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-tertiary)]/30 overflow-hidden flex flex-col h-48">
                 <div class="grid grid-cols-12 px-3.5 py-2 bg-[var(--bg-tertiary)] border-b border-[var(--border-color)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  <span class="col-span-6">PRODUCTO</span>
-                  <span class="col-span-3 text-center">CANTIDAD</span>
-                  <span class="col-span-3 text-right">ACCIÓN</span>
+                  <span class="col-span-5">PRODUCTO / VARIANTE</span>
+                  <span class="col-span-2 text-center">CANT.</span>
+                  <span class="col-span-3 text-right">RENTABILIDAD</span>
+                  <span class="col-span-2 text-right">ACCIÓN</span>
                 </div>
 
                 <div class="flex-1 overflow-y-auto divide-y divide-[var(--border-color)]/60">
@@ -539,21 +619,33 @@
                       Selecciona un producto y haz clic en "+ Añadir" para armar el pedido.
                     </div>
                   } @else {
-                    @for (item of modalOrderLineItems(); track item.productId) {
+                    @for (item of modalOrderLineItems(); track $index) {
+                      @let lineTotal = item.quantity * item.unitPrice;
+                      @let lineProfit = item.profit;
+                      @let lineMargin = item.profitMargin;
                       <div class="grid grid-cols-12 items-center px-3.5 py-2.5 text-xs hover:bg-[var(--bg-tertiary)]/70 transition-colors">
-                        <div class="col-span-6 min-w-0 pr-2">
+                        <div class="col-span-5 min-w-0 pr-2">
                           <p class="font-semibold text-[var(--text-primary)] truncate">{{ item.name }}</p>
-                          <p class="text-[10px] font-mono text-[var(--text-muted)]">${{ (item.quantity * item.unitPrice) | number:'1.0-0' }}</p>
+                          <p class="text-[10px] font-mono text-[var(--text-muted)] truncate">
+                            {{ item.priceVariantLabel || 'Precio Base' }} · ${{ lineTotal | number:'1.0-0' }}
+                          </p>
                         </div>
-                        <div class="col-span-3 text-center font-mono font-bold text-[var(--text-primary)]">{{ item.quantity }}</div>
-                        <div class="col-span-3 flex justify-end">
+                        <div class="col-span-2 text-center font-mono font-bold text-[var(--text-primary)]">{{ item.quantity }}</div>
+                        <div class="col-span-3 text-right">
+                          <p [class]="'font-mono font-bold ' + (lineProfit >= 0 ? 'text-emerald-500' : 'text-rose-500')">
+                            {{ lineProfit >= 0 ? '+' : '-' }}${{ (lineProfit < 0 ? -lineProfit : lineProfit) | number:'1.0-0' }}
+                          </p>
+                          <p class="text-[10px] font-mono text-[var(--text-muted)]">{{ lineMargin }}% mg</p>
+                        </div>
+                        <div class="col-span-2 flex justify-end">
                           <button
                             type="button"
-                            (click)="handleRemoveLineItem(item.productId)"
+                            (click)="handleRemoveLineItem($index)"
                             class="px-2 py-1 rounded-lg bg-[var(--bg-card)] hover:bg-rose-500/15 border border-[var(--border-color)] hover:border-rose-500/30 text-[10px] font-semibold text-rose-500 flex items-center gap-1 transition-all cursor-pointer"
+                            title="Quitar producto"
+                            aria-label="Quitar producto"
                           >
                             <svg lucideTrash2 class="w-3 h-3"></svg>
-                            <span>Quitar</span>
                           </button>
                         </div>
                       </div>
@@ -564,10 +656,20 @@
 
               <!-- TOTAL Box -->
               <div class="space-y-1.5 pt-1">
-                <div class="flex items-center justify-between gap-4">
-                  <span class="text-xs font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
-                    TOTAL ({{ modalComputedTotalUnits() }} uds)
-                  </span>
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-[var(--text-muted)] block">
+                      TOTAL ({{ modalComputedTotalUnits() }} uds)
+                    </span>
+                    <span
+                      [class]="
+                        'text-[11px] font-mono font-bold ' +
+                        (modalComputedTotalProfit() >= 0 ? 'text-emerald-500' : 'text-rose-500')
+                      "
+                    >
+                      Rentabilidad Pedido: {{ modalComputedTotalProfit() >= 0 ? '+' : '-' }}${{ (modalComputedTotalProfit() < 0 ? -modalComputedTotalProfit() : modalComputedTotalProfit()) | number:'1.0-0' }} ({{ modalComputedOrderMargin() }}%)
+                    </span>
+                  </div>
                   <div class="flex-1 max-w-[200px] px-4 py-2 rounded-xl border-2 border-emerald-500/70 bg-emerald-500/5 flex items-center justify-between">
                     <span class="text-sm font-black text-emerald-500">$</span>
                     <span class="text-base font-black font-mono text-emerald-500">{{ modalComputedTotalAmount() | number:'1.0-0' }}</span>
@@ -690,12 +792,23 @@
               <span class="font-bold text-[var(--text-primary)]">{{ order.units }} Unidades</span>
             </div>
             @if (order.items?.length) {
-              <div class="py-2 border-b border-[var(--border-color)] space-y-1.5">
-                <span class="text-[var(--text-muted)] block">Productos:</span>
-                @for (item of order.items; track item.productId) {
-                  <div class="flex justify-between text-[11px]">
-                    <span class="text-[var(--text-primary)] truncate pr-2">{{ item.productName }} × {{ item.quantity }}</span>
-                    <span class="font-mono text-[var(--text-muted)] shrink-0">{{ formatMoney(item.total) }}</span>
+              <div class="p-3 rounded-xl bg-[var(--bg-tertiary)]/50 border border-[var(--border-color)] space-y-2">
+                <span class="text-[10px] font-bold uppercase text-[var(--text-muted)] block">Productos ({{ order.items?.length }}):</span>
+                @for (item of order.items; track $index) {
+                  @let itMeta = getOrderItemProfitInfo(item);
+                  <div class="flex justify-between items-center text-[11px] border-b border-[var(--border-color)]/40 last:border-0 pb-1.5 last:pb-0">
+                    <div class="min-w-0 pr-2">
+                      <p class="text-[var(--text-primary)] font-medium truncate">{{ item.productName }} × {{ item.quantity }}</p>
+                      <p class="text-[10px] text-[var(--text-muted)] font-mono truncate">
+                        {{ itMeta.priceVariantLabel }} · ${{ item.unitPrice | number:'1.0-0' }} c/u
+                      </p>
+                    </div>
+                    <div class="text-right font-mono shrink-0">
+                      <p class="text-[var(--text-primary)] font-semibold">{{ formatMoney(itMeta.total) }}</p>
+                      <p [class]="'text-[10px] font-bold ' + (itMeta.profit >= 0 ? 'text-emerald-500' : 'text-rose-500')">
+                        {{ itMeta.profit >= 0 ? '+' : '-' }}${{ (itMeta.profit < 0 ? -itMeta.profit : itMeta.profit) | number:'1.0-0' }} ({{ itMeta.profitMargin }}%)
+                      </p>
+                    </div>
                   </div>
                 }
               </div>
@@ -715,6 +828,13 @@
               <span class="text-[var(--text-muted)]">Monto Total:</span>
               <span class="font-mono font-black text-cyan-500 text-sm">
                 {{ formatMoney(order.totalAmount ?? 0) }}
+              </span>
+            </div>
+            @let detailProfit = getOrderProfitSummary(order);
+            <div class="flex justify-between py-2 border-t border-[var(--border-color)]">
+              <span class="text-[var(--text-muted)]">Rentabilidad del Pedido:</span>
+              <span [class]="'font-mono font-black text-sm ' + (detailProfit.profit >= 0 ? 'text-emerald-500' : 'text-rose-500')">
+                {{ detailProfit.profit >= 0 ? '+' : '-' }}${{ (detailProfit.profit < 0 ? -detailProfit.profit : detailProfit.profit) | number:'1.0-0' }} ({{ detailProfit.margin }}%)
               </span>
             </div>
           </div>

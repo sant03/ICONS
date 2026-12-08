@@ -43,6 +43,18 @@ public class Sale extends TenantAwareEntity {
     @Builder.Default
     private BigDecimal total = BigDecimal.ZERO;
 
+    @Column(name = "total_cost", nullable = false, precision = 12, scale = 2)
+    @Builder.Default
+    private BigDecimal totalCost = BigDecimal.ZERO;
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    @Builder.Default
+    private BigDecimal profit = BigDecimal.ZERO;
+
+    @Column(name = "profit_margin", nullable = false, precision = 5, scale = 2)
+    @Builder.Default
+    private BigDecimal profitMargin = BigDecimal.ZERO;
+
     @Column(name = "amount_paid", nullable = false, precision = 12, scale = 2)
     @Builder.Default
     private BigDecimal amountPaid = BigDecimal.ZERO;

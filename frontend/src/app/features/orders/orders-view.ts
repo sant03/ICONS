@@ -23,7 +23,7 @@ import {
   LucideUser,
   LucideX,
 } from '@lucide/angular';
-import { OrderItem } from '../../core/models/types';
+import { OrderItem, ProductPriceVariant } from '../../core/models/types';
 import { AppStore } from '../../core/state/app-store';
 import { AuthService } from '../../core/auth/auth.service';
 import { OrdersApi, CustomerOrderResponse } from '../../core/api';
@@ -38,6 +38,11 @@ interface OrderLineItem {
   code: string;
   quantity: number;
   unitPrice: number;
+  baseUnitPrice: number;
+  costUnitPrice: number;
+  priceVariantLabel: string;
+  profit: number;
+  profitMargin: number;
 }
 
 type ModalPaymentStatus = 'Pagado' | 'Pendiente' | 'Abono';
@@ -146,6 +151,8 @@ export class OrdersView implements OnInit {
   protected readonly modalComments = signal('');
   protected readonly modalSelectedProductId = signal<number | null>(null);
   protected readonly modalItemQty = signal(1);
+  protected readonly modalItemUnitPrice = signal(0);
+  protected readonly modalItemVariantLabel = signal('Precio Base');
   protected readonly modalOrderLineItems = signal<OrderLineItem[]>([]);
 
   protected readonly productOptions = computed(() =>
@@ -170,6 +177,32 @@ export class OrdersView implements OnInit {
     return id != null ? this.apiProducts().find((p) => p.id === Number(id)) : undefined;
   });
 
+  protected readonly modalActiveBasePrice = computed(() => this.modalSelectedProduct()?.salePrice ?? 0);
+
+  protected readonly modalActiveCostPrice = computed(() => {
+    const prod = this.modalSelectedProduct();
+    if (!prod) return 0;
+    return prod.purchasePrice ?? Math.round(prod.salePrice * 0.6);
+  });
+
+  protected readonly modalActiveProductVariants = computed<ProductPriceVariant[]>(() => {
+    const prod = this.modalSelectedProduct();
+    return (prod?.priceVariants ?? []) as ProductPriceVariant[];
+  });
+
+  protected readonly modalPreviewTotal = computed(
+    () => this.modalItemUnitPrice() * Math.max(1, this.modalItemQty()),
+  );
+
+  protected readonly modalPreviewProfit = computed(
+    () => (this.modalItemUnitPrice() - this.modalActiveCostPrice()) * Math.max(1, this.modalItemQty()),
+  );
+
+  protected readonly modalPreviewMargin = computed(() => {
+    const total = this.modalPreviewTotal();
+    return total > 0 ? (this.modalPreviewProfit() / total) * 100 : 0;
+  });
+
   protected readonly modalComputedTotalUnits = computed(() =>
     this.modalOrderLineItems().reduce((sum, i) => sum + i.quantity, 0),
   );
@@ -177,6 +210,18 @@ export class OrdersView implements OnInit {
   protected readonly modalComputedTotalAmount = computed(() =>
     this.modalOrderLineItems().reduce((sum, i) => sum + i.quantity * i.unitPrice, 0),
   );
+
+  protected readonly modalComputedTotalProfit = computed(() =>
+    this.modalOrderLineItems().reduce(
+      (sum, i) => sum + (i.profit ?? i.quantity * (i.unitPrice - (i.costUnitPrice ?? Math.round(i.unitPrice * 0.6)))),
+      0,
+    ),
+  );
+
+  protected readonly modalComputedOrderMargin = computed(() => {
+    const total = this.modalComputedTotalAmount();
+    return total > 0 ? Number(((this.modalComputedTotalProfit() / total) * 100).toFixed(1)) : 0;
+  });
 
   ngOnInit(): void {
     this.loadOrders();
@@ -211,6 +256,8 @@ export class OrdersView implements OnInit {
       date: o.date,
       units: o.totalUnits,
       totalAmount: o.totalAmount,
+      totalProfit: o.profit ?? undefined,
+      profitMargin: o.profitMargin ?? undefined,
       amountPaid: o.amountPaid,
       amountDue: o.amountDue,
       itemsSummary: o.itemsSummary ?? undefined,
@@ -224,6 +271,7 @@ export class OrdersView implements OnInit {
         quantity: i.quantity,
         unitPrice: i.unitPrice,
         total: i.total,
+        priceVariantLabel: i.priceVariantLabel ?? undefined,
       })),
     };
   }
@@ -292,6 +340,9 @@ export class OrdersView implements OnInit {
         productId: i.productId,
         quantity: i.quantity,
         unitPrice: i.unitPrice,
+        ...(i.priceVariantLabel && i.priceVariantLabel !== 'Precio Base' && i.priceVariantLabel !== 'Personalizado'
+          ? { priceVariantLabel: i.priceVariantLabel }
+          : {}),
       })),
     }).subscribe({
       next: () => {
@@ -386,6 +437,8 @@ export class OrdersView implements OnInit {
     this.modalComments.set('');
     this.modalSelectedProductId.set(null);
     this.modalItemQty.set(1);
+    this.modalItemUnitPrice.set(0);
+    this.modalItemVariantLabel.set('Precio Base');
     this.modalOrderLineItems.set([]);
     this.orderModalAnimatingOut.set(false);
     this.isModalOpen.set(true);
@@ -432,23 +485,77 @@ export class OrdersView implements OnInit {
     this.modalItemQty.set(Math.max(1, value));
   }
 
+  protected handleModalSelectProduct(prodId: number | null): void {
+    this.modalSelectedProductId.set(prodId);
+    const found = prodId != null ? this.apiProducts().find((p) => p.id === Number(prodId)) : undefined;
+    if (found) {
+      this.modalItemUnitPrice.set(found.salePrice);
+      this.modalItemVariantLabel.set('Precio Base');
+    } else {
+      this.modalItemUnitPrice.set(0);
+      this.modalItemVariantLabel.set('Precio Base');
+    }
+  }
+
+  protected selectOrderModalVariant(label: string, price: number): void {
+    this.modalItemUnitPrice.set(Math.max(0, Math.round(price)));
+    this.modalItemVariantLabel.set(label);
+  }
+
+  protected selectOrderModalCustomVariant(variant: ProductPriceVariant): void {
+    this.modalItemUnitPrice.set(Math.max(0, variant.price));
+    this.modalItemVariantLabel.set(variant.label);
+  }
+
+  protected onModalItemUnitPriceChange(value: number): void {
+    const val = Math.max(0, Number(value) || 0);
+    this.modalItemUnitPrice.set(val);
+    const base = this.modalActiveBasePrice();
+    if (base <= 0) {
+      this.modalItemVariantLabel.set('Personalizado');
+      return;
+    }
+    const diffPct = Math.round(((val - base) / base) * 100);
+    this.modalItemVariantLabel.set(
+      val === base ? 'Precio Base' : diffPct > 0 ? `Especial (+${diffPct}%)` : `Descuento (${diffPct}%)`,
+    );
+  }
+
   protected handleAddLineItem(): void {
     const prod = this.modalSelectedProduct();
     if (!prod) {
       this.showToast('Selecciona un producto antes de añadir', 'error');
       return;
     }
-    if (this.modalItemQty() <= 0) {
+    const qty = Math.max(1, this.modalItemQty());
+    if (qty <= 0) {
       this.showToast('La cantidad debe ser mayor a 0', 'error');
       return;
     }
 
+    const basePrice = prod.salePrice;
+    const costPrice = prod.purchasePrice ?? Math.round(basePrice * 0.6);
+    const appliedPrice = this.modalItemUnitPrice() >= 0 ? this.modalItemUnitPrice() : basePrice;
+    const variantLabel = this.modalItemVariantLabel() || 'Precio Base';
+    const lineTotal = qty * appliedPrice;
+    const lineProfit = lineTotal - qty * costPrice;
+    const lineMargin = lineTotal > 0 ? Number(((lineProfit / lineTotal) * 100).toFixed(1)) : 0;
+
     this.modalOrderLineItems.update((prev) => {
-      const existing = prev.find((i) => i.productId === prod.id);
+      const existing = prev.find(
+        (i) => i.productId === prod.id && i.unitPrice === appliedPrice && i.priceVariantLabel === variantLabel,
+      );
       if (existing) {
-        return prev.map((i) =>
-          i.productId === prod.id ? { ...i, quantity: i.quantity + this.modalItemQty() } : i
-        );
+        return prev.map((i) => {
+          if (i.productId === prod.id && i.unitPrice === appliedPrice && i.priceVariantLabel === variantLabel) {
+            const newQty = i.quantity + qty;
+            const newTotal = newQty * appliedPrice;
+            const newProfit = newTotal - newQty * costPrice;
+            const newMargin = newTotal > 0 ? Number(((newProfit / newTotal) * 100).toFixed(1)) : 0;
+            return { ...i, quantity: newQty, profit: newProfit, profitMargin: newMargin };
+          }
+          return i;
+        });
       }
       return [
         ...prev,
@@ -456,17 +563,24 @@ export class OrdersView implements OnInit {
           productId: prod.id,
           name: prod.reference,
           code: prod.code,
-          quantity: this.modalItemQty(),
-          unitPrice: prod.salePrice,
+          quantity: qty,
+          unitPrice: appliedPrice,
+          baseUnitPrice: basePrice,
+          costUnitPrice: costPrice,
+          priceVariantLabel: variantLabel,
+          profit: lineProfit,
+          profitMargin: lineMargin,
         },
       ];
     });
     this.modalSelectedProductId.set(null);
     this.modalItemQty.set(1);
+    this.modalItemUnitPrice.set(0);
+    this.modalItemVariantLabel.set('Precio Base');
   }
 
-  protected handleRemoveLineItem(productId: number): void {
-    this.modalOrderLineItems.update((prev) => prev.filter((i) => i.productId !== productId));
+  protected handleRemoveLineItem(index: number): void {
+    this.modalOrderLineItems.update((prev) => prev.filter((_, idx) => idx !== index));
   }
 
   protected updateOrderStatus(order: OrderItem, newStatus: string): void {
@@ -492,14 +606,24 @@ export class OrdersView implements OnInit {
     this.modalComments.set(order.comments ?? '');
     this.modalSelectedProductId.set(null);
     this.modalItemQty.set(1);
+    this.modalItemUnitPrice.set(0);
+    this.modalItemVariantLabel.set('Precio Base');
     this.modalOrderLineItems.set(
-      (order.items ?? []).map((i) => ({
-        productId: i.productId,
-        name: i.productName,
-        code: i.productCode ?? '',
-        quantity: i.quantity,
-        unitPrice: i.unitPrice,
-      })),
+      (order.items ?? []).map((i) => {
+        const meta = this.getOrderItemProfitInfo(i);
+        return {
+          productId: i.productId,
+          name: i.productName,
+          code: i.productCode ?? '',
+          quantity: i.quantity,
+          unitPrice: i.unitPrice,
+          baseUnitPrice: meta.baseUnitPrice,
+          costUnitPrice: meta.costUnitPrice,
+          priceVariantLabel: i.priceVariantLabel ?? meta.priceVariantLabel ?? 'Precio Base',
+          profit: meta.profit,
+          profitMargin: meta.profitMargin,
+        };
+      }),
     );
     this.detailAnimatingOut.set(false);
     this.selectedOrder.set(null);
@@ -540,6 +664,9 @@ export class OrdersView implements OnInit {
         productId: i.productId,
         quantity: i.quantity,
         unitPrice: i.unitPrice,
+        ...(i.priceVariantLabel && i.priceVariantLabel !== 'Precio Base' && i.priceVariantLabel !== 'Personalizado'
+          ? { priceVariantLabel: i.priceVariantLabel }
+          : {}),
       })),
     }).subscribe({
       next: () => {
@@ -601,6 +728,69 @@ export class OrdersView implements OnInit {
 
   protected formatMoney(value: number): string {
     return `$${value.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+  }
+
+  protected getOrderItemProfitInfo(item: {
+    productId: number;
+    quantity: number;
+    unitPrice: number;
+    baseUnitPrice?: number;
+    costUnitPrice?: number;
+    priceVariantLabel?: string;
+    profit?: number;
+    profitMargin?: number;
+    total?: number;
+  }): {
+    baseUnitPrice: number;
+    costUnitPrice: number;
+    priceVariantLabel: string;
+    profit: number;
+    profitMargin: number;
+    total: number;
+  } {
+    const prod = this.apiProducts().find((p) => p.id === item.productId);
+    const baseUnitPrice = item.baseUnitPrice ?? prod?.salePrice ?? item.unitPrice;
+    const costUnitPrice = item.costUnitPrice ?? prod?.purchasePrice ?? Math.round(item.unitPrice * 0.6);
+    const total = item.total ?? item.quantity * item.unitPrice;
+    const profit = item.profit ?? total - item.quantity * costUnitPrice;
+    const profitMargin = item.profitMargin ?? (total > 0 ? Number(((profit / total) * 100).toFixed(1)) : 0);
+
+    let priceVariantLabel = item.priceVariantLabel;
+    if (!priceVariantLabel) {
+      const variants = prod ? this.store.getProductPriceVariants(prod.id) : [];
+      const matched = variants.find((v) => v.price === item.unitPrice);
+      if (matched) {
+        priceVariantLabel = matched.label;
+      } else if (!prod || item.unitPrice === baseUnitPrice) {
+        priceVariantLabel = 'Precio Base';
+      } else {
+        const diffPct = baseUnitPrice > 0 ? Math.round(((item.unitPrice - baseUnitPrice) / baseUnitPrice) * 100) : 0;
+        if (diffPct === -10) priceVariantLabel = 'Descuento (-10%)';
+        else if (diffPct === 15) priceVariantLabel = 'Especial (+15%)';
+        else priceVariantLabel = diffPct > 0 ? `Especial (+${diffPct}%)` : `Descuento (${diffPct}%)`;
+      }
+    }
+
+    return { baseUnitPrice, costUnitPrice, priceVariantLabel, profit, profitMargin, total };
+  }
+
+  protected getOrderProfitSummary(order: OrderItem): { profit: number; margin: number } {
+    if (order.items && order.items.length > 0) {
+      let totalAmt = 0;
+      let totalProfit = 0;
+      for (const item of order.items) {
+        const info = this.getOrderItemProfitInfo(item);
+        totalAmt += info.total;
+        totalProfit += info.profit;
+      }
+      const amt = order.totalAmount ?? totalAmt;
+      const margin = amt > 0 ? Number(((totalProfit / amt) * 100).toFixed(1)) : 0;
+      return { profit: totalProfit, margin };
+    }
+    const amt = order.totalAmount || order.units * 400;
+    const profit = order.totalProfit ?? Math.round(amt * 0.4);
+    const margin = order.profitMargin ?? (amt > 0 ? Number(((profit / amt) * 100).toFixed(1)) : 0);
+    return { profit, margin };
   }
 
   private showToast(message: string, type: 'success' | 'error'): void {

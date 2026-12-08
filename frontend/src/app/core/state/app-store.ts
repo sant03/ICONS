@@ -12,6 +12,7 @@ import {
   NotificationType,
   OrderItem,
   ProductCatalogItem,
+  ProductPriceVariant,
   PurchaseOrder,
   SaleRecord,
   StaffMember,
@@ -510,6 +511,108 @@ export class AppStore {
   closeScheduleDrawer(): void {
     this.isScheduleDrawerOpen.set(false);
   }
+
+  // ── Product Price Variants (frontend persistence) ────────────
+  private static readonly PRODUCT_VARIANTS_STORAGE_KEY = 'icons_product_price_variants';
+
+  private readonly productVariantsMap = signal<Record<string, ProductPriceVariant[]>>(
+    this.loadProductVariants(),
+  );
+
+  private loadProductVariants(): Record<string, ProductPriceVariant[]> {
+    if (typeof window === 'undefined') return {};
+    try {
+      const raw = window.localStorage.getItem(AppStore.PRODUCT_VARIANTS_STORAGE_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? (parsed as Record<string, ProductPriceVariant[]>) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  getProductPriceVariants(productId: string | number | null | undefined): ProductPriceVariant[] {
+    if (productId == null) return [];
+    return this.productVariantsMap()[String(productId)] ?? [];
+  }
+
+  setProductPriceVariants(productId: string | number, variants: ProductPriceVariant[]): void {
+    const key = String(productId);
+    const next = { ...this.productVariantsMap() };
+    if (variants.length > 0) {
+      next[key] = variants.map((v) => ({ ...v }));
+    } else {
+      delete next[key];
+    }
+    this.productVariantsMap.set(next);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(AppStore.PRODUCT_VARIANTS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+  }
+
+  // ── Sale Price Variant Metadata (frontend persistence) ──────
+  private static readonly SALE_PRICE_META_STORAGE_KEY = 'icons_sale_price_meta';
+
+  private readonly salePriceMetaMap = signal<Record<string, SalePriceMeta>>(
+    this.loadSalePriceMeta(),
+  );
+
+  private loadSalePriceMeta(): Record<string, SalePriceMeta> {
+    if (typeof window === 'undefined') return {};
+    try {
+      const raw = window.localStorage.getItem(AppStore.SALE_PRICE_META_STORAGE_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? (parsed as Record<string, SalePriceMeta>) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  getSalePriceMeta(saleKey: string | number | null | undefined): SalePriceMeta | undefined {
+    if (saleKey == null) return undefined;
+    return this.salePriceMetaMap()[String(saleKey)];
+  }
+
+  setSalePriceMeta(saleKey: string | number, meta: SalePriceMeta): void {
+    const key = String(saleKey);
+    const next = { ...this.salePriceMetaMap(), [key]: { ...meta } };
+    this.salePriceMetaMap.set(next);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(AppStore.SALE_PRICE_META_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+  }
+
+  removeSalePriceMeta(saleKey: string | number | null | undefined): void {
+    if (saleKey == null) return;
+    const key = String(saleKey);
+    if (!(key in this.salePriceMetaMap())) return;
+    const next = { ...this.salePriceMetaMap() };
+    delete next[key];
+    this.salePriceMetaMap.set(next);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(AppStore.SALE_PRICE_META_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+  }
+}
+
+export interface SalePriceMeta {
+  unitPrice: number;
+  baseUnitPrice: number;
+  costUnitPrice: number;
+  priceVariantLabel: string;
 }
 
 export interface ScheduleDrawerContext {

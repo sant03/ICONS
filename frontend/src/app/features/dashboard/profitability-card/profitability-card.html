@@ -1,0 +1,186 @@
+@let m = metrics();
+<div class="p-6 rounded-3xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm flex flex-col justify-between space-y-5 hover:border-emerald-500/30 transition-all h-full">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-2xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center justify-center shrink-0">
+        <svg lucideTrendingUp class="w-5 h-5"></svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h3 class="text-base font-bold text-[var(--text-primary)]">
+            Rentabilidad del Negocio
+          </h3>
+          <span
+            [class]="'px-2 py-0.5 text-[10px] font-bold rounded-full border ' +
+              (isHealthyMargin()
+                ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+                : 'bg-amber-500/10 text-amber-500 border-amber-500/20')"
+          >
+            {{ isHealthyMargin() ? 'Margen Saludable' : 'Margen Ajustado' }}
+          </span>
+        </div>
+        <p class="text-xs text-[var(--text-muted)]">
+          {{ usesExternalFilter() ? (filterLabel() || 'Filtrado por los filtros activos') : 'Utilidad neta estimada sobre ventas y costos operativos' }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Period Selector / Filter Badge -->
+    @if (usesExternalFilter()) {
+      <div class="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-semibold text-emerald-500 self-start sm:self-auto">
+        Según filtros
+      </div>
+    } @else {
+      <div class="flex items-center gap-1 bg-[var(--bg-tertiary)] p-1 rounded-xl border border-[var(--border-color)] text-[11px] font-medium self-start sm:self-auto">
+        @for (opt of periodOptions; track opt.id) {
+          <button
+            type="button"
+            (click)="period.set(opt.id)"
+            [class]="'px-2.5 py-1 rounded-lg transition-colors cursor-pointer ' +
+              (period() === opt.id
+                ? 'bg-emerald-500 text-white font-semibold shadow-sm'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]')"
+          >
+            {{ opt.label }}
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Main KPI Row -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="p-4 rounded-2xl bg-[var(--bg-tertiary)]/60 border border-[var(--border-color)] space-y-1.5">
+      <div class="flex items-center justify-between">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+          Utilidad Neta
+        </span>
+        <svg lucideDollarSign class="w-3.5 h-3.5 text-emerald-500"></svg>
+      </div>
+      <p class="text-2xl font-black text-[var(--text-primary)] tracking-tight font-mono">
+        {{ formatCurrency(m.netProfit) }}
+      </p>
+      <p class="text-[11px] text-emerald-500 font-semibold flex items-center gap-1">
+        @if (usesExternalFilter()) {
+          <span>Calculado sobre resultados filtrados</span>
+        } @else {
+          <svg lucideArrowUpRight class="w-3.5 h-3.5"></svg>
+          <span>+{{ m.trendPct }}% vs periodo anterior</span>
+        }
+      </p>
+    </div>
+
+    <div class="p-4 rounded-2xl bg-[var(--bg-tertiary)]/60 border border-[var(--border-color)] space-y-1.5">
+      <div class="flex items-center justify-between">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+          Margen de Rentabilidad
+        </span>
+        <svg lucidePercent class="w-3.5 h-3.5 text-cyan-500"></svg>
+      </div>
+      <p class="text-2xl font-black text-[var(--text-primary)] tracking-tight font-mono">
+        {{ m.marginPct.toFixed(1) }}%
+      </p>
+      <p class="text-[11px] text-[var(--text-muted)] font-medium flex items-center gap-1">
+        <span>Meta operativa: 28.0%</span>
+      </p>
+    </div>
+  </div>
+
+  <!-- Revenue vs Costs Composition Bar -->
+  <div class="space-y-2.5">
+    <div class="flex items-center justify-between text-xs">
+      <span class="font-semibold text-[var(--text-secondary)] flex items-center gap-1.5">
+        <svg lucideBarChart3 class="w-3.5 h-3.5 text-emerald-500"></svg>
+        <span>Estructura de Ingresos ({{ formatCurrency(m.revenue) }})</span>
+      </span>
+      <span class="font-mono font-bold text-emerald-500">
+        {{ m.profitBarPct.toFixed(0) }}% utilidad
+      </span>
+    </div>
+
+    <div class="w-full h-3 rounded-full bg-[var(--bg-tertiary)] overflow-hidden flex border border-[var(--border-color)]">
+      <div
+        [style.width.%]="m.profitBarPct"
+        class="bg-emerald-500 transition-all duration-300"
+        [title]="'Utilidad Neta: ' + formatCurrency(m.netProfit)"
+      ></div>
+      <div
+        [style.width.%]="m.costPct"
+        class="bg-cyan-500/80 transition-all duration-300"
+        [title]="'Costo Mercancía: ' + formatCurrency(m.costOfGoods)"
+      ></div>
+      <div
+        [style.width.%]="m.opexPct"
+        class="bg-amber-500/80 transition-all duration-300"
+        [title]="'Gastos Operativos: ' + formatCurrency(m.operatingExpenses)"
+      ></div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-2 pt-1 text-[11px]">
+      <div class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+        <div class="truncate">
+          <span class="text-[var(--text-muted)]">Utilidad: </span>
+          <span class="font-mono font-semibold text-[var(--text-primary)]">
+            {{ formatCurrency(m.netProfit) }}
+          </span>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-cyan-500/80 shrink-0"></span>
+        <div class="truncate">
+          <span class="text-[var(--text-muted)]">Costos: </span>
+          <span class="font-mono font-semibold text-[var(--text-primary)]">
+            {{ formatCurrency(m.costOfGoods) }}
+          </span>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-amber-500/80 shrink-0"></span>
+        <div class="truncate">
+          <span class="text-[var(--text-muted)]">Gastos: </span>
+          <span class="font-mono font-semibold text-[var(--text-primary)]">
+            {{ formatCurrency(m.operatingExpenses) }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Channel Margin & Footer -->
+  <div class="pt-3 border-t border-[var(--border-color)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[var(--text-muted)]">
+      <span>
+        Mostrador:
+        <strong class="text-[var(--text-primary)] font-mono">{{ m.counterShare }}%</strong>
+      </span>
+      <span>
+        Pedidos:
+        <strong class="text-[var(--text-primary)] font-mono">{{ m.ordersShare }}%</strong>
+      </span>
+      <span>
+        Variantes:
+        <strong
+          [class]="'font-mono ' + (m.priceVariantImpact >= 0 ? 'text-emerald-500' : 'text-amber-500')"
+        >
+          {{ m.priceVariantImpact >= 0 ? '+' : '-' }}${{ absVariantImpact() }}
+        </strong>
+      </span>
+      @if (m.topProducts[0]; as topProduct) {
+        <span class="hidden xl:inline truncate max-w-[160px]">
+          Top: <strong class="text-emerald-500">{{ topProduct.name }}</strong>
+        </span>
+      }
+    </div>
+
+    <button
+      type="button"
+      (click)="navigate.emit('reconciliation')"
+      class="text-xs font-semibold text-emerald-500 hover:text-emerald-400 flex items-center gap-1 cursor-pointer self-end sm:self-auto"
+    >
+      <span>Ver historial</span>
+      <svg lucideChevronRight class="w-3.5 h-3.5"></svg>
+    </button>
+  </div>
+</div>

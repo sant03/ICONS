@@ -10,13 +10,13 @@
           <span>FINANZAS</span>
         </button>
         <span>&gt;</span>
-        <span class="text-cyan-500">CONCILIACIÓN Y ARQUEO</span>
+        <span class="text-cyan-500">HISTORIAL</span>
       </div>
       <h1 class="text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
-        Conciliación de Ventas y Pedidos
+        Historial de Ventas y Pedidos
       </h1>
       <p class="text-xs text-[var(--text-muted)]">
-        Unifica ingresos de ventas directas y pedidos para realizar el arqueo diario o semanal.
+        Consulta y unifica ingresos de ventas directas y pedidos para realizar el arqueo diario o semanal.
       </p>
     </div>
 
@@ -200,12 +200,13 @@
                 <th class="py-3 px-4">Cliente & Detalle</th>
                 <th class="py-3 px-4">Estado</th>
                 <th class="py-3 px-4 text-right">Monto</th>
+                <th class="py-3 px-4 text-right">Rentabilidad</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-[var(--border-color)] text-xs">
               @if (visibleRows().length === 0) {
                 <tr>
-                  <td colspan="5" class="py-10 px-4 text-center">
+                  <td colspan="6" class="py-10 px-4 text-center">
                     <ng-container [ngTemplateOutlet]="movementsEmptyState" />
                   </td>
                 </tr>
@@ -236,6 +237,12 @@
                     </td>
                     <td class="py-3.5 px-4 text-right font-mono font-bold text-[var(--text-primary)]">
                       {{ formatMoney(row.amount) }}
+                    </td>
+                    <td class="py-3.5 px-4 text-right">
+                      <p [class]="'font-mono font-bold ' + (row.profit >= 0 ? 'text-emerald-500' : 'text-rose-500')">
+                        {{ row.profit >= 0 ? '+' : '-' }}{{ formatMoney(row.profit < 0 ? -row.profit : row.profit) }}
+                      </p>
+                      <p class="text-[10px] font-mono text-[var(--text-muted)]">{{ row.profitMargin | number:'1.0-1' }}%</p>
                     </td>
                   </tr>
                 }
@@ -274,6 +281,12 @@
                   <span [class]="'px-2 py-0.5 rounded-full text-[10px] font-bold ' +
                     (row.isPaid ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500')">
                     {{ row.statusLabel }}
+                  </span>
+                </div>
+                <div class="flex items-center justify-between pt-1">
+                  <span class="text-[10px] text-[var(--text-muted)]">Rentabilidad</span>
+                  <span [class]="'text-[11px] font-mono font-bold ' + (row.profit >= 0 ? 'text-emerald-500' : 'text-rose-500')">
+                    {{ row.profit >= 0 ? '+' : '-' }}{{ formatMoney(row.profit < 0 ? -row.profit : row.profit) }} ({{ row.profitMargin | number:'1.0-1' }}%)
                   </span>
                 </div>
               </div>
@@ -513,6 +526,18 @@
       </div>
     </div>
 
+    <!-- Profitability Card -->
+    <div class="animate-fade-up stagger-3">
+      <app-profitability-card
+        [filteredSales]="filteredCardSales()"
+        [filteredOrders]="filteredCardOrders()"
+        [filterLabel]="cardFilterLabel()"
+        [purchaseOrders]="financialSnapshot().purchaseOrders"
+        [products]="financialSnapshot().products"
+        (navigate)="store.navigate($event)"
+      />
+    </div>
+
     <!-- Closed Audits History (Inline card on desktop when >0, Mobile Bottom Drawer <lg) -->
     @if (isHistoryDrawerOpen()) {
       <div
@@ -627,7 +652,7 @@
         class="flex-1 py-2.5 px-3 rounded-xl bg-[var(--bg-card)] hover:bg-[var(--bg-tertiary)] border border-[var(--border-color)] text-[var(--text-primary)] text-xs font-bold flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer"
       >
         <svg lucideHistory class="w-4 h-4 text-cyan-500"></svg>
-        <span>Historial ({{ closedHistory().length }})</span>
+        <span>Arqueos ({{ closedHistory().length }})</span>
       </button>
     </div>
   }
