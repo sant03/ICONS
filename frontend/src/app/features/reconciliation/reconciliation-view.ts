@@ -237,10 +237,9 @@ export class ReconciliationView implements OnInit {
     const snap = this.financialSnapshot();
     const all = [...snap.todaySales, ...snap.historicalSales];
     const allowed = new Set(this.visibleRows().filter(r => r.source === 'Venta').map(r => r.id.replace('sale-', '')));
-    // if source filter excludes sales, return empty
     const source = this.sourceFilter();
     if (source === 'Pedido') return [];
-    return all.filter(s => allowed.has(s.id));
+    return all.filter(s => allowed.has(String(s.backendId)));
   });
 
   protected readonly filteredCardOrders = computed(() => {

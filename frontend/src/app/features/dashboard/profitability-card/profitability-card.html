@@ -174,13 +174,15 @@
       }
     </div>
 
-    <button
-      type="button"
-      (click)="navigate.emit('reconciliation')"
-      class="text-xs font-semibold text-emerald-500 hover:text-emerald-400 flex items-center gap-1 cursor-pointer self-end sm:self-auto"
-    >
-      <span>Ver historial</span>
-      <svg lucideChevronRight class="w-3.5 h-3.5"></svg>
-    </button>
+    @if (!usesExternalFilter()) {
+      <button
+        type="button"
+        (click)="navigate.emit('reconciliation')"
+        class="text-xs font-semibold text-emerald-500 hover:text-emerald-400 flex items-center gap-1 cursor-pointer self-end sm:self-auto"
+      >
+        <span>Ver historial</span>
+        <svg lucideChevronRight class="w-3.5 h-3.5"></svg>
+      </button>
+    }
   </div>
 </div>

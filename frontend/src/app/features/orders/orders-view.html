@@ -396,14 +396,15 @@
                 <label class="col-span-4 text-xs font-semibold text-[var(--text-primary)]">
                   Fecha
                 </label>
-                <input
-                  type="date"
-                  name="modalOrderDate"
-                  [ngModel]="modalOrderDate()"
-                  (ngModelChange)="modalOrderDate.set($event)"
-                  class="col-span-8 px-3 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] font-mono focus:outline-none focus:border-cyan-500"
-                  required
-                />
+                <div class="col-span-8">
+                  <app-datepicker
+                    id="modal-order-date"
+                    name="modalOrderDate"
+                    placeholder="Fecha del pedido"
+                    [ngModel]="modalOrderDate()"
+                    (ngModelChange)="modalOrderDate.set($event)"
+                  />
+                </div>
               </div>
 
               <div class="grid grid-cols-12 items-center gap-2">
