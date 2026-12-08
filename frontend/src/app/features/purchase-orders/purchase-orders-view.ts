@@ -17,6 +17,11 @@ import { PurchaseOrder } from '../../core/models/types';
 import { AppStore } from '../../core/state/app-store';
 import { AuthService } from '../../core/auth/auth.service';
 import { PurchaseOrdersApi, PurchaseOrderResponse } from '../../core/api';
+import {
+  EMPTY_FINANCIAL_SNAPSHOT,
+  FinancialOverviewService,
+  FinancialSnapshot,
+} from '../../core/services/financial-overview.service';
 import { AvailableCapitalDialog } from '../../shared/ui/available-capital-dialog/available-capital-dialog';
 import { ScheduleOrderDrawer } from '../../shared/ui/schedule-order-drawer/schedule-order-drawer';
 
@@ -44,6 +49,7 @@ export class PurchaseOrdersView implements OnInit {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly api = inject(PurchaseOrdersApi);
+  private readonly financialOverview = inject(FinancialOverviewService);
 
   protected readonly canCreate = computed(() =>
     this.auth.currentUser()?.permissions?.includes('PURCHASE_ORDERS_CREATE') ?? false
@@ -56,6 +62,38 @@ export class PurchaseOrdersView implements OnInit {
   protected readonly purchaseOrders = signal<PurchaseOrder[]>([]);
   protected readonly searchTerm = signal('');
   protected readonly isCapitalDialogOpen = signal(false);
+  private readonly financialSnapshot = signal<FinancialSnapshot>(EMPTY_FINANCIAL_SNAPSHOT);
+
+  protected readonly availableCapital = computed(() => {
+    const snap = this.financialSnapshot();
+    const reserve = this.loadSavedReserve();
+    const sales = [...snap.todaySales, ...snap.historicalSales];
+    const collectedSales = sales
+      .filter(s => s.status !== 'Pendiente' && s.status !== 'Reembolsado')
+      .reduce((sum, s) => sum + s.total, 0);
+    const collectedOrders = snap.orders
+      .filter(o => o.status === 'COMPLETED' || o.paymentStatus === 'Pagado')
+      .reduce((sum, o) => sum + (o.totalAmount ?? o.units * 400), 0);
+    const committedPOs = snap.purchaseOrders
+      .filter(po => po.status === 'Disponible')
+      .reduce((sum, po) => sum + po.total, 0);
+    return reserve + collectedSales + collectedOrders - committedPOs;
+  });
+
+  private loadSavedReserve(): number {
+    try {
+      const raw = localStorage.getItem('icons_dashboard_base_reserve');
+      if (raw != null) {
+        const parsed = parseFloat(raw);
+        if (!Number.isNaN(parsed) && parsed >= 0) return parsed;
+      }
+    } catch { /* ignore */ }
+    return 0;
+  }
+
+  protected exceedsCapital(po: PurchaseOrder): boolean {
+    return po.total > this.availableCapital() && (po.status === 'Disponible' || po.status === 'Pendiente');
+  }
 
   protected readonly toastOpen = signal(false);
   protected readonly toastMessage = signal('');
@@ -72,6 +110,9 @@ export class PurchaseOrdersView implements OnInit {
         this.isLoading.set(false);
         this.showToast(err?.error?.detail ?? 'Error al cargar órdenes de compra', 'error');
       },
+    });
+    this.financialOverview.loadSnapshot().subscribe({
+      next: (snap) => this.financialSnapshot.set(snap),
     });
   }
 

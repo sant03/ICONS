@@ -383,9 +383,10 @@ export class SalesView implements OnInit {
   }
 
   protected clearDateFilter(): void {
-    this.dateFrom.set(null);
-    this.dateTo.set(null);
-    this.activeDatePreset.set(null);
+    const range = SalesView.initialLast7();
+    this.dateFrom.set(range.from);
+    this.dateTo.set(range.to);
+    this.activeDatePreset.set('last7');
     this.isDatePickerOpen.set(false);
   }
 

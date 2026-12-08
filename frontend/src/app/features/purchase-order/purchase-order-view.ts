@@ -35,6 +35,11 @@ import { ScheduleOrderDrawer } from '../../shared/ui/schedule-order-drawer/sched
 import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
 import { AppStore } from '../../core/state/app-store';
 import { AuthService } from '../../core/auth/auth.service';
+import {
+  EMPTY_FINANCIAL_SNAPSHOT,
+  FinancialOverviewService,
+  FinancialSnapshot,
+} from '../../core/services/financial-overview.service';
 import { PurchaseOrdersApi, CreatePurchaseOrderRequest } from '../../core/api/purchase-orders.api';
 import { SuppliersApi, SupplierResponse } from '../../core/api/suppliers.api';
 import { ProductsApi } from '../../core/api/products.api';
@@ -98,6 +103,7 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
   private readonly api = inject(PurchaseOrdersApi);
   private readonly suppliersApi = inject(SuppliersApi);
   private readonly productsApi = inject(ProductsApi);
+  private readonly financialOverview = inject(FinancialOverviewService);
   private readonly route = inject(ActivatedRoute);
 
   protected readonly canCreate = computed(() =>
@@ -190,6 +196,43 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
     this.lineItems().reduce((acc, item) => acc + item.quantity * item.unitPrice, 0),
   );
 
+  private readonly financialSnapshot = signal<FinancialSnapshot>(EMPTY_FINANCIAL_SNAPSHOT);
+
+  protected readonly availableCapital = computed(() => {
+    const snap = this.financialSnapshot();
+    const reserve = this.loadSavedReserve();
+    const sales = [...snap.todaySales, ...snap.historicalSales];
+    const collectedSales = sales
+      .filter(s => s.status !== 'Pendiente' && s.status !== 'Reembolsado')
+      .reduce((sum, s) => sum + s.total, 0);
+    const collectedOrders = snap.orders
+      .filter(o => o.status === 'COMPLETED' || o.paymentStatus === 'Pagado')
+      .reduce((sum, o) => sum + (o.totalAmount ?? o.units * 400), 0);
+    const committedPOs = snap.purchaseOrders
+      .filter(po => po.status === 'Disponible')
+      .reduce((sum, po) => sum + po.total, 0);
+    return reserve + collectedSales + collectedOrders - committedPOs;
+  });
+
+  protected readonly exceedsCapital = computed(() =>
+    this.totalEstimate() > 0 && this.totalEstimate() > this.availableCapital()
+  );
+
+  protected readonly capitalExcess = computed(() =>
+    Math.max(0, this.totalEstimate() - this.availableCapital())
+  );
+
+  private loadSavedReserve(): number {
+    try {
+      const raw = localStorage.getItem('icons_dashboard_base_reserve');
+      if (raw != null) {
+        const parsed = parseFloat(raw);
+        if (!Number.isNaN(parsed) && parsed >= 0) return parsed;
+      }
+    } catch { /* ignore */ }
+    return 0;
+  }
+
   protected readonly toastOpen = signal(false);
   protected readonly toastMessage = signal('');
   protected readonly toastType = signal<'success' | 'error'>('success');
@@ -219,6 +262,10 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
         this.isLoadingProducts.set(false);
         this.showToast(err?.error?.detail ?? 'Error al cargar productos', 'error');
       },
+    });
+
+    this.financialOverview.loadSnapshot().subscribe({
+      next: (snap) => this.financialSnapshot.set(snap),
     });
 
     const idParam = this.route.snapshot.paramMap.get('id');

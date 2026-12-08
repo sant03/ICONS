@@ -177,6 +177,13 @@
                 </span>
               </div>
 
+              @if (exceedsCapital(po)) {
+                <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-500/10 border border-amber-500/30 mb-3">
+                  <svg lucideAlertCircle class="w-3.5 h-3.5 text-amber-500 shrink-0"></svg>
+                  <span class="text-[10px] font-bold text-amber-500">Excede capital disponible</span>
+                </div>
+              }
+
               <div class="space-y-1 text-xs text-[var(--text-muted)] mb-4">
                 <p class="flex items-center gap-1.5">
                   <svg lucideCalendar class="w-3.5 h-3.5 shrink-0"></svg>
