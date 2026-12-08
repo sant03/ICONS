@@ -20,6 +20,11 @@ import {
 import { RecurrenceFrequency, ScheduledOrderRule, TriggerMode } from '../../../core/models/types';
 import { AppStore } from '../../../core/state/app-store';
 import {
+  EMPTY_FINANCIAL_SNAPSHOT,
+  FinancialOverviewService,
+  FinancialSnapshot,
+} from '../../../core/services/financial-overview.service';
+import {
   PurchaseOrdersApi,
   ScheduledOrderRulesApi,
   ScheduledOrderRuleResponse,
@@ -84,6 +89,36 @@ export class ScheduleOrderDrawer {
   private readonly rulesApi = inject(ScheduledOrderRulesApi);
   private readonly suppliersApi = inject(SuppliersApi);
   private readonly ordersApi = inject(PurchaseOrdersApi);
+  private readonly financialOverview = inject(FinancialOverviewService);
+
+  private readonly financialSnapshot = signal<FinancialSnapshot>(EMPTY_FINANCIAL_SNAPSHOT);
+
+  protected readonly availableCapital = computed(() => {
+    const snap = this.financialSnapshot();
+    const reserve = this.loadSavedReserve();
+    const sales = [...snap.todaySales, ...snap.historicalSales];
+    const collectedSales = sales
+      .filter(s => s.status !== 'Pendiente' && s.status !== 'Reembolsado')
+      .reduce((sum, s) => sum + s.total, 0);
+    const collectedOrders = snap.orders
+      .filter(o => o.status === 'COMPLETED' || o.paymentStatus === 'Pagado')
+      .reduce((sum, o) => sum + (o.totalAmount ?? o.units * 400), 0);
+    const committedPOs = snap.purchaseOrders
+      .filter(po => po.status === 'Disponible')
+      .reduce((sum, po) => sum + po.total, 0);
+    return reserve + collectedSales + collectedOrders - committedPOs;
+  });
+
+  private loadSavedReserve(): number {
+    try {
+      const raw = localStorage.getItem('icons_dashboard_base_reserve');
+      if (raw != null) {
+        const parsed = parseFloat(raw);
+        if (!Number.isNaN(parsed) && parsed >= 0) return parsed;
+      }
+    } catch { /* ignore */ }
+    return 0;
+  }
 
   constructor() {
     effect(() => {
@@ -93,6 +128,12 @@ export class ScheduleOrderDrawer {
           this.loadRules();
           this.loadSuppliers();
           this.loadTemplates();
+          this.financialOverview.loadSnapshot().subscribe({
+            next: (snap) => {
+              this.financialSnapshot.set(snap);
+              this.maxBudget.set(Math.max(0, this.availableCapital()));
+            },
+          });
         });
       }
     });
@@ -227,8 +268,7 @@ export class ScheduleOrderDrawer {
     if (ctxId !== this.lastCtxId) {
       this.lastCtxId = ctxId;
       this.ruleName.set(`Auto-Reposición ${c.orderNumber}`);
-      // Sugerimos el doble del total de la plantilla; sin plantilla queda sin tope.
-      this.maxBudget.set(c.estimatedTotal > 0 ? c.estimatedTotal * 2 : 0);
+      this.maxBudget.set(Math.max(0, this.availableCapital()));
       this.templateOrderId.set(c.templateOrderId ?? null);
     }
     if (c.supplierId != null) {

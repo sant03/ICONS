@@ -272,15 +272,13 @@
             </label>
             <input
               type="number"
-              min="0"
-              step="500"
               name="maxBudget"
               [ngModel]="maxBudget()"
-              (ngModelChange)="maxBudget.set($event || 0)"
-              class="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] font-mono font-bold focus:outline-none focus:border-cyan-500"
+              readonly
+              class="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] font-mono font-bold opacity-80 cursor-not-allowed"
             />
             <p class="text-[10px] text-[var(--text-muted)]">
-              0 = sin tope. Si el total estimado supera este monto, la orden no se genera y se envía una alerta.
+              Corresponde al capital disponible actual. Si el total estimado supera este monto, la orden no se genera y se envía una alerta.
             </p>
           </div>
 
