@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CustomSelectComponent } from '../../shared/ui/custom-select/custom-select';
@@ -8,6 +8,7 @@ import {
   LucideAlertCircle,
   LucideArrowDownRight,
   LucideArrowUpDown,
+  LucideArrowUp,
   LucideArrowUpRight,
   LucideCalendar,
   LucideCheckCircle,
@@ -63,6 +64,7 @@ function localIsoDate(d: Date = new Date()): string {
     LucideAlertCircle,
     LucideArrowDownRight,
     LucideArrowUpDown,
+    LucideArrowUp,
     LucideArrowUpRight,
     LucideCalendar,
     LucideCheckCircle,
@@ -121,8 +123,15 @@ export class SalesView implements OnInit {
   protected readonly todayLabel = new Date().toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' });
 
   protected readonly isDatePickerOpen = signal(false);
-  protected readonly dateFrom = signal<string | null>(null);
-  protected readonly dateTo = signal<string | null>(null);
+  private static initialLast7() {
+    const today = new Date();
+    const from = new Date(today);
+    from.setDate(from.getDate() - 6);
+    return { from: localIsoDate(from), to: localIsoDate(today) };
+  }
+  private readonly _initRange = SalesView.initialLast7();
+  protected readonly dateFrom = signal<string | null>(this._initRange.from);
+  protected readonly dateTo = signal<string | null>(this._initRange.to);
   protected readonly activeDatePreset = signal<string | null>('last7');
 
   protected readonly selectedSaleIds = signal<string[]>([]);
@@ -151,6 +160,18 @@ export class SalesView implements OnInit {
   protected readonly toastMessage = signal('');
   protected readonly toastType = signal<'success' | 'error'>('success');
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
+
+  protected readonly salesScroll = viewChild<ElementRef<HTMLElement>>('salesScroll');
+  protected readonly showScrollTop = signal(false);
+
+  protected onSalesScroll(event: Event): void {
+    const el = event.target as HTMLElement;
+    this.showScrollTop.set(el.scrollTop > 500);
+  }
+
+  protected scrollToTop(): void {
+    this.salesScroll()?.nativeElement.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   protected readonly totalRevenue = computed(() =>
     this.allSales().filter(s => s.date === this.todayStr).reduce((sum, s) => sum + s.total, 0),
@@ -294,6 +315,22 @@ export class SalesView implements OnInit {
     if (from && to) return from === to ? fmt(from) : `${fmt(from)} — ${fmt(to)}`;
     if (from) return `Desde ${fmt(from)}`;
     return `Hasta ${fmt(to!)}`;
+  });
+
+  private readonly presetLabels: Record<string, string> = {
+    today: 'Hoy',
+    yesterday: 'Ayer',
+    last7: 'Últimos 7 Días',
+    last30: 'Últimos 30 Días',
+    thisMonth: 'Este Mes',
+    lastMonth: 'Mes Anterior',
+  };
+
+  protected readonly historicalTableLabel = computed(() => {
+    const preset = this.activeDatePreset();
+    if (preset && this.presetLabels[preset]) return `Registros — ${this.presetLabels[preset]}`;
+    if (this.hasDateFilter()) return `Registros — ${this.dateFilterLabel()}`;
+    return 'Todos los Registros Históricos';
   });
 
   protected toggleDatePicker(): void {

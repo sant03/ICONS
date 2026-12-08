@@ -230,10 +230,15 @@
                       <p class="text-[11px] text-[var(--text-muted)]">{{ row.detail }}</p>
                     </td>
                     <td class="py-3.5 px-4">
-                      <span [class]="'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ' +
-                        (row.isPaid ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500')">
-                        {{ row.statusLabel }}
-                      </span>
+                      @if (row.isPaid) {
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/30">
+                          Pagado
+                        </span>
+                      } @else {
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-500 border border-amber-500/30">
+                          Debe {{ formatMoney(row.amountDue || row.amount) }}
+                        </span>
+                      }
                     </td>
                     <td class="py-3.5 px-4 text-right font-mono font-bold text-[var(--text-primary)]">
                       {{ formatMoney(row.amount) }}
@@ -278,10 +283,15 @@
                 </div>
                 <div class="flex items-center justify-between">
                   <span class="text-[10px] text-[var(--text-muted)]">{{ row.date }}</span>
-                  <span [class]="'px-2 py-0.5 rounded-full text-[10px] font-bold ' +
-                    (row.isPaid ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500')">
-                    {{ row.statusLabel }}
-                  </span>
+                  @if (row.isPaid) {
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/30">
+                      Pagado
+                    </span>
+                  } @else {
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-500 border border-amber-500/30">
+                      Debe {{ formatMoney(row.amountDue || row.amount) }}
+                    </span>
+                  }
                 </div>
                 <div class="flex items-center justify-between pt-1">
                   <span class="text-[10px] text-[var(--text-muted)]">Rentabilidad</span>

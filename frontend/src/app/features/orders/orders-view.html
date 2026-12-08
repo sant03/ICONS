@@ -1,4 +1,4 @@
-<div class="h-full overflow-y-auto overflow-x-clip md:overflow-hidden md:flex md:flex-col md:min-h-0 p-4 lg:p-8 space-y-6 relative">
+<div #ordersScroll (scroll)="onOrdersScroll($event)" class="h-full overflow-y-auto overflow-x-clip md:overflow-hidden md:flex md:flex-col md:min-h-0 p-4 lg:p-8 space-y-6 relative">
   <!-- Breadcrumb & Title Header -->
   <div class="shrink-0 space-y-1 border-b border-[var(--border-color)] pb-4 animate-fade-down">
     <div class="flex items-center gap-2 text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">
@@ -957,6 +957,18 @@
         </div>
       </div>
     </div>
+  }
+
+  <!-- Scroll to Top -->
+  @if (showScrollTop()) {
+    <button
+      type="button"
+      (click)="scrollToTop()"
+      aria-label="Ir arriba"
+      class="sm:hidden fixed bottom-[5.75rem] right-7 w-11 h-11 rounded-2xl bg-[var(--bg-secondary)] text-[var(--text-secondary)] shadow-lg flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer z-40 border border-[var(--border-color)]"
+    >
+      <svg lucideArrowUp class="w-5 h-5"></svg>
+    </button>
   }
 
   <!-- Toast Notification -->

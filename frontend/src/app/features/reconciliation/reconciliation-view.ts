@@ -56,6 +56,7 @@ interface UnifiedIncomeRow {
   date: string;
   isPaid: boolean;
   statusLabel: string;
+  amountDue: number;
   amount: number;
   profit: number;
   profitMargin: number;
@@ -154,6 +155,7 @@ export class ReconciliationView implements OnInit {
           date: s.date,
           isPaid: s.paymentStatus === 'PAGADO',
           statusLabel: s.paymentStatus === 'PAGADO' ? 'Pagado' : s.paymentStatus === 'PARCIAL' ? 'Parcial' : 'Pendiente',
+          amountDue: s.amountDue ?? (s.paymentStatus === 'PAGADO' ? 0 : s.total),
           amount: s.total,
           profit,
           profitMargin,
@@ -176,6 +178,7 @@ export class ReconciliationView implements OnInit {
           date: o.date,
           isPaid: o.status === 'COMPLETED' || o.paymentStatus === 'Pagado',
           statusLabel: o.paymentStatus || o.status,
+          amountDue: o.amountDue ?? (o.paymentStatus === 'Pagado' || o.status === 'COMPLETED' ? 0 : o.totalAmount),
           amount: o.totalAmount,
           profit,
           profitMargin,

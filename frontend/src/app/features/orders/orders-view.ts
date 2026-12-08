@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CustomSelectComponent, GroupedSelectOption } from '../../shared/ui/custom-select/custom-select';
@@ -7,6 +7,7 @@ import { ClientPickerDrawerComponent } from '../../shared/ui/client-picker-drawe
 import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
 import {
   LucideAlertCircle,
+  LucideArrowUp,
   LucideArrowUpDown,
   LucideBox,
   LucideCalendar,
@@ -57,6 +58,7 @@ type ModalPaymentStatus = 'Pagado' | 'Pendiente' | 'Abono';
     ClientPickerDrawerComponent,
     SwipeDismissDirective,
     LucideAlertCircle,
+    LucideArrowUp,
     LucideArrowUpDown,
     LucideBox,
     LucideCalendar,
@@ -117,6 +119,18 @@ export class OrdersView implements OnInit {
   protected readonly toastType = signal<'success' | 'error'>('success');
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
   private toastOutTimer: ReturnType<typeof setTimeout> | null = null;
+
+  protected readonly ordersScroll = viewChild<ElementRef<HTMLElement>>('ordersScroll');
+  protected readonly showScrollTop = signal(false);
+
+  protected onOrdersScroll(event: Event): void {
+    const el = event.target as HTMLElement;
+    this.showScrollTop.set(el.scrollTop > 500);
+  }
+
+  protected scrollToTop(): void {
+    this.ordersScroll()?.nativeElement.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   protected readonly customerOptions = computed(() =>
     this.apiCustomers().map((c) => c.name),
