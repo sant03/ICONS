@@ -15,6 +15,11 @@ public interface PurchaseRepository extends JpaRepository<Purchase, Long> {
     Page<Purchase> findByTenantIdOrderByDateDescCreatedAtDesc(Long tenantId, Pageable pageable);
 
     @Query("SELECT p FROM Purchase p WHERE p.tenantId = :tenantId " +
+           "AND (:blId IS NULL OR p.businessLineId = :blId) " +
+           "ORDER BY p.date DESC, p.createdAt DESC")
+    Page<Purchase> findByTenantIdAndBusinessLine(Long tenantId, Long blId, Pageable pageable);
+
+    @Query("SELECT p FROM Purchase p WHERE p.tenantId = :tenantId " +
            "AND (LOWER(p.code) LIKE LOWER(CONCAT('%', :search, '%')) " +
            "OR LOWER(p.supplierName) LIKE LOWER(CONCAT('%', :search, '%')))")
     Page<Purchase> searchByTenantId(Long tenantId, String search, Pageable pageable);

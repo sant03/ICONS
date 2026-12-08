@@ -9,6 +9,7 @@ import com.plastyfreddy.icons.dispatches.domain.DispatchRepository;
 import com.plastyfreddy.icons.sales.domain.*;
 import com.plastyfreddy.icons.sales.dto.*;
 import com.plastyfreddy.icons.sequence.SequenceService;
+import com.plastyfreddy.icons.shared.businessline.BusinessLineContext;
 import com.plastyfreddy.icons.shared.exception.BusinessException;
 import com.plastyfreddy.icons.shared.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
@@ -38,16 +39,17 @@ public class CustomerOrderService {
     public Page<CustomerOrderResponse> list(String search, String status,
                                               LocalDate from, LocalDate to, Pageable pageable) {
         Long tenantId = TenantContext.require();
+        Long blId = BusinessLineContext.get();
 
         Page<CustomerOrder> page;
         if (from != null && to != null) {
             page = orderRepository.findByTenantIdAndDateBetween(tenantId, from, to, pageable);
         } else if (search != null && !search.isBlank()) {
-            page = orderRepository.searchByTenantId(tenantId, search.trim(), pageable);
+            page = orderRepository.searchByTenantIdAndBusinessLine(tenantId, blId, search.trim(), pageable);
         } else if (status != null) {
             page = orderRepository.findByTenantIdAndStatus(tenantId, status, pageable);
         } else {
-            page = orderRepository.findByTenantIdOrderByDateDescCreatedAtDesc(tenantId, pageable);
+            page = orderRepository.findByTenantIdAndBusinessLine(tenantId, blId, pageable);
         }
         return page.map(this::toResponse);
     }
@@ -79,6 +81,7 @@ public class CustomerOrderService {
             .paymentStatus(paymentStatus)
             .comments(request.comments())
             .itemsSummary(request.itemsSummary())
+            .businessLineId(request.businessLineId() != null ? request.businessLineId() : BusinessLineContext.get())
             .build();
 
         int totalUnits = 0;
@@ -217,6 +220,7 @@ public class CustomerOrderService {
         order.setDate(request.date());
         if (request.paymentStatus() != null) order.setPaymentStatus(request.paymentStatus());
         order.setComments(request.comments());
+        if (request.businessLineId() != null) order.setBusinessLineId(request.businessLineId());
 
         order.getItems().clear();
         int totalUnits = 0;
@@ -404,7 +408,8 @@ public class CustomerOrderService {
             o.getAmountPaid(), o.getAmountDue(),
             o.getItemsSummary(), o.getComments(),
             o.isAvailableForDispatch(),
-            items, saleIds, o.getCreatedAt()
+            items, saleIds, o.getCreatedAt(),
+            o.getBusinessLineId()
         );
     }
 }

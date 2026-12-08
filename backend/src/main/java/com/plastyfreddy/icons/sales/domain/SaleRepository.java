@@ -16,9 +16,20 @@ public interface SaleRepository extends JpaRepository<Sale, Long> {
     Page<Sale> findByTenantIdOrderByDateDescCreatedAtDesc(Long tenantId, Pageable pageable);
 
     @Query("SELECT s FROM Sale s WHERE s.tenantId = :tenantId " +
+           "AND (:blId IS NULL OR s.businessLineId = :blId) " +
+           "ORDER BY s.date DESC, s.createdAt DESC")
+    Page<Sale> findByTenantIdAndBusinessLine(Long tenantId, Long blId, Pageable pageable);
+
+    @Query("SELECT s FROM Sale s WHERE s.tenantId = :tenantId " +
            "AND (LOWER(s.code) LIKE LOWER(CONCAT('%', :search, '%')) " +
            "OR LOWER(s.customerName) LIKE LOWER(CONCAT('%', :search, '%')))")
     Page<Sale> searchByTenantId(Long tenantId, String search, Pageable pageable);
+
+    @Query("SELECT s FROM Sale s WHERE s.tenantId = :tenantId " +
+           "AND (:blId IS NULL OR s.businessLineId = :blId) " +
+           "AND (LOWER(s.code) LIKE LOWER(CONCAT('%', :search, '%')) " +
+           "OR LOWER(s.customerName) LIKE LOWER(CONCAT('%', :search, '%')))")
+    Page<Sale> searchByTenantIdAndBusinessLine(Long tenantId, Long blId, String search, Pageable pageable);
 
     Page<Sale> findByTenantIdAndCustomerId(Long tenantId, Long customerId, Pageable pageable);
 
@@ -27,4 +38,9 @@ public interface SaleRepository extends JpaRepository<Sale, Long> {
     @Query("SELECT s FROM Sale s WHERE s.tenantId = :tenantId " +
            "AND s.date BETWEEN :from AND :to ORDER BY s.date DESC, s.createdAt DESC")
     Page<Sale> findByTenantIdAndDateBetween(Long tenantId, LocalDate from, LocalDate to, Pageable pageable);
+
+    @Query("SELECT s FROM Sale s WHERE s.tenantId = :tenantId " +
+           "AND (:blId IS NULL OR s.businessLineId = :blId) " +
+           "AND s.date BETWEEN :from AND :to ORDER BY s.date DESC, s.createdAt DESC")
+    Page<Sale> findByTenantIdAndBusinessLineAndDateBetween(Long tenantId, Long blId, LocalDate from, LocalDate to, Pageable pageable);
 }

@@ -23,5 +23,6 @@ public record SaleResponse(
     String notes,
     List<SaleItemResponse> items,
     Instant createdAt,
-    String createdBy
+    String createdBy,
+    Long businessLineId
 ) {}

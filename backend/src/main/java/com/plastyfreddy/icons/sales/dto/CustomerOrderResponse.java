@@ -25,5 +25,6 @@ public record CustomerOrderResponse(
     boolean availableForDispatch,
     List<CustomerOrderItemResponse> items,
     List<Long> saleIds,
-    Instant createdAt
+    Instant createdAt,
+    Long businessLineId
 ) {}

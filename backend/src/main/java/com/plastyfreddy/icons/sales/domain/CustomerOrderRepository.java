@@ -14,12 +14,23 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
 
     Page<CustomerOrder> findByTenantIdOrderByDateDescCreatedAtDesc(Long tenantId, Pageable pageable);
 
+    @Query("SELECT o FROM CustomerOrder o WHERE o.tenantId = :tenantId " +
+           "AND (:blId IS NULL OR o.businessLineId = :blId) " +
+           "ORDER BY o.date DESC, o.createdAt DESC")
+    Page<CustomerOrder> findByTenantIdAndBusinessLine(Long tenantId, Long blId, Pageable pageable);
+
     Optional<CustomerOrder> findByIdAndTenantId(Long id, Long tenantId);
 
     @Query("SELECT o FROM CustomerOrder o WHERE o.tenantId = :tenantId " +
            "AND (LOWER(o.code) LIKE LOWER(CONCAT('%', :search, '%')) " +
            "OR LOWER(o.customerName) LIKE LOWER(CONCAT('%', :search, '%')))")
     Page<CustomerOrder> searchByTenantId(Long tenantId, String search, Pageable pageable);
+
+    @Query("SELECT o FROM CustomerOrder o WHERE o.tenantId = :tenantId " +
+           "AND (:blId IS NULL OR o.businessLineId = :blId) " +
+           "AND (LOWER(o.code) LIKE LOWER(CONCAT('%', :search, '%')) " +
+           "OR LOWER(o.customerName) LIKE LOWER(CONCAT('%', :search, '%')))")
+    Page<CustomerOrder> searchByTenantIdAndBusinessLine(Long tenantId, Long blId, String search, Pageable pageable);
 
     Page<CustomerOrder> findByTenantIdAndStatus(Long tenantId, String status, Pageable pageable);
 

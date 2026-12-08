@@ -34,6 +34,7 @@ export interface PurchaseOrderResponse {
   scheduledDate: string | null;
   items: PurchaseOrderItemResponse[];
   createdAt: string;
+  businessLineId?: number | null;
 }
 
 export interface CreatePurchaseOrderRequest {
@@ -51,6 +52,7 @@ export interface CreatePurchaseOrderRequest {
   approvedBy?: string;
   scheduledDate?: string;
   items: { productId: number; quantity: number; unitPrice: number }[];
+  businessLineId?: number;
 }
 
 export interface RestockPurchaseOrderRequest {

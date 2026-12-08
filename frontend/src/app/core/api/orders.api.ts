@@ -35,6 +35,7 @@ export interface CustomerOrderResponse {
   items: CustomerOrderItemResponse[];
   saleIds: number[];
   createdAt: string;
+  businessLineId?: number | null;
 }
 
 export interface CreateOrderItemRequest {
@@ -53,6 +54,7 @@ export interface CreateOrderRequest {
   comments?: string;
   itemsSummary?: string;
   items?: CreateOrderItemRequest[];
+  businessLineId?: number;
 }
 
 @Injectable({ providedIn: 'root' })

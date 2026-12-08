@@ -23,6 +23,9 @@ public class Purchase extends TenantAwareEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "business_line_id")
+    private Long businessLineId;
+
     @Column(nullable = false, length = 20)
     private String code;
 

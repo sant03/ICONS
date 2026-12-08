@@ -26,5 +26,6 @@ public record PurchaseOrderResponse(
     String approvedBy,
     LocalDate scheduledDate,
     List<PurchaseOrderItemResponse> items,
-    Instant createdAt
+    Instant createdAt,
+    Long businessLineId
 ) {}

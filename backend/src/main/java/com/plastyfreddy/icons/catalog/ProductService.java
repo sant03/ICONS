@@ -3,6 +3,7 @@ package com.plastyfreddy.icons.catalog;
 import com.plastyfreddy.icons.audit.AuditService;
 import com.plastyfreddy.icons.catalog.domain.*;
 import com.plastyfreddy.icons.catalog.dto.*;
+import com.plastyfreddy.icons.shared.businessline.BusinessLineContext;
 import com.plastyfreddy.icons.shared.exception.BusinessException;
 import com.plastyfreddy.icons.shared.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
@@ -28,15 +29,16 @@ public class ProductService {
     @Transactional(readOnly = true)
     public Page<ProductResponse> list(String search, Long categoryId, Pageable pageable) {
         Long tenantId = TenantContext.require();
+        Long blId = BusinessLineContext.get();
 
         Page<Product> page;
         if (search != null && !search.isBlank()) {
-            page = productRepository.searchByTenantId(tenantId, search.trim(), pageable);
+            page = productRepository.searchByTenantIdAndBusinessLine(tenantId, blId, search.trim(), pageable);
         } else if (categoryId != null) {
-            page = productRepository.findByTenantIdAndCategoryIdAndDeletedAtIsNull(
-                tenantId, categoryId, pageable);
+            page = productRepository.findByTenantIdAndCategoryIdAndBusinessLine(
+                tenantId, categoryId, blId, pageable);
         } else {
-            page = productRepository.findByTenantIdAndDeletedAtIsNull(tenantId, pageable);
+            page = productRepository.findByTenantIdAndBusinessLine(tenantId, blId, pageable);
         }
 
         List<Long> ids = page.getContent().stream().map(Product::getId).toList();
@@ -83,6 +85,7 @@ public class ProductService {
             .salePrice(request.salePrice())
             .unit(request.unit() != null ? request.unit() : "Und")
             .imageUrl(request.imageUrl())
+            .businessLineId(request.businessLineId() != null ? request.businessLineId() : BusinessLineContext.get())
             .build();
 
         product = productRepository.save(product);
@@ -121,6 +124,7 @@ public class ProductService {
             .unit("Pqt")
             .imageUrl(request.imageUrl())
             .unitsPerPackage(request.unitsPerPackage())
+            .businessLineId(request.businessLineId() != null ? request.businessLineId() : BusinessLineContext.get())
             .build();
         packageProduct = productRepository.save(packageProduct);
 
@@ -136,6 +140,7 @@ public class ProductService {
             .unit("Und")
             .imageUrl(request.imageUrl())
             .linkedProductId(packageProduct.getId())
+            .businessLineId(request.businessLineId() != null ? request.businessLineId() : BusinessLineContext.get())
             .build();
         unitProduct = productRepository.save(unitProduct);
 
@@ -265,6 +270,7 @@ public class ProductService {
         if (request.blocked() != null) product.setBlocked(request.blocked());
         if (request.imageUrl() != null) product.setImageUrl(request.imageUrl());
         if (request.unitsPerPackage() != null) product.setUnitsPerPackage(request.unitsPerPackage());
+        if (request.businessLineId() != null) product.setBusinessLineId(request.businessLineId());
 
         List<ProductPriceVariant> variants;
         if (request.priceVariants() != null) {
@@ -452,7 +458,8 @@ public class ProductService {
             linkedRef,
             totalOpened,
             linkedStock,
-            variantResponses
+            variantResponses,
+            p.getBusinessLineId()
         );
     }
 }

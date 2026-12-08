@@ -24,6 +24,8 @@ import { SalesApi, CreateSaleRequest } from '../../core/api/sales.api';
 import { ProductsApi, ProductResponse } from '../../core/api/products.api';
 import { CustomersApi, CustomerResponse } from '../../core/api/customers.api';
 import { ToastNotificationService } from '../../core/services/toast-notification.service';
+import { BusinessLineService } from '../../core/services/business-line.service';
+import { SelectOption } from '../../shared/ui/custom-select/custom-select';
 
 function localIsoDate(d: Date = new Date()): string {
   const year = d.getFullYear();
@@ -62,6 +64,7 @@ export class NewSaleModal implements OnInit {
   private readonly productsApi = inject(ProductsApi);
   private readonly customersApi = inject(CustomersApi);
   private readonly toastNotification = inject(ToastNotificationService);
+  protected readonly blService = inject(BusinessLineService);
 
   protected readonly isVisible = signal(false);
   protected readonly isAnimatingOut = signal(false);
@@ -81,6 +84,10 @@ export class NewSaleModal implements OnInit {
   protected readonly paymentMode = signal<'pagado' | 'abono' | 'debe'>('pagado');
   protected readonly partialAmount = signal('');
   protected readonly notes = signal('');
+  protected readonly formBusinessLineId = signal<number | null>(null);
+  protected readonly blOptions = computed<SelectOption[]>(() =>
+    this.blService.businessLines().map((bl) => ({ value: bl.id, label: bl.name }))
+  );
 
   protected readonly variantOptions: { id: PriceVariantId; label: string }[] = [
     { id: 'base', label: 'Base' },
@@ -188,6 +195,7 @@ export class NewSaleModal implements OnInit {
     this.partialAmount.set('');
     this.notes.set('');
     this.submitting.set(false);
+    this.formBusinessLineId.set(this.blService.activeBusinessLineId());
   }
 
   protected onProductChange(productId: number | null): void {
@@ -286,6 +294,7 @@ export class NewSaleModal implements OnInit {
         quantity: this.quantity(),
         ...(selectedRealVariantLabel ? { priceVariantLabel: selectedRealVariantLabel } : {}),
       }],
+      businessLineId: this.formBusinessLineId() ?? undefined,
     };
 
     this.salesApi.create(request).pipe(

@@ -26,5 +26,6 @@ public record ProductResponse(
     String linkedProductReference,
     int totalPackagesOpened,
     Integer linkedProductStock,
-    List<ProductPriceVariantResponse> priceVariants
+    List<ProductPriceVariantResponse> priceVariants,
+    Long businessLineId
 ) {}

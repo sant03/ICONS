@@ -47,5 +47,7 @@ public record CreateProductRequest(
     BigDecimal unitPurchasePrice,
 
     @Valid
-    List<ProductPriceVariantRequest> priceVariants
+    List<ProductPriceVariantRequest> priceVariants,
+
+    Long businessLineId
 ) {}

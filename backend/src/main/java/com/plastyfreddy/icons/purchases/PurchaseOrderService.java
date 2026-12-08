@@ -12,6 +12,7 @@ import com.plastyfreddy.icons.notifications.domain.NotificationType;
 import com.plastyfreddy.icons.purchases.domain.*;
 import com.plastyfreddy.icons.purchases.dto.*;
 import com.plastyfreddy.icons.sequence.SequenceService;
+import com.plastyfreddy.icons.shared.businessline.BusinessLineContext;
 import com.plastyfreddy.icons.shared.exception.BusinessException;
 import com.plastyfreddy.icons.shared.security.CurrentUser;
 import com.plastyfreddy.icons.shared.tenant.TenantContext;
@@ -46,6 +47,7 @@ public class PurchaseOrderService {
     @Transactional(readOnly = true)
     public Page<PurchaseOrderResponse> list(String search, String status, Pageable pageable) {
         Long tenantId = TenantContext.require();
+        Long blId = BusinessLineContext.get();
 
         Page<PurchaseOrder> page;
         if (search != null && !search.isBlank()) {
@@ -54,7 +56,7 @@ public class PurchaseOrderService {
             page = orderRepository.findByTenantIdAndStatus(
                 tenantId, PurchaseOrderStatus.valueOf(status), pageable);
         } else {
-            page = orderRepository.findByTenantIdOrderByDateDescCreatedAtDesc(tenantId, pageable);
+            page = orderRepository.findByTenantIdAndBusinessLine(tenantId, blId, pageable);
         }
         return page.map(this::toResponse);
     }
@@ -88,6 +90,7 @@ public class PurchaseOrderService {
             .paymentMethod(request.paymentMethod())
             .approvedBy(request.approvedBy())
             .scheduledDate(request.scheduledDate())
+            .businessLineId(request.businessLineId() != null ? request.businessLineId() : BusinessLineContext.get())
             .build();
 
         BigDecimal total = BigDecimal.ZERO;
@@ -145,6 +148,7 @@ public class PurchaseOrderService {
         order.setMadeBy(request.madeBy());
         order.setArea(request.area());
         order.setPaymentMethod(request.paymentMethod());
+        if (request.businessLineId() != null) order.setBusinessLineId(request.businessLineId());
 
         order.getItems().clear();
 
@@ -310,7 +314,8 @@ public class PurchaseOrderService {
             po.getDate(), po.getMadeOn(), po.getReceptionDate(),
             po.getStatus().name(), po.getMadeBy(), po.getUserUsername(),
             po.getArea(), po.getPaymentMethod(), po.getTotalProducts(), po.getTotal(),
-            po.getApprovedBy(), po.getScheduledDate(), items, po.getCreatedAt()
+            po.getApprovedBy(), po.getScheduledDate(), items, po.getCreatedAt(),
+            po.getBusinessLineId()
         );
     }
 }

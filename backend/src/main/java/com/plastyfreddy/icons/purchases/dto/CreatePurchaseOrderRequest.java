@@ -49,5 +49,7 @@ public record CreatePurchaseOrderRequest(
 
     @NotEmpty(message = "La orden debe tener al menos un producto")
     @Valid
-    List<CreatePurchaseOrderItemRequest> items
+    List<CreatePurchaseOrderItemRequest> items,
+
+    Long businessLineId
 ) {}

@@ -141,6 +141,22 @@
           />
         </div>
 
+        @if (blService.hasBusinessLines()) {
+          <div class="space-y-1">
+            <label for="po-bl" class="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase">
+              LINEA DE NEGOCIO
+            </label>
+            <app-select
+              id="po-bl"
+              name="poBusinessLine"
+              [options]="blOptions()"
+              [ngModel]="formBusinessLineId()"
+              (ngModelChange)="formBusinessLineId.set($event)"
+              placeholder="Seleccionar línea..."
+            />
+          </div>
+        }
+
         <div class="space-y-1">
           <label class="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase">
             FECHA DE RECEPCION

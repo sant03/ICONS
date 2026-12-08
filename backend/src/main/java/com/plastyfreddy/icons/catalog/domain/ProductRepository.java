@@ -17,11 +17,25 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     Page<Product> findByTenantIdAndDeletedAtIsNull(Long tenantId, Pageable pageable);
 
     @Query("SELECT p FROM Product p WHERE p.tenantId = :tenantId AND p.deletedAt IS NULL " +
+           "AND (:blId IS NULL OR p.businessLineId = :blId)")
+    Page<Product> findByTenantIdAndBusinessLine(Long tenantId, Long blId, Pageable pageable);
+
+    @Query("SELECT p FROM Product p WHERE p.tenantId = :tenantId AND p.deletedAt IS NULL " +
            "AND (LOWER(p.reference) LIKE LOWER(CONCAT('%', :search, '%')) " +
            "OR LOWER(p.code) LIKE LOWER(CONCAT('%', :search, '%')))")
     Page<Product> searchByTenantId(Long tenantId, String search, Pageable pageable);
 
+    @Query("SELECT p FROM Product p WHERE p.tenantId = :tenantId AND p.deletedAt IS NULL " +
+           "AND (:blId IS NULL OR p.businessLineId = :blId) " +
+           "AND (LOWER(p.reference) LIKE LOWER(CONCAT('%', :search, '%')) " +
+           "OR LOWER(p.code) LIKE LOWER(CONCAT('%', :search, '%')))")
+    Page<Product> searchByTenantIdAndBusinessLine(Long tenantId, Long blId, String search, Pageable pageable);
+
     Page<Product> findByTenantIdAndCategoryIdAndDeletedAtIsNull(Long tenantId, Long categoryId, Pageable pageable);
+
+    @Query("SELECT p FROM Product p WHERE p.tenantId = :tenantId AND p.deletedAt IS NULL " +
+           "AND p.categoryId = :categoryId AND (:blId IS NULL OR p.businessLineId = :blId)")
+    Page<Product> findByTenantIdAndCategoryIdAndBusinessLine(Long tenantId, Long categoryId, Long blId, Pageable pageable);
 
     boolean existsByTenantIdAndCodeAndDeletedAtIsNull(Long tenantId, String code);
 

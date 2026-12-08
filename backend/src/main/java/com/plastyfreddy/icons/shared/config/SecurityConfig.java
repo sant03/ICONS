@@ -1,5 +1,6 @@
 package com.plastyfreddy.icons.shared.config;
 
+import com.plastyfreddy.icons.shared.businessline.BusinessLineFilter;
 import com.plastyfreddy.icons.shared.security.RateLimitFilter;
 import com.plastyfreddy.icons.shared.security.UserStatusFilter;
 import com.plastyfreddy.icons.shared.tenant.TenantFilter;
@@ -38,6 +39,7 @@ public class SecurityConfig {
 
     private final CorsConfigurationSource corsConfigurationSource;
     private final TenantFilter tenantFilter;
+    private final BusinessLineFilter businessLineFilter;
     private final UserStatusFilter userStatusFilter;
     private final RateLimitFilter rateLimitFilter;
 
@@ -49,10 +51,12 @@ public class SecurityConfig {
 
     public SecurityConfig(CorsConfigurationSource corsConfigurationSource,
                           TenantFilter tenantFilter,
+                          BusinessLineFilter businessLineFilter,
                           UserStatusFilter userStatusFilter,
                           RateLimitFilter rateLimitFilter) {
         this.corsConfigurationSource = corsConfigurationSource;
         this.tenantFilter = tenantFilter;
+        this.businessLineFilter = businessLineFilter;
         this.userStatusFilter = userStatusFilter;
         this.rateLimitFilter = rateLimitFilter;
     }
@@ -88,7 +92,8 @@ public class SecurityConfig {
             )
             .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterAfter(tenantFilter, BearerTokenAuthenticationFilter.class)
-            .addFilterAfter(userStatusFilter, TenantFilter.class);
+            .addFilterAfter(businessLineFilter, TenantFilter.class)
+            .addFilterAfter(userStatusFilter, BusinessLineFilter.class);
 
         return http.build();
     }

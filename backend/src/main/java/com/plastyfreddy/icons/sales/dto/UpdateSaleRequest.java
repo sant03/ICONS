@@ -23,5 +23,7 @@ public record UpdateSaleRequest(
     String notes,
 
     @Valid
-    List<CreateSaleItemRequest> items
+    List<CreateSaleItemRequest> items,
+
+    Long businessLineId
 ) {}

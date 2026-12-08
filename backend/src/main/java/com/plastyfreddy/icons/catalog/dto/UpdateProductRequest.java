@@ -41,5 +41,7 @@ public record UpdateProductRequest(
     Integer unitsPerPackage,
 
     @Valid
-    List<ProductPriceVariantRequest> priceVariants
+    List<ProductPriceVariantRequest> priceVariants,
+
+    Long businessLineId
 ) {}

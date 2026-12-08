@@ -19,6 +19,11 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Lo
 
     Page<PurchaseOrder> findByTenantIdOrderByDateDescCreatedAtDesc(Long tenantId, Pageable pageable);
 
+    @Query("SELECT po FROM PurchaseOrder po WHERE po.tenantId = :tenantId " +
+           "AND (:blId IS NULL OR po.businessLineId = :blId) " +
+           "ORDER BY po.date DESC, po.createdAt DESC")
+    Page<PurchaseOrder> findByTenantIdAndBusinessLine(Long tenantId, Long blId, Pageable pageable);
+
     Page<PurchaseOrder> findByTenantIdAndStatus(Long tenantId, PurchaseOrderStatus status, Pageable pageable);
 
     @Query("SELECT po FROM PurchaseOrder po WHERE po.tenantId = :tenantId " +

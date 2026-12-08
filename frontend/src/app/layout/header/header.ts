@@ -15,6 +15,8 @@ import {
 } from '@lucide/angular';
 import { AppStore } from '../../core/state/app-store';
 import { AuthService } from '../../core/auth/auth.service';
+import { BusinessLineService } from '../../core/services/business-line.service';
+import { BusinessLineSelector } from '../business-line-selector/business-line-selector';
 import { StorageUrlPipe } from '../../shared/pipes/resolve-storage-url.pipe';
 
 @Component({
@@ -32,6 +34,7 @@ import { StorageUrlPipe } from '../../shared/pipes/resolve-storage-url.pipe';
     LucideLogOut,
     LucideX,
     StorageUrlPipe,
+    BusinessLineSelector,
   ],
   templateUrl: './header.html',
 })
@@ -40,6 +43,7 @@ export class Header implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly blService = inject(BusinessLineService);
 
   private readonly now = signal(new Date());
 
@@ -60,6 +64,7 @@ export class Header implements OnInit {
   ngOnInit(): void {
     const id = setInterval(() => this.now.set(new Date()), 1000);
     this.destroyRef.onDestroy(() => clearInterval(id));
+    this.blService.loadBusinessLines();
   }
 
   protected readonly currentModuleName = computed(() => {

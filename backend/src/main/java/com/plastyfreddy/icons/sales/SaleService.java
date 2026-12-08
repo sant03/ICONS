@@ -12,6 +12,7 @@ import com.plastyfreddy.icons.notifications.domain.NotificationType;
 import com.plastyfreddy.icons.sales.domain.*;
 import com.plastyfreddy.icons.sales.dto.*;
 import com.plastyfreddy.icons.sequence.SequenceService;
+import com.plastyfreddy.icons.shared.businessline.BusinessLineContext;
 import com.plastyfreddy.icons.shared.exception.BusinessException;
 import com.plastyfreddy.icons.shared.security.CurrentUser;
 import com.plastyfreddy.icons.shared.tenant.TenantContext;
@@ -40,19 +41,20 @@ public class SaleService {
     public Page<SaleResponse> list(String search, Long customerId, String paymentStatus,
                                    LocalDate from, LocalDate to, Pageable pageable) {
         Long tenantId = TenantContext.require();
+        Long blId = BusinessLineContext.get();
 
         Page<Sale> page;
         if (from != null && to != null) {
-            page = saleRepository.findByTenantIdAndDateBetween(tenantId, from, to, pageable);
+            page = saleRepository.findByTenantIdAndBusinessLineAndDateBetween(tenantId, blId, from, to, pageable);
         } else if (search != null && !search.isBlank()) {
-            page = saleRepository.searchByTenantId(tenantId, search.trim(), pageable);
+            page = saleRepository.searchByTenantIdAndBusinessLine(tenantId, blId, search.trim(), pageable);
         } else if (customerId != null) {
             page = saleRepository.findByTenantIdAndCustomerId(tenantId, customerId, pageable);
         } else if (paymentStatus != null) {
             page = saleRepository.findByTenantIdAndPaymentStatus(
                 tenantId, PaymentStatus.valueOf(paymentStatus), pageable);
         } else {
-            page = saleRepository.findByTenantIdOrderByDateDescCreatedAtDesc(tenantId, pageable);
+            page = saleRepository.findByTenantIdAndBusinessLine(tenantId, blId, pageable);
         }
         return page.map(this::toResponse);
     }
@@ -76,6 +78,7 @@ public class SaleService {
             .customerName(request.customerName())
             .date(request.date())
             .notes(request.notes())
+            .businessLineId(request.businessLineId() != null ? request.businessLineId() : BusinessLineContext.get())
             .build();
 
         BigDecimal subtotal = BigDecimal.ZERO;
@@ -192,6 +195,9 @@ public class SaleService {
         }
         if (request.notes() != null) {
             sale.setNotes(request.notes());
+        }
+        if (request.businessLineId() != null) {
+            sale.setBusinessLineId(request.businessLineId());
         }
 
         if (request.items() != null && !request.items().isEmpty()) {
@@ -336,7 +342,8 @@ public class SaleService {
             s.getTotalCost(), s.getProfit(), s.getProfitMargin(),
             s.getAmountPaid(), s.getAmountDue(),
             s.getPaymentStatus().name(), s.getStatus(), s.getNotes(),
-            items, s.getCreatedAt(), s.getCreatedBy()
+            items, s.getCreatedAt(), s.getCreatedBy(),
+            s.getBusinessLineId()
         );
     }
 }

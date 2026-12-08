@@ -7,6 +7,7 @@ import com.plastyfreddy.icons.catalog.domain.ProductRepository;
 import com.plastyfreddy.icons.purchases.domain.*;
 import com.plastyfreddy.icons.purchases.dto.*;
 import com.plastyfreddy.icons.sequence.SequenceService;
+import com.plastyfreddy.icons.shared.businessline.BusinessLineContext;
 import com.plastyfreddy.icons.shared.exception.BusinessException;
 import com.plastyfreddy.icons.shared.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
@@ -29,9 +30,10 @@ public class PurchaseService {
     @Transactional(readOnly = true)
     public Page<PurchaseResponse> list(String search, Pageable pageable) {
         Long tenantId = TenantContext.require();
+        Long blId = BusinessLineContext.get();
         Page<Purchase> page = (search != null && !search.isBlank())
             ? purchaseRepository.searchByTenantId(tenantId, search.trim(), pageable)
-            : purchaseRepository.findByTenantIdOrderByDateDescCreatedAtDesc(tenantId, pageable);
+            : purchaseRepository.findByTenantIdAndBusinessLine(tenantId, blId, pageable);
         return page.map(this::toResponse);
     }
 
@@ -54,6 +56,7 @@ public class PurchaseService {
             .supplierName(request.supplierName())
             .date(request.date())
             .notes(request.notes())
+            .businessLineId(request.businessLineId() != null ? request.businessLineId() : BusinessLineContext.get())
             .build();
 
         BigDecimal total = BigDecimal.ZERO;
@@ -113,7 +116,8 @@ public class PurchaseService {
         return new PurchaseResponse(
             p.getId(), p.getCode(), p.getSupplierId(), p.getSupplierName(),
             p.getDate(), p.getTotal(), p.getStatus(), p.getNotes(),
-            items, p.getCreatedAt(), p.getCreatedBy()
+            items, p.getCreatedAt(), p.getCreatedBy(),
+            p.getBusinessLineId()
         );
     }
 }

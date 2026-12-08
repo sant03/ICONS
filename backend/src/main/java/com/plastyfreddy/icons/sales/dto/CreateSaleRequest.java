@@ -28,5 +28,7 @@ public record CreateSaleRequest(
     BigDecimal amountPaid,
 
     @Size(max = 500)
-    String notes
+    String notes,
+
+    Long businessLineId
 ) {}

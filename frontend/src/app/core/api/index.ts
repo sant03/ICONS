@@ -56,3 +56,6 @@ export type { DispatchResponse, DispatchHistoryResponse, CreateDispatchRequest, 
 
 export { DriversApi } from './drivers.api';
 export type { DeliveryDriverResponse, CreateDriverRequest as CreateDriverApiRequest, UpdateDriverRequest as UpdateDriverApiRequest } from './drivers.api';
+
+export { BusinessLinesApi } from './business-lines.api';
+export type { BusinessLineResponse, CreateBusinessLineRequest, UpdateBusinessLineRequest } from './business-lines.api';

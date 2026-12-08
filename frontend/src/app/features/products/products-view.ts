@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, computed, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { AfterViewInit, Component, computed, effect, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CustomSelectComponent } from '../../shared/ui/custom-select/custom-select';
@@ -36,6 +36,8 @@ import { StorageUrlPipe } from '../../shared/pipes/resolve-storage-url.pipe';
 import { AppStore } from '../../core/state/app-store';
 import { AuthService } from '../../core/auth/auth.service';
 import { ProductsApi, ProductResponse, CategoriesApi, CategoryResponse } from '../../core/api';
+import { BusinessLineService } from '../../core/services/business-line.service';
+import { SelectOption } from '../../shared/ui/custom-select/custom-select';
 
 @Component({
   selector: 'app-products-view',
@@ -79,6 +81,14 @@ export class ProductsView implements OnInit, AfterViewInit {
   private readonly productsApi = inject(ProductsApi);
   private readonly categoriesApi = inject(CategoriesApi);
   private readonly auth = inject(AuthService);
+  protected readonly blService = inject(BusinessLineService);
+
+  constructor() {
+    effect(() => {
+      this.blService.activeBusinessLineId();
+      this.reloadProducts();
+    });
+  }
 
   protected readonly canCreate = computed(() =>
     this.auth.currentUser()?.permissions?.includes('PRODUCTS_CREATE') ?? false
@@ -158,6 +168,10 @@ export class ProductsView implements OnInit, AfterViewInit {
   protected readonly breakPackageOpen = signal(false);
   protected readonly breakPackageAnimatingOut = signal(false);
   protected readonly breakQuantity = signal(1);
+  protected readonly formBusinessLineId = signal<number | null>(null);
+  protected readonly blOptions = computed<SelectOption[]>(() =>
+    this.blService.businessLines().map((bl) => ({ value: bl.id, label: bl.name }))
+  );
 
   protected readonly chipsContainer = viewChild<ElementRef<HTMLElement>>('chipsContainer');
   protected readonly productsScroll = viewChild<ElementRef<HTMLElement>>('productsScroll');
@@ -254,6 +268,7 @@ export class ProductsView implements OnInit, AfterViewInit {
       linkedProductReference: p.linkedProductReference,
       totalPackagesOpened: p.totalPackagesOpened,
       linkedProductStock: p.linkedProductStock,
+      businessLineId: p.businessLineId,
     };
   }
 
@@ -339,6 +354,7 @@ export class ProductsView implements OnInit, AfterViewInit {
     this.unitsPerPackage.set(1);
     this.unitSalePrice.set(0);
     this.unitPurchasePrice.set(0);
+    this.formBusinessLineId.set(this.blService.activeBusinessLineId());
     this.productModalAnimatingOut.set(false);
     this.isProductModalOpen.set(true);
   }
@@ -365,6 +381,7 @@ export class ProductsView implements OnInit, AfterViewInit {
     this.unitsPerPackage.set(product.unitsPerPackage ?? 1);
     this.unitSalePrice.set(0);
     this.unitPurchasePrice.set(0);
+    this.formBusinessLineId.set(product.businessLineId ?? this.blService.activeBusinessLineId());
     if (product.linkedProductId) {
       this.productsApi.getById(product.linkedProductId).subscribe({
         next: (linked) => {
@@ -420,6 +437,7 @@ export class ProductsView implements OnInit, AfterViewInit {
         unit: this.unit(),
         imageUrl: this.productImageUrl() ?? undefined,
         priceVariants: variantsToSave,
+        businessLineId: this.formBusinessLineId() ?? undefined,
         ...(this.sellsByPackageAndUnit() && (this.unit() === 'Pqt')
           ? { unitsPerPackage: Math.max(1, this.unitsPerPackage()) }
           : {}),
@@ -474,6 +492,7 @@ export class ProductsView implements OnInit, AfterViewInit {
         unit: this.unit(),
         imageUrl: this.productImageUrl() ?? undefined,
         priceVariants: variantsToSave,
+        businessLineId: this.formBusinessLineId() ?? undefined,
         ...(isPackage ? {
           unitsPerPackage: Math.max(1, this.unitsPerPackage()),
           unitSalePrice: this.unitSalePrice(),

@@ -22,5 +22,7 @@ public record CreatePurchaseRequest(
     List<CreatePurchaseItemRequest> items,
 
     @Size(max = 500)
-    String notes
+    String notes,
+
+    Long businessLineId
 ) {}

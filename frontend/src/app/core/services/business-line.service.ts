@@ -1,0 +1,49 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { BusinessLinesApi, BusinessLineResponse } from '../api/business-lines.api';
+
+const STORAGE_KEY = 'icons_active_business_line';
+
+@Injectable({ providedIn: 'root' })
+export class BusinessLineService {
+  private readonly api = inject(BusinessLinesApi);
+
+  readonly businessLines = signal<BusinessLineResponse[]>([]);
+  readonly activeBusinessLineId = signal<number | null>(this.loadFromStorage());
+
+  readonly activeBusinessLine = computed(() => {
+    const id = this.activeBusinessLineId();
+    if (id == null) return null;
+    return this.businessLines().find((bl) => bl.id === id) ?? null;
+  });
+
+  readonly hasBusinessLines = computed(() => this.businessLines().length > 0);
+
+  loadBusinessLines(): void {
+    this.api.list().subscribe({
+      next: (lines) => {
+        this.businessLines.set(lines);
+        const activeId = this.activeBusinessLineId();
+        if (activeId != null && !lines.some((l) => l.id === activeId)) {
+          this.setActive(null);
+        }
+      },
+      error: () => this.businessLines.set([]),
+    });
+  }
+
+  setActive(id: number | null): void {
+    this.activeBusinessLineId.set(id);
+    if (id != null) {
+      localStorage.setItem(STORAGE_KEY, String(id));
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  }
+
+  private loadFromStorage(): number | null {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored == null) return null;
+    const parsed = Number(stored);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+}

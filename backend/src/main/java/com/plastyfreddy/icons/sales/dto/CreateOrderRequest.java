@@ -28,5 +28,7 @@ public record CreateOrderRequest(
     String itemsSummary,
 
     @Valid
-    List<CreateOrderItemRequest> items
+    List<CreateOrderItemRequest> items,
+
+    Long businessLineId
 ) {}

@@ -32,6 +32,7 @@ export interface SaleResponse {
   cancelledAt: string | null;
   items: SaleItemResponse[];
   createdAt: string;
+  businessLineId?: number | null;
 }
 
 export interface CreateSaleRequest {
@@ -41,6 +42,7 @@ export interface CreateSaleRequest {
   amountPaid: number;
   notes?: string;
   items: { productId: number; quantity: number; priceVariantLabel?: string }[];
+  businessLineId?: number;
 }
 
 export interface UpdateSaleRequest {
@@ -50,6 +52,7 @@ export interface UpdateSaleRequest {
   amountPaid?: number;
   notes?: string;
   items?: { productId: number; quantity: number; priceVariantLabel?: string }[];
+  businessLineId?: number;
 }
 
 @Injectable({ providedIn: 'root' })

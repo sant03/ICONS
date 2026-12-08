@@ -24,6 +24,7 @@ export interface PurchaseResponse {
   cancelledAt: string | null;
   items: PurchaseItemResponse[];
   createdAt: string;
+  businessLineId?: number | null;
 }
 
 export interface CreatePurchaseRequest {
@@ -32,6 +33,7 @@ export interface CreatePurchaseRequest {
   date: string;
   notes?: string;
   items: { productId: number; quantity: number; unitPrice: number }[];
+  businessLineId?: number;
 }
 
 @Injectable({ providedIn: 'root' })

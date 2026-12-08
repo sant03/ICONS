@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
@@ -16,6 +16,7 @@ import {
 import { PurchaseOrder } from '../../core/models/types';
 import { AppStore } from '../../core/state/app-store';
 import { AuthService } from '../../core/auth/auth.service';
+import { BusinessLineService } from '../../core/services/business-line.service';
 import { PurchaseOrdersApi, PurchaseOrderResponse } from '../../core/api';
 import {
   EMPTY_FINANCIAL_SNAPSHOT,
@@ -50,6 +51,14 @@ export class PurchaseOrdersView implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly api = inject(PurchaseOrdersApi);
   private readonly financialOverview = inject(FinancialOverviewService);
+  private readonly blService = inject(BusinessLineService);
+
+  constructor() {
+    effect(() => {
+      this.blService.activeBusinessLineId();
+      this.loadPurchaseOrders();
+    });
+  }
 
   protected readonly canCreate = computed(() =>
     this.auth.currentUser()?.permissions?.includes('PURCHASE_ORDERS_CREATE') ?? false
@@ -101,6 +110,13 @@ export class PurchaseOrdersView implements OnInit {
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
+    this.loadPurchaseOrders();
+    this.financialOverview.loadSnapshot().subscribe({
+      next: (snap) => this.financialSnapshot.set(snap),
+    });
+  }
+
+  private loadPurchaseOrders(): void {
     this.api.list({ size: 200 }).subscribe({
       next: (page) => {
         this.purchaseOrders.set(page.content.map((po) => PurchaseOrdersView.mapPO(po)));
@@ -110,9 +126,6 @@ export class PurchaseOrdersView implements OnInit {
         this.isLoading.set(false);
         this.showToast(err?.error?.detail ?? 'Error al cargar órdenes de compra', 'error');
       },
-    });
-    this.financialOverview.loadSnapshot().subscribe({
-      next: (snap) => this.financialSnapshot.set(snap),
     });
   }
 

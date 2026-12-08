@@ -1,7 +1,7 @@
-import { Component, computed, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { CustomSelectComponent, GroupedSelectOption } from '../../shared/ui/custom-select/custom-select';
+import { CustomSelectComponent, GroupedSelectOption, SelectOption } from '../../shared/ui/custom-select/custom-select';
 import { CustomDatePickerComponent } from '../../shared/ui/custom-datepicker/custom-datepicker';
 import { ProductPickerDrawerComponent } from '../../shared/ui/product-picker-drawer/product-picker-drawer';
 import { ClientPickerDrawerComponent } from '../../shared/ui/client-picker-drawer/client-picker-drawer';
@@ -28,6 +28,7 @@ import {
 import { OrderItem, ProductPriceVariant } from '../../core/models/types';
 import { AppStore } from '../../core/state/app-store';
 import { AuthService } from '../../core/auth/auth.service';
+import { BusinessLineService } from '../../core/services/business-line.service';
 import { OrdersApi, CustomerOrderResponse } from '../../core/api';
 import { CustomersApi, CustomerResponse } from '../../core/api/customers.api';
 import { ProductsApi, ProductResponse } from '../../core/api/products.api';
@@ -85,6 +86,14 @@ export class OrdersView implements OnInit {
   private readonly api = inject(OrdersApi);
   private readonly customersApi = inject(CustomersApi);
   private readonly productsApi = inject(ProductsApi);
+  protected readonly blService = inject(BusinessLineService);
+
+  constructor() {
+    effect(() => {
+      this.blService.activeBusinessLineId();
+      this.loadOrders();
+    });
+  }
 
   protected readonly canCreate = computed(() =>
     this.auth.currentUser()?.permissions?.includes('ORDERS_CREATE') ?? false
@@ -156,6 +165,11 @@ export class OrdersView implements OnInit {
     { value: 'COMPLETED', label: 'Completado' },
     { value: 'CANCELLED', label: 'Cancelado' },
   ];
+
+  protected readonly formBusinessLineId = signal<number | null>(null);
+  protected readonly blOptions = computed<SelectOption[]>(() =>
+    this.blService.businessLines().map((bl) => ({ value: bl.id, label: bl.name }))
+  );
 
   // ── Multi-product create modal state ──
   protected readonly apiProducts = signal<ProductResponse[]>([]);
@@ -365,6 +379,7 @@ export class OrdersView implements OnInit {
       amountPaid,
       comments: this.modalComments().trim() || undefined,
       itemsSummary,
+      businessLineId: this.formBusinessLineId() ?? undefined,
       items: lineItems.map((i) => ({
         productId: i.productId,
         quantity: i.quantity,
@@ -469,6 +484,7 @@ export class OrdersView implements OnInit {
     this.modalItemUnitPrice.set(0);
     this.modalItemVariantLabel.set('Precio Base');
     this.modalOrderLineItems.set([]);
+    this.formBusinessLineId.set(this.blService.activeBusinessLineId());
     this.orderModalAnimatingOut.set(false);
     this.isModalOpen.set(true);
   }
@@ -654,6 +670,7 @@ export class OrdersView implements OnInit {
         };
       }),
     );
+    this.formBusinessLineId.set(this.blService.activeBusinessLineId());
     this.detailAnimatingOut.set(false);
     this.selectedOrder.set(null);
     this.orderModalAnimatingOut.set(false);
@@ -693,6 +710,7 @@ export class OrdersView implements OnInit {
       paymentStatus: editPaymentStatus,
       amountPaid: editAmountPaid,
       comments: this.modalComments().trim() || undefined,
+      businessLineId: this.formBusinessLineId() ?? undefined,
       items: lineItems.map((i) => ({
         productId: i.productId,
         quantity: i.quantity,

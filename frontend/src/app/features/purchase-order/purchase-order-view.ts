@@ -28,7 +28,7 @@ import {
   LucideWallet,
   LucideX,
 } from '@lucide/angular';
-import { CustomSelectComponent } from '../../shared/ui/custom-select/custom-select';
+import { CustomSelectComponent, SelectOption } from '../../shared/ui/custom-select/custom-select';
 import { CustomDatePickerComponent } from '../../shared/ui/custom-datepicker/custom-datepicker';
 import { AvailableCapitalDialog } from '../../shared/ui/available-capital-dialog/available-capital-dialog';
 import { ScheduleOrderDrawer } from '../../shared/ui/schedule-order-drawer/schedule-order-drawer';
@@ -43,6 +43,7 @@ import {
 import { PurchaseOrdersApi, CreatePurchaseOrderRequest } from '../../core/api/purchase-orders.api';
 import { SuppliersApi, SupplierResponse } from '../../core/api/suppliers.api';
 import { ProductsApi } from '../../core/api/products.api';
+import { BusinessLineService } from '../../core/services/business-line.service';
 
 function localIsoDate(d: Date = new Date()): string {
   const year = d.getFullYear();
@@ -105,6 +106,12 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
   private readonly productsApi = inject(ProductsApi);
   private readonly financialOverview = inject(FinancialOverviewService);
   private readonly route = inject(ActivatedRoute);
+  protected readonly blService = inject(BusinessLineService);
+
+  protected readonly formBusinessLineId = signal<number | null>(null);
+  protected readonly blOptions = computed<SelectOption[]>(() =>
+    this.blService.businessLines().map((bl) => ({ value: bl.id, label: bl.name }))
+  );
 
   protected readonly canCreate = computed(() =>
     this.auth.currentUser()?.permissions?.includes('PURCHASE_ORDERS_CREATE') ?? false
@@ -267,6 +274,8 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
     this.financialOverview.loadSnapshot().subscribe({
       next: (snap) => this.financialSnapshot.set(snap),
     });
+
+    this.formBusinessLineId.set(this.blService.activeBusinessLineId());
 
     const idParam = this.route.snapshot.paramMap.get('id');
     const editId = idParam ? parseInt(idParam, 10) : NaN;
@@ -462,6 +471,7 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
       madeBy: this.madeBy().trim(),
       area: this.department() || undefined,
       paymentMethod: this.paymentMethod() || undefined,
+      businessLineId: this.formBusinessLineId() ?? undefined,
       items: this.lineItems().map((item) => ({
         productId: item.productId,
         quantity: item.quantity,

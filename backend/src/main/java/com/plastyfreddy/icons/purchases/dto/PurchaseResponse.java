@@ -16,5 +16,6 @@ public record PurchaseResponse(
     String notes,
     List<PurchaseItemResponse> items,
     Instant createdAt,
-    String createdBy
+    String createdBy,
+    Long businessLineId
 ) {}

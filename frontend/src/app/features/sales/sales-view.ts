@@ -1,7 +1,7 @@
 import { Component, computed, effect, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { CustomSelectComponent } from '../../shared/ui/custom-select/custom-select';
+import { CustomSelectComponent, SelectOption } from '../../shared/ui/custom-select/custom-select';
 import { CustomDatePickerComponent } from '../../shared/ui/custom-datepicker/custom-datepicker';
 import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
 import {
@@ -31,6 +31,7 @@ import { concat, EMPTY, last, of, switchMap, finalize } from 'rxjs';
 import { PaymentStatus, ProductPriceVariant, SaleRecord } from '../../core/models/types';
 import { AppStore } from '../../core/state/app-store';
 import { AuthService } from '../../core/auth/auth.service';
+import { BusinessLineService } from '../../core/services/business-line.service';
 import { SalesApi, SaleResponse, OrdersApi, CreateOrderRequest } from '../../core/api';
 import { CustomersApi, CustomerResponse } from '../../core/api/customers.api';
 import { ProductsApi, ProductResponse } from '../../core/api/products.api';
@@ -93,6 +94,7 @@ export class SalesView implements OnInit {
   private readonly customersApi = inject(CustomersApi);
   private readonly productsApi = inject(ProductsApi);
   private readonly auth = inject(AuthService);
+  protected readonly blService = inject(BusinessLineService);
 
   protected readonly canCreate = computed(() =>
     this.auth.currentUser()?.permissions?.includes('SALES_CREATE') ?? false
@@ -154,6 +156,10 @@ export class SalesView implements OnInit {
   protected readonly isClientPickerOpen = signal(false);
 
   protected readonly editModalAnimatingOut = signal(false);
+  protected readonly formBusinessLineId = signal<number | null>(null);
+  protected readonly blOptions = computed<SelectOption[]>(() =>
+    this.blService.businessLines().map((bl) => ({ value: bl.id, label: bl.name }))
+  );
 
   protected readonly isSaving = signal(false);
   protected readonly isSavingEdit = signal(false);
@@ -240,6 +246,7 @@ export class SalesView implements OnInit {
   constructor() {
     effect(() => {
       this.store.saleCreatedTick();
+      this.blService.activeBusinessLineId();
       this.loadSales();
     });
   }
@@ -654,6 +661,7 @@ export class SalesView implements OnInit {
       total: sale.quantity * price,
       priceVariantLabel: metrics.variantLabel,
     });
+    this.formBusinessLineId.set(this.blService.activeBusinessLineId());
     this.loadCustomers();
     this.loadProducts();
   }
@@ -866,6 +874,7 @@ export class SalesView implements OnInit {
       date: updatedForm.date,
       amountPaid: updatedForm.amountPaid ?? 0,
       notes: updatedForm.notes ?? '',
+      businessLineId: this.formBusinessLineId() ?? undefined,
       ...(selectedProduct ? {
         items: [{
           productId: selectedProduct.id,

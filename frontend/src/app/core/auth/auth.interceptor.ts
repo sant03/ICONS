@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { TokenService } from './token.service';
 import { AuthApi } from '../api/auth.api';
+import { BusinessLineService } from '../services/business-line.service';
 
 const PUBLIC_AUTH_PATHS = ['/auth/login', '/auth/refresh', '/auth/register', '/auth/roles', '/auth/password-reset/', '/auth/tenants'];
 
@@ -13,14 +14,18 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const tokens = inject(TokenService);
   const authApi = inject(AuthApi);
   const router = inject(Router);
+  const blService = inject(BusinessLineService);
 
   const token = tokens.getAccessToken();
   const isPublic = PUBLIC_AUTH_PATHS.some((p) => req.url.includes(p));
 
   if (token && !isPublic) {
-    req = req.clone({
-      setHeaders: { Authorization: `Bearer ${token}` },
-    });
+    const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+    const blId = blService.activeBusinessLineId();
+    if (blId != null) {
+      headers['X-Business-Line-Id'] = String(blId);
+    }
+    req = req.clone({ setHeaders: headers });
   }
 
   return next(req).pipe(
