@@ -1,0 +1,109 @@
+<div class="h-full overflow-y-auto overflow-x-hidden md:overflow-hidden md:flex md:flex-col md:min-h-0">
+  <!-- Header -->
+  <div class="shrink-0 p-4 lg:p-8 pb-6 border-b border-[var(--border-color)] bg-[var(--bg-primary)] space-y-4 animate-fade-down">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+            <svg lucideBookOpen class="w-5 h-5 text-white"></svg>
+          </div>
+          <div>
+            <h1 class="text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
+              Manual de Usuario
+            </h1>
+            <p class="text-xs text-[var(--text-muted)] font-mono">
+              Guía completa del sistema ICONS
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Search -->
+    <div class="relative max-w-md">
+      <svg lucideSearch class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]"></svg>
+      <input
+        type="text"
+        placeholder="Buscar en el manual..."
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30 transition-colors"
+      />
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="md:flex-1 md:min-h-0 md:overflow-y-auto p-4 lg:p-8 space-y-4 pb-20">
+    @for (section of filteredSections(); track section.id) {
+      <div class="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] overflow-hidden animate-fade-up" [style.animation-delay.ms]="$index * 60">
+        <!-- Section header -->
+        <button
+          type="button"
+          (click)="toggleSection(section.id)"
+          class="w-full flex items-center gap-4 px-5 py-4 hover:bg-[var(--bg-tertiary)] transition-colors cursor-pointer text-left"
+        >
+          <div class="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center shrink-0">
+            @switch (section.icon) {
+              @case ('layout-grid') { <svg lucideLayoutGrid class="w-4.5 h-4.5 text-cyan-500"></svg> }
+              @case ('package') { <svg lucidePackage class="w-4.5 h-4.5 text-cyan-500"></svg> }
+              @case ('dollar-sign') { <svg lucideDollarSign class="w-4.5 h-4.5 text-cyan-500"></svg> }
+              @case ('clipboard-list') { <svg lucideClipboardList class="w-4.5 h-4.5 text-cyan-500"></svg> }
+              @case ('shopping-cart') { <svg lucideShoppingCart class="w-4.5 h-4.5 text-cyan-500"></svg> }
+              @case ('users') { <svg lucideUsers class="w-4.5 h-4.5 text-cyan-500"></svg> }
+              @case ('truck') { <svg lucideTruck class="w-4.5 h-4.5 text-cyan-500"></svg> }
+              @case ('settings') { <svg lucideSettings class="w-4.5 h-4.5 text-cyan-500"></svg> }
+              @default { <svg lucideFileText class="w-4.5 h-4.5 text-cyan-500"></svg> }
+            }
+          </div>
+          <div class="flex-1 min-w-0">
+            <h2 class="text-sm font-bold text-[var(--text-primary)]">{{ section.title }}</h2>
+            <p class="text-[11px] text-[var(--text-muted)] truncate">{{ section.description }}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="px-2 py-0.5 rounded-full bg-[var(--bg-tertiary)] text-[10px] font-bold text-[var(--text-muted)]">
+              {{ section.items.length }}
+            </span>
+            @if (isSectionExpanded(section.id)) {
+              <svg lucideChevronDown class="w-4 h-4 text-[var(--text-muted)] transition-transform"></svg>
+            } @else {
+              <svg lucideChevronRight class="w-4 h-4 text-[var(--text-muted)] transition-transform"></svg>
+            }
+          </div>
+        </button>
+
+        <!-- Section content -->
+        @if (isSectionExpanded(section.id)) {
+          <div class="border-t border-[var(--border-color)] divide-y divide-[var(--border-color)]/60">
+            @for (item of section.items; track item.title) {
+              <div class="px-5 py-4 animate-fade-in" [style.animation-delay.ms]="$index * 40">
+                <h3 class="text-xs font-bold text-[var(--text-primary)] mb-2 flex items-center gap-2">
+                  <span class="w-1.5 h-1.5 rounded-full bg-cyan-500 shrink-0"></span>
+                  {{ item.title }}
+                </h3>
+                <p class="text-[12px] leading-relaxed text-[var(--text-secondary)] pl-3.5">
+                  {{ item.content }}
+                </p>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    } @empty {
+      <div class="flex flex-col items-center justify-center py-16 text-center">
+        <svg lucideSearch class="w-10 h-10 text-[var(--text-muted)] mb-3 opacity-50"></svg>
+        <p class="text-sm font-semibold text-[var(--text-muted)]">Sin resultados</p>
+        <p class="text-xs text-[var(--text-muted)] mt-1">Intenta con otros términos de búsqueda</p>
+      </div>
+    }
+
+    <!-- Footer info -->
+    <div class="mt-8 p-4 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] text-center">
+      <p class="text-[11px] text-[var(--text-muted)]">
+        ICONS — Sistema de Control de Inventario · V2.4.0
+      </p>
+      <p class="text-[10px] text-[var(--text-muted)] mt-1">
+        ¿Necesitas ayuda adicional? Contacta al administrador del sistema.
+      </p>
+    </div>
+  </div>
+</div>

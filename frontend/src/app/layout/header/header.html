@@ -152,6 +152,14 @@
           </button>
           <button
             type="button"
+            (click)="goToManual()"
+            class="w-full text-left px-4 py-2 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] flex items-center gap-2 transition-colors cursor-pointer"
+          >
+            <svg lucideBookOpen class="w-3.5 h-3.5 text-cyan-500"></svg>
+            <span>Manual de Usuario</span>
+          </button>
+          <button
+            type="button"
             (click)="logOut()"
             class="w-full text-left px-4 py-2 text-xs text-rose-500 hover:bg-rose-500/10 flex items-center gap-2 transition-colors cursor-pointer"
           >

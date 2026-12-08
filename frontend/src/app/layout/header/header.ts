@@ -4,6 +4,7 @@ import {
   LucideBell,
   LucideChevronDown,
   LucideLayoutGrid,
+  LucideBookOpen,
   LucideLogOut,
   LucideMoon,
   LucideSearch,
@@ -27,6 +28,7 @@ import { StorageUrlPipe } from '../../shared/pipes/resolve-storage-url.pipe';
     LucideBell,
     LucideUser,
     LucideChevronDown,
+    LucideBookOpen,
     LucideLogOut,
     LucideX,
     StorageUrlPipe,
@@ -77,6 +79,7 @@ export class Header implements OnInit {
       suppliers: 'Proveedores',
       dispatches: 'Despachos',
       settings: 'Ajustes',
+      'user-manual': 'Manual de Usuario',
     };
     return map[view] ?? 'ICONS';
   });
@@ -115,6 +118,11 @@ export class Header implements OnInit {
   protected goToProfile(): void {
     this.closeUserMenu();
     void this.router.navigate(['/profile']);
+  }
+
+  protected goToManual(): void {
+    this.closeUserMenu();
+    void this.router.navigate(['/user-manual']);
   }
 
   protected logOut(): void {

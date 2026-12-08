@@ -29,7 +29,8 @@ export type ViewMode =
   | 'clients'
   | 'suppliers'
   | 'dispatches'
-  | 'reconciliation';
+  | 'reconciliation'
+  | 'user-manual';
 
 export type ThemeMode = 'light' | 'dark';
 
