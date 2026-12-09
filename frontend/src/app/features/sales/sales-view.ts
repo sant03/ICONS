@@ -878,7 +878,7 @@ export class SalesView implements OnInit {
       date: updatedForm.date,
       amountPaid: updatedForm.amountPaid ?? 0,
       notes: updatedForm.notes ?? '',
-      businessLineId: this.formBusinessLineId() ?? undefined,
+      businessLineId: this.blService.activeBusinessLineId() ?? undefined,
       ...(selectedProduct ? {
         items: [{
           productId: selectedProduct.id,

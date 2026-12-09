@@ -421,20 +421,14 @@
                 />
               </div>
 
-              @if (blService.hasBusinessLines()) {
+              @if (blService.hasBusinessLines() && blService.activeBusinessLine()) {
                 <div class="grid grid-cols-12 items-center gap-2">
                   <label class="col-span-4 text-xs font-semibold text-[var(--text-primary)]">
                     Línea
                   </label>
-                  <div class="col-span-8">
-                    <app-select
-                      id="order-bl"
-                      name="orderBusinessLine"
-                      [options]="blOptions()"
-                      [ngModel]="formBusinessLineId()"
-                      (ngModelChange)="formBusinessLineId.set($event)"
-                      placeholder="Seleccionar línea..."
-                    />
+                  <div class="col-span-8 flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-primary)]">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" [style.background-color]="blService.activeBusinessLine()!.color"></span>
+                    <span class="text-xs text-[var(--text-primary)]">{{ blService.activeBusinessLine()!.name }}</span>
                   </div>
                 </div>
               }

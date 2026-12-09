@@ -294,7 +294,7 @@ export class NewSaleModal implements OnInit {
         quantity: this.quantity(),
         ...(selectedRealVariantLabel ? { priceVariantLabel: selectedRealVariantLabel } : {}),
       }],
-      businessLineId: this.formBusinessLineId() ?? undefined,
+      businessLineId: this.blService.activeBusinessLineId() ?? undefined,
     };
 
     this.salesApi.create(request).pipe(

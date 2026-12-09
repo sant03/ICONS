@@ -471,7 +471,7 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
       madeBy: this.madeBy().trim(),
       area: this.department() || undefined,
       paymentMethod: this.paymentMethod() || undefined,
-      businessLineId: this.formBusinessLineId() ?? undefined,
+      businessLineId: this.blService.activeBusinessLineId() ?? undefined,
       items: this.lineItems().map((item) => ({
         productId: item.productId,
         quantity: item.quantity,

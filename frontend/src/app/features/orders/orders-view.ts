@@ -379,7 +379,7 @@ export class OrdersView implements OnInit {
       amountPaid,
       comments: this.modalComments().trim() || undefined,
       itemsSummary,
-      businessLineId: this.formBusinessLineId() ?? undefined,
+      businessLineId: this.blService.activeBusinessLineId() ?? undefined,
       items: lineItems.map((i) => ({
         productId: i.productId,
         quantity: i.quantity,
@@ -710,7 +710,7 @@ export class OrdersView implements OnInit {
       paymentStatus: editPaymentStatus,
       amountPaid: editAmountPaid,
       comments: this.modalComments().trim() || undefined,
-      businessLineId: this.formBusinessLineId() ?? undefined,
+      businessLineId: this.blService.activeBusinessLineId() ?? undefined,
       items: lineItems.map((i) => ({
         productId: i.productId,
         quantity: i.quantity,
