@@ -1469,15 +1469,34 @@
           <div class="grid grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">Cliente</label>
-              <input
-                type="text"
-                name="groupClient"
-                required
-                [ngModel]="groupClient()"
-                readonly
-                class="w-full px-3 py-2 border border-[var(--border-color)] rounded-xl text-xs font-medium bg-[var(--bg-tertiary)] text-[var(--text-muted)] cursor-not-allowed"
-              />
-              <p class="mt-1 text-[10px] text-[var(--text-muted)]">Solo se pueden agrupar ventas del mismo cliente.</p>
+              @if (customerOptions().length > 0) {
+                <div class="hidden sm:block">
+                  <app-select
+                    name="groupClient"
+                    [options]="customerOptions()"
+                    [ngModel]="groupClient()"
+                    (ngModelChange)="groupClient.set($event)"
+                    placeholder="Seleccionar cliente..."
+                  />
+                </div>
+                <div class="sm:hidden">
+                  <app-client-picker-drawer
+                    [customers]="customers()"
+                    [selectedName]="groupClient()"
+                    (customerSelected)="groupClient.set($event)"
+                  />
+                </div>
+              } @else {
+                <input
+                  type="text"
+                  name="groupClient"
+                  required
+                  [ngModel]="groupClient()"
+                  (ngModelChange)="groupClient.set($event)"
+                  placeholder="Nombre del cliente"
+                  class="w-full px-3 py-2 border border-[var(--border-color)] rounded-xl text-xs font-medium bg-[var(--bg-tertiary)] text-[var(--text-primary)] focus:outline-hidden focus:border-cyan-500"
+                />
+              }
             </div>
             <div>
               <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">Fecha Pedido</label>
