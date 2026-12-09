@@ -5,5 +5,4 @@ SET business_line_id = (
     WHERE name = 'Bolsas' AND deleted_at IS NULL
     LIMIT 1
 )
-WHERE business_line_id IS NULL
-  AND deleted_at IS NULL;
+WHERE business_line_id IS NULL;
