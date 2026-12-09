@@ -513,11 +513,14 @@ export class SalesView implements OnInit {
   protected toggleSelectSale(id: string): void {
     const sale = this.allSales().find((s) => s.id === id);
     if (!sale) return;
-    const selected = this.selectedSales();
     const isSelected = this.selectedSaleIds().includes(id);
-    if (!isSelected && selected.length > 0 && selected[0].client !== sale.client) {
-      this.showToast('Solo puedes agrupar ventas del mismo cliente', 'error');
-      return;
+    if (!isSelected && this.selectedSaleIds().length > 0) {
+      const existingClient = this.selectedSales().find(Boolean)?.client
+        ?? this.allSales().find((s) => this.selectedSaleIds().includes(s.id))?.client;
+      if (existingClient && existingClient !== sale.client) {
+        this.showToast('Solo puedes agrupar ventas del mismo cliente', 'error');
+        return;
+      }
     }
     this.selectedSaleIds.update((ids) =>
       ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id],
