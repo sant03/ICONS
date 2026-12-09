@@ -1153,10 +1153,10 @@
             </button>
             <button
               type="submit"
-              [disabled]="!reference().trim() || !category()"
+              [disabled]="!reference().trim() || !category() || productSaving()"
               class="flex-1 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 disabled:opacity-40 disabled:hover:bg-cyan-500 text-white text-xs font-semibold shadow-md shadow-cyan-500/20 cursor-pointer"
             >
-              Guardar
+              {{ productSaving() ? 'Guardando...' : 'Guardar' }}
             </button>
         </div>
         </form>

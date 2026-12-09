@@ -165,6 +165,7 @@ export class ProductsView implements OnInit, AfterViewInit {
   protected readonly unitSalePrice = signal(0);
   protected readonly unitPurchasePrice = signal(0);
 
+  protected readonly productSaving = signal(false);
   protected readonly breakPackageOpen = signal(false);
   protected readonly breakPackageAnimatingOut = signal(false);
   protected readonly breakQuantity = signal(1);
@@ -411,13 +412,14 @@ export class ProductsView implements OnInit, AfterViewInit {
 
   protected saveProduct(): void {
     const reference = this.reference().trim();
-    if (!reference || !this.category()) return;
+    if (!reference || !this.category() || this.productSaving()) return;
     const minPurchase = Math.max(1, this.minPurchase());
     const minStock = Math.max(0, this.minStock());
     if (minPurchase <= minStock) {
       this.showToast('El mínimo de compra debe ser mayor que el mínimo en stock', 'error');
       return;
     }
+    this.productSaving.set(true);
     const catObj = this.apiCategories().find((c) => c.name === this.category());
     const editingId = this.editingProductId();
     const variantsToSave = this.priceVariants()
@@ -459,8 +461,14 @@ export class ProductsView implements OnInit, AfterViewInit {
               next: () => {
                 this.reloadProducts();
                 this.showToast('Variante vinculada creada exitosamente', 'success');
+                this.productSaving.set(false);
+                this.closeProductModal();
               },
-              error: (err) => this.showToast(err?.error?.detail ?? 'Error al crear variante', 'error'),
+              error: (err) => {
+                this.showToast(err?.error?.detail ?? 'Error al crear variante', 'error');
+                this.productSaving.set(false);
+                this.closeProductModal();
+              },
             });
           } else if (wantsUpdate && this.editingLinkedProductId()) {
             this.productsApi.update(this.editingLinkedProductId()!, {
@@ -470,14 +478,25 @@ export class ProductsView implements OnInit, AfterViewInit {
               next: () => {
                 this.reloadProducts();
                 this.showToast('Producto y variante actualizados', 'success');
+                this.productSaving.set(false);
+                this.closeProductModal();
               },
-              error: (err) => this.showToast(err?.error?.detail ?? 'Error al actualizar variante', 'error'),
+              error: (err) => {
+                this.showToast(err?.error?.detail ?? 'Error al actualizar variante', 'error');
+                this.productSaving.set(false);
+                this.closeProductModal();
+              },
             });
           } else {
             this.showToast('Producto actualizado exitosamente', 'success');
+            this.productSaving.set(false);
+            this.closeProductModal();
           }
         },
-        error: (err) => this.showToast(err?.error?.detail ?? 'Error al actualizar producto', 'error'),
+        error: (err) => {
+          this.showToast(err?.error?.detail ?? 'Error al actualizar producto', 'error');
+          this.productSaving.set(false);
+        },
       });
     } else {
       const isPackage = this.sellsByPackageAndUnit() && this.unit() === 'Pqt';
@@ -508,11 +527,15 @@ export class ProductsView implements OnInit, AfterViewInit {
           } else {
             this.showToast('Producto creado exitosamente', 'success');
           }
+          this.productSaving.set(false);
+          this.closeProductModal();
         },
-        error: (err) => this.showToast(err?.error?.detail ?? 'Error al crear producto', 'error'),
+        error: (err) => {
+          this.showToast(err?.error?.detail ?? 'Error al crear producto', 'error');
+          this.productSaving.set(false);
+        },
       });
     }
-    this.closeProductModal();
   }
 
   protected handleAddVariant(): void {
