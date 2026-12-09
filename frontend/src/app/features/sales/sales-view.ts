@@ -13,6 +13,7 @@ import {
   LucideCalendar,
   LucideCheckCircle,
   LucideChevronDown,
+  LucideChevronUp,
   LucideDollarSign,
   LucideDownload,
   LucideEdit,
@@ -70,6 +71,7 @@ function localIsoDate(d: Date = new Date()): string {
     LucideCalendar,
     LucideCheckCircle,
     LucideChevronDown,
+    LucideChevronUp,
     LucideDollarSign,
     LucideDownload,
     LucideEdit,
@@ -110,6 +112,8 @@ export class SalesView implements OnInit {
   protected readonly canViewReconciliation = computed(() =>
     this.auth.currentUser()?.permissions?.includes('RECONCILIATION_VIEW') ?? false
   );
+
+  private readonly clientSelectDrawer = viewChild<ClientPickerDrawerComponent>('clientSelectDrawer');
 
   protected readonly isLoading = signal(true);
   protected readonly allSales = signal<SaleRecord[]>([]);
@@ -526,6 +530,10 @@ export class SalesView implements OnInit {
     this.selectedSaleIds.update((ids) =>
       ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id],
     );
+  }
+
+  protected openClientSelectDrawer(): void {
+    this.clientSelectDrawer()?.open();
   }
 
   protected selectAllByClient(client: string): void {

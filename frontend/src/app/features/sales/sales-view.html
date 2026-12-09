@@ -501,26 +501,20 @@
                   Deseleccionar
                 </button>
               } @else {
-                <button type="button" (click)="isClientPickerOpen.update(v => !v)"
+                <button type="button" (click)="openClientSelectDrawer()"
                   class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all border border-[var(--border-color)] bg-[var(--bg-tertiary)] text-[var(--text-secondary)] cursor-pointer hover:border-cyan-500 hover:text-cyan-500">
-                  <svg lucideChevronDown [class]="'w-3.5 h-3.5 transition-transform ' + (isClientPickerOpen() ? 'rotate-180' : '')"></svg>
+                  <svg lucideChevronUp class="w-3.5 h-3.5"></svg>
                   Seleccionar por cliente
                 </button>
               }
-
-              @if (isClientPickerOpen()) {
-                <div class="absolute right-0 top-full mt-1 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl shadow-xl p-2 min-w-[220px] max-h-56 overflow-y-auto animate-fade-in">
-                  @for (client of uniqueVisibleClients(); track client) {
-                    <button type="button" (click)="selectAllByClient(client)"
-                      class="w-full text-left px-3 py-2 text-xs font-medium rounded-lg text-[var(--text-primary)] hover:bg-cyan-500/10 hover:text-cyan-500 cursor-pointer transition-colors truncate">
-                      {{ client }}
-                    </button>
-                  } @empty {
-                    <p class="px-3 py-2 text-xs text-[var(--text-muted)]">Sin clientes disponibles</p>
-                  }
-                </div>
-              }
             </div>
+
+            <app-client-picker-drawer
+              #clientSelectDrawer
+              [customers]="customers()"
+              [selectedName]="''"
+              (customerSelected)="selectAllByClient($event)"
+            />
           }
 
           @if (canCreate()) {
