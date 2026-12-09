@@ -113,8 +113,6 @@ export class SalesView implements OnInit {
     this.auth.currentUser()?.permissions?.includes('RECONCILIATION_VIEW') ?? false
   );
 
-  private readonly clientSelectDrawer = viewChild<ClientPickerDrawerComponent>('clientSelectDrawer');
-
   protected readonly isLoading = signal(true);
   protected readonly allSales = signal<SaleRecord[]>([]);
   protected readonly customers = signal<CustomerResponse[]>([]);
@@ -158,6 +156,14 @@ export class SalesView implements OnInit {
   protected readonly isGroupAlertVisible = signal(false);
   protected readonly groupClient = signal('');
   protected readonly isClientPickerOpen = signal(false);
+  protected readonly clientPickerAnimatingOut = signal(false);
+  protected readonly clientPickerSearch = signal('');
+  protected readonly filteredPickerClients = computed(() => {
+    const term = this.clientPickerSearch().toLowerCase();
+    const clients = this.uniqueVisibleClients();
+    if (!term) return clients;
+    return clients.filter((c) => c.toLowerCase().includes(term));
+  });
 
   protected readonly editModalAnimatingOut = signal(false);
   protected readonly formBusinessLineId = signal<number | null>(null);
@@ -532,15 +538,21 @@ export class SalesView implements OnInit {
     );
   }
 
-  protected openClientSelectDrawer(): void {
-    this.clientSelectDrawer()?.open();
+  protected closeClientPicker(): void {
+    if (!this.isClientPickerOpen() || this.clientPickerAnimatingOut()) return;
+    this.clientPickerAnimatingOut.set(true);
+    setTimeout(() => {
+      this.isClientPickerOpen.set(false);
+      this.clientPickerAnimatingOut.set(false);
+      this.clientPickerSearch.set('');
+    }, 220);
   }
 
   protected selectAllByClient(client: string): void {
     const all = [...this.sortedTodaySales(), ...this.sortedHistoricalSales()];
     const ids = all.filter(s => s.client === client).map(s => s.id);
     this.selectedSaleIds.set(ids);
-    this.isClientPickerOpen.set(false);
+    this.closeClientPicker();
   }
 
   protected deselectAll(): void {
