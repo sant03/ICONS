@@ -12,7 +12,7 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
 
     @Query("SELECT DISTINCT c FROM Category c LEFT JOIN c.businessLines bl " +
            "WHERE c.tenantId = :tenantId AND c.deletedAt IS NULL " +
-           "AND (:blId IS NULL OR bl.id = :blId) ORDER BY c.name ASC")
+           "AND (:blId IS NULL OR bl.id = :blId OR bl.id IS NULL) ORDER BY c.name ASC")
     List<Category> findByTenantIdAndBusinessLine(Long tenantId, Long blId);
 
     Optional<Category> findByIdAndTenantIdAndDeletedAtIsNull(Long id, Long tenantId);

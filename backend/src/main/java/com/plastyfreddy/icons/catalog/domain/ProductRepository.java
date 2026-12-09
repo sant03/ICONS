@@ -18,7 +18,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     @Query("SELECT DISTINCT p FROM Product p LEFT JOIN p.businessLines bl " +
            "WHERE p.tenantId = :tenantId AND p.deletedAt IS NULL " +
-           "AND (:blId IS NULL OR bl.id = :blId)")
+           "AND (:blId IS NULL OR bl.id = :blId OR bl.id IS NULL)")
     Page<Product> findByTenantIdAndBusinessLine(Long tenantId, Long blId, Pageable pageable);
 
     @Query("SELECT p FROM Product p WHERE p.tenantId = :tenantId AND p.deletedAt IS NULL " +
@@ -28,7 +28,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     @Query("SELECT DISTINCT p FROM Product p LEFT JOIN p.businessLines bl " +
            "WHERE p.tenantId = :tenantId AND p.deletedAt IS NULL " +
-           "AND (:blId IS NULL OR bl.id = :blId) " +
+           "AND (:blId IS NULL OR bl.id = :blId OR bl.id IS NULL) " +
            "AND (LOWER(p.reference) LIKE LOWER(CONCAT('%', :search, '%')) " +
            "OR LOWER(p.code) LIKE LOWER(CONCAT('%', :search, '%')))")
     Page<Product> searchByTenantIdAndBusinessLine(Long tenantId, Long blId, String search, Pageable pageable);
@@ -37,7 +37,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     @Query("SELECT DISTINCT p FROM Product p LEFT JOIN p.businessLines bl " +
            "WHERE p.tenantId = :tenantId AND p.deletedAt IS NULL " +
-           "AND p.categoryId = :categoryId AND (:blId IS NULL OR bl.id = :blId)")
+           "AND p.categoryId = :categoryId AND (:blId IS NULL OR bl.id = :blId OR bl.id IS NULL)")
     Page<Product> findByTenantIdAndCategoryIdAndBusinessLine(Long tenantId, Long categoryId, Long blId, Pageable pageable);
 
     boolean existsByTenantIdAndCodeAndDeletedAtIsNull(Long tenantId, String code);
