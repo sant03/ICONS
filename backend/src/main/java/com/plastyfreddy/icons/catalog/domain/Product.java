@@ -1,11 +1,14 @@
 package com.plastyfreddy.icons.catalog.domain;
 
+import com.plastyfreddy.icons.businessline.domain.BusinessLine;
 import com.plastyfreddy.icons.shared.tenant.TenantAwareEntity;
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "products")
@@ -20,8 +23,14 @@ public class Product extends TenantAwareEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "business_line_id")
-    private Long businessLineId;
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "product_business_lines",
+        joinColumns = @JoinColumn(name = "product_id"),
+        inverseJoinColumns = @JoinColumn(name = "business_line_id")
+    )
+    @Builder.Default
+    private Set<BusinessLine> businessLines = new HashSet<>();
 
     @Column(nullable = false, length = 50)
     private String code;

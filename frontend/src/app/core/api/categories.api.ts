@@ -7,6 +7,7 @@ export interface CategoryResponse {
   name: string;
   status: string;
   productCount: number;
+  businessLineIds: number[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -22,11 +23,11 @@ export class CategoriesApi {
     return this.http.get<CategoryResponse>(`${this.base}/${id}`);
   }
 
-  create(name: string) {
-    return this.http.post<CategoryResponse>(this.base, { name });
+  create(body: { name: string; businessLineIds?: number[] }) {
+    return this.http.post<CategoryResponse>(this.base, body);
   }
 
-  update(id: number, body: { name?: string; status?: string }) {
+  update(id: number, body: { name?: string; businessLineIds?: number[] }) {
     return this.http.put<CategoryResponse>(`${this.base}/${id}`, body);
   }
 

@@ -27,5 +27,5 @@ public record ProductResponse(
     int totalPackagesOpened,
     Integer linkedProductStock,
     List<ProductPriceVariantResponse> priceVariants,
-    Long businessLineId
+    List<Long> businessLineIds
 ) {}

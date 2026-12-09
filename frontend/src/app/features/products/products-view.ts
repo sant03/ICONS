@@ -169,10 +169,11 @@ export class ProductsView implements OnInit, AfterViewInit {
   protected readonly breakPackageOpen = signal(false);
   protected readonly breakPackageAnimatingOut = signal(false);
   protected readonly breakQuantity = signal(1);
-  protected readonly formBusinessLineId = signal<number | null>(null);
+  protected readonly formBusinessLineIds = signal<number[]>([]);
   protected readonly blOptions = computed<SelectOption[]>(() =>
     this.blService.businessLines().map((bl) => ({ value: bl.id, label: bl.name }))
   );
+  protected readonly categoryBusinessLineIds = signal<number[]>([]);
 
   protected readonly chipsContainer = viewChild<ElementRef<HTMLElement>>('chipsContainer');
   protected readonly productsScroll = viewChild<ElementRef<HTMLElement>>('productsScroll');
@@ -269,7 +270,7 @@ export class ProductsView implements OnInit, AfterViewInit {
       linkedProductReference: p.linkedProductReference,
       totalPackagesOpened: p.totalPackagesOpened,
       linkedProductStock: p.linkedProductStock,
-      businessLineId: p.businessLineId,
+      businessLineIds: p.businessLineIds,
     };
   }
 
@@ -355,7 +356,7 @@ export class ProductsView implements OnInit, AfterViewInit {
     this.unitsPerPackage.set(1);
     this.unitSalePrice.set(0);
     this.unitPurchasePrice.set(0);
-    this.formBusinessLineId.set(this.blService.activeBusinessLineId());
+    this.formBusinessLineIds.set(this.blService.activeBusinessLineId() != null ? [this.blService.activeBusinessLineId()!] : []);
     this.productModalAnimatingOut.set(false);
     this.isProductModalOpen.set(true);
   }
@@ -382,7 +383,7 @@ export class ProductsView implements OnInit, AfterViewInit {
     this.unitsPerPackage.set(product.unitsPerPackage ?? 1);
     this.unitSalePrice.set(0);
     this.unitPurchasePrice.set(0);
-    this.formBusinessLineId.set(product.businessLineId ?? this.blService.activeBusinessLineId());
+    this.formBusinessLineIds.set(product.businessLineIds?.length ? [...product.businessLineIds] : (this.blService.activeBusinessLineId() != null ? [this.blService.activeBusinessLineId()!] : []));
     if (product.linkedProductId) {
       this.productsApi.getById(product.linkedProductId).subscribe({
         next: (linked) => {
@@ -439,7 +440,7 @@ export class ProductsView implements OnInit, AfterViewInit {
         unit: this.unit(),
         imageUrl: this.productImageUrl() ?? undefined,
         priceVariants: variantsToSave,
-        businessLineId: this.formBusinessLineId() ?? undefined,
+        businessLineIds: this.formBusinessLineIds().length ? this.formBusinessLineIds() : undefined,
         ...(this.sellsByPackageAndUnit() && (this.unit() === 'Pqt')
           ? { unitsPerPackage: Math.max(1, this.unitsPerPackage()) }
           : {}),
@@ -511,7 +512,7 @@ export class ProductsView implements OnInit, AfterViewInit {
         unit: this.unit(),
         imageUrl: this.productImageUrl() ?? undefined,
         priceVariants: variantsToSave,
-        businessLineId: this.formBusinessLineId() ?? undefined,
+        businessLineIds: this.formBusinessLineIds().length ? this.formBusinessLineIds() : undefined,
         ...(isPackage ? {
           unitsPerPackage: Math.max(1, this.unitsPerPackage()),
           unitSalePrice: this.unitSalePrice(),
@@ -571,10 +572,27 @@ export class ProductsView implements OnInit, AfterViewInit {
     this.priceVariants.update((prev) => prev.filter((item) => item.id !== id));
   }
 
+  protected getBusinessLineName(id: number): string {
+    return this.blService.businessLines().find((bl) => bl.id === id)?.name ?? '';
+  }
+
+  protected toggleProductBL(id: number): void {
+    this.formBusinessLineIds.update((ids) =>
+      ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]
+    );
+  }
+
+  protected toggleCategoryBL(id: number): void {
+    this.categoryBusinessLineIds.update((ids) =>
+      ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]
+    );
+  }
+
   protected openCategoryModal(): void {
     this.newCategoryName.set('');
     this.editingCategoryId.set(null);
     this.editingCategoryName.set('');
+    this.categoryBusinessLineIds.set(this.blService.activeBusinessLineId() != null ? [this.blService.activeBusinessLineId()!] : []);
     this.categoryModalAnimatingOut.set(false);
     this.isCategoryModalOpen.set(true);
   }
@@ -597,7 +615,8 @@ export class ProductsView implements OnInit, AfterViewInit {
     const name = this.newCategoryName().trim();
     if (!name || this.categorySaving()) return;
     this.categorySaving.set(true);
-    this.categoriesApi.create(name).subscribe({
+    const blIds = this.categoryBusinessLineIds().length ? this.categoryBusinessLineIds() : undefined;
+    this.categoriesApi.create({ name, businessLineIds: blIds }).subscribe({
       next: (res) => {
         this.apiCategories.update((list) => [...list, res].sort((a, b) => a.name.localeCompare(b.name)));
         this.newCategoryName.set('');
@@ -614,6 +633,7 @@ export class ProductsView implements OnInit, AfterViewInit {
   protected startEditCategory(cat: CategoryResponse): void {
     this.editingCategoryId.set(cat.id);
     this.editingCategoryName.set(cat.name);
+    this.categoryBusinessLineIds.set(cat.businessLineIds?.length ? [...cat.businessLineIds] : []);
   }
 
   protected cancelEditCategory(): void {
@@ -624,12 +644,15 @@ export class ProductsView implements OnInit, AfterViewInit {
   protected saveEditCategory(cat: CategoryResponse): void {
     const name = this.editingCategoryName().trim();
     if (!name || this.categorySaving()) return;
-    if (name === cat.name) {
+    const blIds = this.categoryBusinessLineIds();
+    const nameChanged = name !== cat.name;
+    const blsChanged = JSON.stringify([...blIds].sort()) !== JSON.stringify([...(cat.businessLineIds ?? [])].sort());
+    if (!nameChanged && !blsChanged) {
       this.cancelEditCategory();
       return;
     }
     this.categorySaving.set(true);
-    this.categoriesApi.update(cat.id, { name }).subscribe({
+    this.categoriesApi.update(cat.id, { name, businessLineIds: blIds }).subscribe({
       next: (res) => {
         this.apiCategories.update((list) =>
           list.map((c) => (c.id === res.id ? res : c)).sort((a, b) => a.name.localeCompare(b.name)),

@@ -32,7 +32,7 @@ export interface ProductResponse {
   totalPackagesOpened: number;
   linkedProductStock: number | null;
   priceVariants?: ProductPriceVariantResponse[];
-  businessLineId?: number | null;
+  businessLineIds?: number[];
 }
 
 export interface ProductPriceVariantRequest {
@@ -54,7 +54,7 @@ export interface CreateProductRequest {
   unitSalePrice?: number;
   unitPurchasePrice?: number;
   priceVariants?: ProductPriceVariantRequest[];
-  businessLineId?: number;
+  businessLineIds?: number[];
 }
 
 export interface UpdateProductRequest {
@@ -69,7 +69,7 @@ export interface UpdateProductRequest {
   imageUrl?: string;
   unitsPerPackage?: number;
   priceVariants?: ProductPriceVariantRequest[];
-  businessLineId?: number;
+  businessLineIds?: number[];
 }
 
 export interface StockMovementResponse {

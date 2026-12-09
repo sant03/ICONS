@@ -49,5 +49,5 @@ public record CreateProductRequest(
     @Valid
     List<ProductPriceVariantRequest> priceVariants,
 
-    Long businessLineId
+    java.util.List<Long> businessLineIds
 ) {}

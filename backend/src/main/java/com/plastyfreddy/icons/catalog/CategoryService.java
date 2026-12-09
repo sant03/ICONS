@@ -1,15 +1,19 @@
 package com.plastyfreddy.icons.catalog;
 
+import com.plastyfreddy.icons.businessline.domain.BusinessLine;
+import com.plastyfreddy.icons.businessline.domain.BusinessLineRepository;
 import com.plastyfreddy.icons.catalog.domain.Category;
 import com.plastyfreddy.icons.catalog.domain.CategoryRepository;
 import com.plastyfreddy.icons.catalog.domain.ProductRepository;
 import com.plastyfreddy.icons.catalog.dto.*;
+import com.plastyfreddy.icons.shared.businessline.BusinessLineContext;
 import com.plastyfreddy.icons.shared.exception.BusinessException;
 import com.plastyfreddy.icons.shared.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
 
 @Service
@@ -18,14 +22,19 @@ public class CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
+    private final BusinessLineRepository businessLineRepository;
 
     @Transactional(readOnly = true)
     public List<CategoryResponse> list() {
         Long tenantId = TenantContext.require();
-        return categoryRepository.findByTenantIdAndDeletedAtIsNullOrderByNameAsc(tenantId)
-            .stream()
-            .map(this::toResponse)
-            .toList();
+        Long blId = BusinessLineContext.get();
+        List<Category> categories;
+        if (blId != null) {
+            categories = categoryRepository.findByTenantIdAndBusinessLine(tenantId, blId);
+        } else {
+            categories = categoryRepository.findByTenantIdAndDeletedAtIsNullOrderByNameAsc(tenantId);
+        }
+        return categories.stream().map(this::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
@@ -44,8 +53,17 @@ public class CategoryService {
         Category category = Category.builder()
             .name(request.name())
             .build();
-        category = categoryRepository.save(category);
-        return toResponse(category);
+
+        if (request.businessLineIds() != null && !request.businessLineIds().isEmpty()) {
+            category.setBusinessLines(new HashSet<>(businessLineRepository.findAllById(request.businessLineIds())));
+        } else {
+            Long blId = BusinessLineContext.get();
+            if (blId != null) {
+                businessLineRepository.findById(blId).ifPresent(bl -> category.setBusinessLines(new HashSet<>(List.of(bl))));
+            }
+        }
+
+        return toResponse(categoryRepository.save(category));
     }
 
     @Transactional
@@ -58,6 +76,10 @@ public class CategoryService {
                 throw BusinessException.conflict("Ya existe una categoría con ese nombre");
             }
             category.setName(request.name());
+        }
+
+        if (request.businessLineIds() != null) {
+            category.setBusinessLines(new HashSet<>(businessLineRepository.findAllById(request.businessLineIds())));
         }
 
         return toResponse(category);
@@ -82,6 +104,7 @@ public class CategoryService {
     private CategoryResponse toResponse(Category c) {
         Long tenantId = TenantContext.require();
         long productCount = productRepository.countByTenantIdAndCategoryIdAndDeletedAtIsNull(tenantId, c.getId());
-        return new CategoryResponse(c.getId(), c.getName(), c.getStatus(), productCount);
+        List<Long> blIds = c.getBusinessLines().stream().map(BusinessLine::getId).sorted().toList();
+        return new CategoryResponse(c.getId(), c.getName(), c.getStatus(), productCount, blIds);
     }
 }

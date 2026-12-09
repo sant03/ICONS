@@ -157,7 +157,7 @@ export interface ProductCatalogItem {
   linkedProductReference?: string | null;
   totalPackagesOpened?: number;
   linkedProductStock?: number | null;
-  businessLineId?: number | null;
+  businessLineIds?: number[];
 }
 
 export interface AuditLog {
