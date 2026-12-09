@@ -24,7 +24,9 @@ export class BusinessLineService {
         this.businessLines.set(lines);
         const activeId = this.activeBusinessLineId();
         if (activeId != null && !lines.some((l) => l.id === activeId)) {
-          this.setActive(null);
+          this.setActive(lines.length > 0 ? lines[0].id : null);
+        } else if (activeId == null && lines.length > 0) {
+          this.setActive(lines[0].id);
         }
       },
       error: () => this.businessLines.set([]),
