@@ -25,5 +25,6 @@ public record ScheduledOrderRuleResponse(
     Instant lastRunAt,
     Instant createdAt,
     String templateCode,
-    boolean templateMissing
+    boolean templateMissing,
+    Long businessLineId
 ) {}

@@ -369,6 +369,7 @@ public class ScheduledOrderExecutionService {
 
         order.setTotal(total);
         order.setTotalProducts(totalProducts);
+        order.setBusinessLineId(rule.getBusinessLineId());
         return orderRepository.save(order);
     }
 

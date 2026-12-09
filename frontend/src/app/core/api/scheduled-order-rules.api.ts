@@ -24,6 +24,7 @@ export interface ScheduledOrderRuleResponse {
   createdAt: string;
   templateCode: string | null;
   templateMissing: boolean;
+  businessLineId?: number | null;
 }
 
 export interface CreateScheduledOrderRuleRequest {
@@ -41,6 +42,7 @@ export interface CreateScheduledOrderRuleRequest {
   maxBudget: number;
   estimatedTotal: number;
   itemsCount: number;
+  businessLineId?: number;
 }
 
 @Injectable({ providedIn: 'root' })

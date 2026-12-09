@@ -3,6 +3,7 @@ package com.plastyfreddy.icons.purchases;
 import com.plastyfreddy.icons.purchases.domain.*;
 import com.plastyfreddy.icons.purchases.dto.CreateScheduledOrderRuleRequest;
 import com.plastyfreddy.icons.purchases.dto.ScheduledOrderRuleResponse;
+import com.plastyfreddy.icons.shared.businessline.BusinessLineContext;
 import com.plastyfreddy.icons.shared.exception.BusinessException;
 import com.plastyfreddy.icons.shared.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
@@ -65,6 +66,8 @@ public class ScheduledOrderRuleService {
 
         // tenantId is required before saving; the entity also sets it on @PrePersist
         rule.setTenantId(tenantId);
+        rule.setBusinessLineId(request.businessLineId() != null
+            ? request.businessLineId() : BusinessLineContext.get());
 
         return toResponse(ruleRepository.save(rule));
     }
@@ -158,7 +161,8 @@ public class ScheduledOrderRuleService {
             r.getMaxBudget(), r.getEstimatedTotal(), r.getItemsCount(),
             r.isActive(), r.getLastRunAt(), r.getCreatedAt(),
             template != null ? template.getCode() : null,
-            templateMissing
+            templateMissing,
+            r.getBusinessLineId()
         );
     }
 }

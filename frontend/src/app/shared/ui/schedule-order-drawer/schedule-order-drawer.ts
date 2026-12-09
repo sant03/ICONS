@@ -33,6 +33,7 @@ import {
 import { SwipeDismissDirective } from '../../directives/swipe-dismiss.directive';
 import { CustomSelectComponent, SelectOption } from '../custom-select/custom-select';
 import { CustomDatePickerComponent } from '../custom-datepicker/custom-datepicker';
+import { BusinessLineService } from '../../../core/services/business-line.service';
 
 const WEEK_DAYS = [
   { id: 'L', label: 'L' },
@@ -90,6 +91,7 @@ export class ScheduleOrderDrawer {
   private readonly suppliersApi = inject(SuppliersApi);
   private readonly ordersApi = inject(PurchaseOrdersApi);
   private readonly financialOverview = inject(FinancialOverviewService);
+  private readonly blService = inject(BusinessLineService);
 
   private readonly financialSnapshot = signal<FinancialSnapshot>(EMPTY_FINANCIAL_SNAPSHOT);
 
@@ -452,6 +454,7 @@ export class ScheduleOrderDrawer {
       maxBudget: this.maxBudget(),
       estimatedTotal: template?.total ?? 0,
       itemsCount: template?.itemsCount ?? 0,
+      businessLineId: this.blService.activeBusinessLineId() ?? undefined,
     }).subscribe({
       next: (saved) => {
         this.isSaving.set(false);

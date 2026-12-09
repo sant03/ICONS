@@ -47,5 +47,7 @@ public record CreateScheduledOrderRuleRequest(
 
     BigDecimal estimatedTotal,
 
-    Integer itemsCount
+    Integer itemsCount,
+
+    Long businessLineId
 ) {}
