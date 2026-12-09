@@ -22,6 +22,7 @@ import java.util.stream.Collectors;
 public class ProductService {
 
     private final ProductRepository productRepository;
+    private final ProductStockRepository productStockRepository;
     private final CategoryRepository categoryRepository;
     private final BusinessLineRepository businessLineRepository;
     private final StockMovementRepository stockMovementRepository;
@@ -92,6 +93,7 @@ public class ProductService {
             .build();
 
         product = productRepository.save(product);
+        createStockEntries(product);
         List<ProductPriceVariant> variants = replacePriceVariants(tenantId, product.getId(), request.priceVariants());
         auditService.log("CREATE", "PRODUCTS", "Product", product.getId(),
             "Producto creado: " + product.getReference(), null);
@@ -130,6 +132,7 @@ public class ProductService {
             .businessLines(resolveBusinessLines(request.businessLineIds()))
             .build();
         packageProduct = productRepository.save(packageProduct);
+        createStockEntries(packageProduct);
 
         Product unitProduct = Product.builder()
             .code(prefix + "-" + (nextNum + 1))
@@ -146,6 +149,7 @@ public class ProductService {
             .businessLines(resolveBusinessLines(request.businessLineIds()))
             .build();
         unitProduct = productRepository.save(unitProduct);
+        createStockEntries(unitProduct);
 
         packageProduct.setLinkedProductId(unitProduct.getId());
         productRepository.save(packageProduct);
@@ -166,9 +170,14 @@ public class ProductService {
             throw new BusinessException("Este producto no es un producto tipo paquete vinculado");
         }
 
-        if (packageProduct.getStock() < quantity) {
+        Long blId = BusinessLineContext.get();
+        int availableStock = blId != null
+            ? productStockRepository.findByProductIdAndBusinessLineId(packageProductId, blId)
+                .map(ProductStock::getStock).orElse(0)
+            : packageProduct.getStock();
+        if (availableStock < quantity) {
             throw new BusinessException("Stock insuficiente de paquetes (disponible: %d, solicitado: %d)"
-                .formatted(packageProduct.getStock(), quantity));
+                .formatted(availableStock, quantity));
         }
 
         int totalUnits = quantity * packageProduct.getUnitsPerPackage();
@@ -235,6 +244,7 @@ public class ProductService {
         }
 
         variant = productRepository.save(variant);
+        createStockEntries(variant);
         source.setLinkedProductId(variant.getId());
         productRepository.save(source);
 
@@ -265,16 +275,42 @@ public class ProductService {
             validateStockThresholds(nextMinPurchase, nextMinStock);
         }
 
-        if (request.stock() != null) product.setStock(request.stock());
+        if (request.stock() != null) {
+            Long blId = BusinessLineContext.get();
+            if (blId != null) {
+                ProductStock ps = productStockRepository.findByProductIdAndBusinessLineId(product.getId(), blId)
+                    .orElseGet(() -> ProductStock.builder()
+                        .productId(product.getId()).businessLineId(blId).stock(0).minStock(0).build());
+                ps.setStock(request.stock());
+                if (request.minStock() != null) ps.setMinStock(request.minStock());
+                productStockRepository.save(ps);
+                product.setStock(productStockRepository.sumStockByProductId(product.getId()));
+            } else {
+                product.setStock(request.stock());
+            }
+        }
         if (request.minPurchase() != null) product.setMinPurchase(request.minPurchase());
-        if (request.minStock() != null) product.setMinStock(request.minStock());
+        if (request.minStock() != null) {
+            Long blId = BusinessLineContext.get();
+            if (blId != null) {
+                ProductStock ps = productStockRepository.findByProductIdAndBusinessLineId(product.getId(), blId)
+                    .orElseGet(() -> ProductStock.builder()
+                        .productId(product.getId()).businessLineId(blId).stock(0).minStock(0).build());
+                ps.setMinStock(request.minStock());
+                productStockRepository.save(ps);
+            }
+            product.setMinStock(request.minStock());
+        }
         if (request.purchasePrice() != null) product.setPurchasePrice(request.purchasePrice());
         if (request.salePrice() != null) product.setSalePrice(request.salePrice());
         if (request.unit() != null) product.setUnit(request.unit());
         if (request.blocked() != null) product.setBlocked(request.blocked());
         if (request.imageUrl() != null) product.setImageUrl(request.imageUrl());
         if (request.unitsPerPackage() != null) product.setUnitsPerPackage(request.unitsPerPackage());
-        if (request.businessLineIds() != null) product.setBusinessLines(resolveBusinessLines(request.businessLineIds()));
+        if (request.businessLineIds() != null) {
+            product.setBusinessLines(resolveBusinessLines(request.businessLineIds()));
+            createStockEntries(product);
+        }
 
         List<ProductPriceVariant> variants;
         if (request.priceVariants() != null) {
@@ -294,7 +330,8 @@ public class ProductService {
     public void delete(Long id) {
         Long tenantId = TenantContext.require();
         Product product = findOrFail(id);
-        if (product.getStock() > 0) {
+        int totalStock = productStockRepository.sumStockByProductId(product.getId());
+        if (totalStock > 0 || product.getStock() > 0) {
             throw new BusinessException("No se puede eliminar un producto con stock disponible");
         }
 
@@ -426,7 +463,13 @@ public class ProductService {
             if (linked != null && linked.getDeletedAt() == null) {
                 linkedCode = linked.getCode();
                 linkedRef = linked.getReference();
-                linkedStock = linked.getStock();
+                Long currentBl = BusinessLineContext.get();
+                if (currentBl != null) {
+                    linkedStock = productStockRepository.findByProductIdAndBusinessLineId(linked.getId(), currentBl)
+                        .map(ProductStock::getStock).orElse(0);
+                } else {
+                    linkedStock = productStockRepository.sumStockByProductId(linked.getId());
+                }
             }
         }
 
@@ -440,15 +483,27 @@ public class ProductService {
             .map(v -> new ProductPriceVariantResponse(v.getId(), v.getLabel(), v.getPrice()))
             .toList();
 
+        int effectiveStock;
+        int effectiveMinStock;
+        Long blId = BusinessLineContext.get();
+        if (blId != null) {
+            ProductStock ps = productStockRepository.findByProductIdAndBusinessLineId(p.getId(), blId).orElse(null);
+            effectiveStock = ps != null ? ps.getStock() : 0;
+            effectiveMinStock = ps != null ? ps.getMinStock() : 0;
+        } else {
+            effectiveStock = productStockRepository.sumStockByProductId(p.getId());
+            effectiveMinStock = p.getMinStock();
+        }
+
         return new ProductResponse(
             p.getId(),
             p.getCode(),
             p.getReference(),
             p.getCategoryId(),
             categoryName,
-            p.getStock(),
+            effectiveStock,
             p.getMinPurchase(),
-            p.getMinStock(),
+            effectiveMinStock,
             p.getPurchasePrice(),
             p.getSalePrice(),
             p.getUnit(),
@@ -465,6 +520,21 @@ public class ProductService {
             variantResponses,
             p.getBusinessLines().stream().map(BusinessLine::getId).sorted().toList()
         );
+    }
+
+    private void createStockEntries(Product product) {
+        for (BusinessLine bl : product.getBusinessLines()) {
+            boolean exists = productStockRepository.findByProductIdAndBusinessLineId(product.getId(), bl.getId()).isPresent();
+            if (!exists) {
+                boolean isFirst = productStockRepository.findByProductId(product.getId()).isEmpty();
+                productStockRepository.save(ProductStock.builder()
+                    .productId(product.getId())
+                    .businessLineId(bl.getId())
+                    .stock(isFirst ? product.getStock() : 0)
+                    .minStock(isFirst ? product.getMinStock() : 0)
+                    .build());
+            }
+        }
     }
 
     private Set<BusinessLine> resolveBusinessLines(java.util.List<Long> ids) {

@@ -6,6 +6,7 @@ import com.plastyfreddy.icons.catalog.domain.*;
 import com.plastyfreddy.icons.catalog.dto.StockMovementResponse;
 import com.plastyfreddy.icons.notifications.NotificationService;
 import com.plastyfreddy.icons.notifications.domain.NotificationType;
+import com.plastyfreddy.icons.shared.businessline.BusinessLineContext;
 import com.plastyfreddy.icons.shared.exception.BusinessException;
 import com.plastyfreddy.icons.shared.security.CurrentUser;
 import com.plastyfreddy.icons.shared.tenant.TenantContext;
@@ -27,6 +28,7 @@ public class StockService {
     private static final String ADMIN_ROLE = "administrativo";
 
     private final ProductRepository productRepository;
+    private final ProductStockRepository productStockRepository;
     private final StockMovementRepository movementRepository;
     private final NotificationService notificationService;
     private final UserRepository userRepository;
@@ -35,37 +37,72 @@ public class StockService {
     public void adjustStock(Long productId, MovementType type, int quantity,
                             String referenceType, Long referenceId, String notes) {
         Long tenantId = TenantContext.require();
+        Long blId = BusinessLineContext.get();
+
         Product product = productRepository.findForUpdate(productId, tenantId)
             .orElseThrow(() -> BusinessException.notFound("Producto", productId));
 
+        if (blId != null) {
+            adjustBlStock(product, blId, type, quantity, tenantId, referenceType, referenceId, notes);
+        } else {
+            adjustGlobalStock(product, type, quantity, tenantId, referenceType, referenceId, notes);
+        }
+    }
+
+    private void adjustBlStock(Product product, Long blId, MovementType type, int quantity,
+                               Long tenantId, String referenceType, Long referenceId, String notes) {
+        ProductStock ps = productStockRepository.findForUpdate(product.getId(), blId)
+            .orElseGet(() -> ProductStock.builder()
+                .productId(product.getId()).businessLineId(blId).stock(0).minStock(0).build());
+
+        int previousStock = ps.getStock();
+        int newStock = computeNewStock(product.getReference(), previousStock, type, quantity);
+        ps.setStock(newStock);
+        productStockRepository.save(ps);
+
+        int globalStock = productStockRepository.sumStockByProductId(product.getId());
+        product.setStock(globalStock);
+
+        saveMovement(tenantId, product.getId(), type, quantity, newStock, referenceType, referenceId, notes);
+        notifyStockThresholdIfNeeded(tenantId, product, previousStock, newStock, ps.getMinStock());
+    }
+
+    private void adjustGlobalStock(Product product, MovementType type, int quantity,
+                                   Long tenantId, String referenceType, Long referenceId, String notes) {
         int previousStock = product.getStock();
-        int newStock = switch (type) {
+        int newStock = computeNewStock(product.getReference(), previousStock, type, quantity);
+        product.setStock(newStock);
+
+        saveMovement(tenantId, product.getId(), type, quantity, newStock, referenceType, referenceId, notes);
+        notifyStockThresholdIfNeeded(tenantId, product, previousStock, newStock, product.getMinStock());
+    }
+
+    private int computeNewStock(String reference, int previousStock, MovementType type, int quantity) {
+        return switch (type) {
             case PURCHASE_IN, ADJUSTMENT_IN, RETURN_IN, INITIAL, PACKAGE_BREAK_IN -> previousStock + quantity;
             case SALE_OUT, ADJUSTMENT_OUT, PACKAGE_BREAK_OUT -> {
                 if (previousStock < quantity) {
                     throw new BusinessException("Stock insuficiente para %s (disponible: %d, solicitado: %d)"
-                        .formatted(product.getReference(), previousStock, quantity));
+                        .formatted(reference, previousStock, quantity));
                 }
                 yield previousStock - quantity;
             }
         };
+    }
 
-        product.setStock(newStock);
-
-        StockMovement movement = StockMovement.builder()
+    private void saveMovement(Long tenantId, Long productId, MovementType type, int quantity,
+                              int stockAfter, String referenceType, Long referenceId, String notes) {
+        movementRepository.save(StockMovement.builder()
             .tenantId(tenantId)
             .productId(productId)
             .type(type)
             .quantity(quantity)
-            .stockAfter(newStock)
+            .stockAfter(stockAfter)
             .referenceType(referenceType)
             .referenceId(referenceId)
             .notes(notes)
             .createdBy(CurrentUser.getUsername())
-            .build();
-        movementRepository.save(movement);
-
-        notifyStockThresholdIfNeeded(tenantId, product, previousStock, newStock, product.getMinStock());
+            .build());
     }
 
     void notifyStockThresholdIfNeeded(Long tenantId, Product product, int previousStock, int newStock, int previousMinStock) {
