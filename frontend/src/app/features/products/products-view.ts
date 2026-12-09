@@ -87,6 +87,7 @@ export class ProductsView implements OnInit, AfterViewInit {
     effect(() => {
       this.blService.activeBusinessLineId();
       this.reloadProducts();
+      this.reloadCategories();
     });
   }
 
@@ -218,13 +219,7 @@ export class ProductsView implements OnInit, AfterViewInit {
   }
 
   ngOnInit(): void {
-    this.categoriesApi.list().subscribe({
-      next: (list) => {
-        this.apiCategories.set(list);
-        setTimeout(() => this.updateChipsScroll(), 100);
-      },
-      error: (err) => this.showToast(err?.error?.detail ?? 'Error al cargar categorías', 'error'),
-    });
+    this.reloadCategories();
     this.productsApi.list({ size: 500 }).subscribe({
       next: (page) => {
         this.products.set(page.content.map((p) => this.mapProduct(p)));
@@ -728,6 +723,16 @@ export class ProductsView implements OnInit, AfterViewInit {
   protected closeToast(): void {
     if (this.toastTimer) clearTimeout(this.toastTimer);
     this.toastOpen.set(false);
+  }
+
+  private reloadCategories(): void {
+    this.categoriesApi.list().subscribe({
+      next: (list) => {
+        this.apiCategories.set(list);
+        setTimeout(() => this.updateChipsScroll(), 100);
+      },
+      error: (err) => this.showToast(err?.error?.detail ?? 'Error al cargar categorías', 'error'),
+    });
   }
 
   private reloadProducts(): void {
