@@ -21,6 +21,7 @@ import {
 import { ViewMode } from '../../core/models/types';
 import { AppStore } from '../../core/state/app-store';
 import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
+import { BusinessLineSelector } from '../business-line-selector/business-line-selector';
 
 interface MenuItem {
   id: ViewMode;
@@ -41,6 +42,7 @@ interface MenuItem {
     LucideX,
     LucideLayoutGrid,
     SwipeDismissDirective,
+    BusinessLineSelector,
   ],
   templateUrl: './sidebar.html',
 })

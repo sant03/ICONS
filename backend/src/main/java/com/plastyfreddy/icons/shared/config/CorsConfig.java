@@ -27,7 +27,7 @@ public class CorsConfig {
             }
         }
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Tenant"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Tenant", "X-Business-Line-Id"));
         config.setExposedHeaders(List.of("X-Total-Count"));
         config.setAllowCredentials(true);
         config.setMaxAge(3600L);
