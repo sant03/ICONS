@@ -2,7 +2,7 @@ import { Component, computed, effect, ElementRef, inject, OnInit, signal, viewCh
 import { ActivatedRoute } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { CustomSelectComponent, GroupedSelectOption, SelectOption } from '../../shared/ui/custom-select/custom-select';
+import { SelectOption } from '../../shared/ui/custom-select/custom-select';
 import { CustomDatePickerComponent } from '../../shared/ui/custom-datepicker/custom-datepicker';
 import { ProductPickerDrawerComponent } from '../../shared/ui/product-picker-drawer/product-picker-drawer';
 import { ClientPickerDrawerComponent } from '../../shared/ui/client-picker-drawer/client-picker-drawer';
@@ -56,7 +56,6 @@ type ModalPaymentStatus = 'Pagado' | 'Pendiente' | 'Abono';
   imports: [
     DecimalPipe,
     FormsModule,
-    CustomSelectComponent,
     CustomDatePickerComponent,
     ProductPickerDrawerComponent,
     ClientPickerDrawerComponent,
@@ -192,17 +191,6 @@ export class OrdersView implements OnInit {
       .filter((p) => !p.blocked && p.stock > 0)
       .map((p) => ({ value: p.id, label: `${p.reference} / ${p.code} ($${p.salePrice.toLocaleString()})` })),
   );
-
-  protected readonly groupedProductOptions = computed<GroupedSelectOption[]>(() => {
-    const products = this.apiProducts().filter((p) => !p.blocked && p.stock > 0);
-    const groups = new Map<string, { value: any; label: string }[]>();
-    for (const p of products) {
-      const cat = p.categoryName || 'Sin categoría';
-      if (!groups.has(cat)) groups.set(cat, []);
-      groups.get(cat)!.push({ value: p.id, label: `${p.reference} / ${p.code} ($${p.salePrice.toLocaleString()})` });
-    }
-    return Array.from(groups, ([label, items]) => ({ label, items }));
-  });
 
   protected readonly modalSelectedProduct = computed(() => {
     const id = this.modalSelectedProductId();

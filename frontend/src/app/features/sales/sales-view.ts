@@ -2,7 +2,7 @@ import { Component, computed, effect, ElementRef, inject, OnInit, signal, viewCh
 import { ActivatedRoute } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { CustomSelectComponent, SelectOption } from '../../shared/ui/custom-select/custom-select';
+import { SelectOption } from '../../shared/ui/custom-select/custom-select';
 import { CustomDatePickerComponent } from '../../shared/ui/custom-datepicker/custom-datepicker';
 import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
 import {
@@ -38,6 +38,7 @@ import { SalesApi, SaleResponse, OrdersApi, CreateOrderRequest } from '../../cor
 import { CustomersApi, CustomerResponse } from '../../core/api/customers.api';
 import { ProductsApi, ProductResponse } from '../../core/api/products.api';
 import { ClientPickerDrawerComponent } from '../../shared/ui/client-picker-drawer/client-picker-drawer';
+import { ProductPickerDrawerComponent } from '../../shared/ui/product-picker-drawer/product-picker-drawer';
 
 type SortOption =
   | 'date_desc'
@@ -61,9 +62,9 @@ function localIsoDate(d: Date = new Date()): string {
   imports: [
     DecimalPipe,
     FormsModule,
-    CustomSelectComponent,
     CustomDatePickerComponent,
     ClientPickerDrawerComponent,
+    ProductPickerDrawerComponent,
     LucideAlertCircle,
     LucideArrowDownRight,
     LucideArrowUpDown,
@@ -862,6 +863,11 @@ export class SalesView implements OnInit {
       amountPaid: nextPaid,
       amountDue,
     });
+  }
+
+  protected onEditProductChangeById(productId: number): void {
+    const product = this.products().find((p) => p.id === productId);
+    if (product) this.onEditProductChange(product.reference);
   }
 
   private getEditVariantLabel(form: SaleRecord): string {

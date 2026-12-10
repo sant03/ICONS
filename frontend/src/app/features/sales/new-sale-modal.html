@@ -40,24 +40,11 @@
           <div class="space-y-1">
             <label class="text-xs font-semibold text-[var(--text-primary)]" for="sale-client">Cliente</label>
             @if (customerOptions().length > 0) {
-              <!-- Desktop: select -->
-              <div class="hidden sm:block">
-                <app-select
-                  id="sale-client"
-                  name="clientName"
-                  [options]="customerOptions()"
-                  [ngModel]="clientName()"
-                  (ngModelChange)="clientName.set($event)"
-                />
-              </div>
-              <!-- Mobile: bottom drawer picker -->
-              <div class="sm:hidden">
-                <app-client-picker-drawer
-                  [customers]="apiCustomers()"
-                  [selectedName]="clientName()"
-                  (customerSelected)="clientName.set($event)"
-                />
-              </div>
+              <app-client-picker-drawer
+                [customers]="apiCustomers()"
+                [selectedName]="clientName()"
+                (customerSelected)="clientName.set($event)"
+              />
             } @else {
               <div class="relative">
                 <svg lucideUser class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]"></svg>
@@ -100,26 +87,11 @@
               <label class="text-xs font-semibold text-[var(--text-primary)]" for="sale-product">Producto</label>
             </div>
             @if (productOptions().length > 0) {
-              <!-- Desktop: grouped select with filter -->
-              <div class="hidden sm:block">
-                <app-select
-                  id="sale-product"
-                  name="product"
-                  [group]="true"
-                  [groupedOptions]="groupedProductOptions()"
-                  [filter]="true"
-                  [ngModel]="selectedProductId()"
-                  (ngModelChange)="onProductChange($event)"
-                />
-              </div>
-              <!-- Mobile: bottom drawer picker -->
-              <div class="sm:hidden">
-                <app-product-picker-drawer
-                  [products]="apiProducts()"
-                  [selectedId]="selectedProductId()"
-                  (productSelected)="onProductChange($event)"
-                />
-              </div>
+              <app-product-picker-drawer
+                [products]="apiProducts()"
+                [selectedId]="selectedProductId()"
+                (productSelected)="onProductChange($event)"
+              />
             } @else if (!productsLoaded()) {
               <div class="px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-muted)] border border-[var(--border-color)]">
                 Cargando productos...

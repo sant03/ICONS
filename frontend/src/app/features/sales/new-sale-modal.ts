@@ -1,7 +1,6 @@
 import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { CustomSelectComponent, GroupedSelectOption } from '../../shared/ui/custom-select/custom-select';
 import { CustomDatePickerComponent } from '../../shared/ui/custom-datepicker/custom-datepicker';
 import { ProductPickerDrawerComponent } from '../../shared/ui/product-picker-drawer/product-picker-drawer';
 import { ClientPickerDrawerComponent } from '../../shared/ui/client-picker-drawer/client-picker-drawer';
@@ -41,7 +40,6 @@ type PriceVariantId = 'base' | 'discount10' | 'wholesale15' | 'special15' | 'cus
   imports: [
     DecimalPipe,
     FormsModule,
-    CustomSelectComponent,
     CustomDatePickerComponent,
     ProductPickerDrawerComponent,
     ClientPickerDrawerComponent,
@@ -107,17 +105,6 @@ export class NewSaleModal implements OnInit {
       .filter((p) => !p.blocked && p.stock > 0)
       .map((p) => ({ value: p.id, label: p.reference })),
   );
-
-  protected readonly groupedProductOptions = computed<GroupedSelectOption[]>(() => {
-    const products = this.apiProducts().filter((p) => !p.blocked && p.stock > 0);
-    const groups = new Map<string, { value: any; label: string }[]>();
-    for (const p of products) {
-      const cat = p.categoryName || 'Sin categoría';
-      if (!groups.has(cat)) groups.set(cat, []);
-      groups.get(cat)!.push({ value: p.id, label: p.reference });
-    }
-    return Array.from(groups, ([label, items]) => ({ label, items }));
-  });
 
   protected readonly selectedProduct = computed(() => {
     const id = this.selectedProductId();

@@ -402,24 +402,11 @@
                   Cliente
                 </label>
                 <div class="col-span-8">
-                  <!-- Desktop: select -->
-                  <div class="hidden sm:block">
-                    <app-select
-                      name="modalClientName"
-                      [options]="customerOptions()"
-                      [ngModel]="modalClientName()"
-                      (ngModelChange)="modalClientName.set($event)"
-                      placeholder="Seleccionar cliente..."
-                    />
-                  </div>
-                  <!-- Mobile: bottom drawer picker -->
-                  <div class="sm:hidden">
-                    <app-client-picker-drawer
-                      [customers]="apiCustomers()"
-                      [selectedName]="modalClientName()"
-                      (customerSelected)="modalClientName.set($event)"
-                    />
-                  </div>
+                  <app-client-picker-drawer
+                    [customers]="apiCustomers()"
+                    [selectedName]="modalClientName()"
+                    (customerSelected)="modalClientName.set($event)"
+                  />
                 </div>
               </div>
 
@@ -534,26 +521,11 @@
                     Producto
                   </label>
                   <div class="col-span-9">
-                    <!-- Desktop: grouped select with filter -->
-                    <div class="hidden sm:block">
-                      <app-select
-                        name="modalProduct"
-                        [group]="true"
-                        [groupedOptions]="groupedProductOptions()"
-                        [filter]="true"
-                        [ngModel]="modalSelectedProductId()"
-                        (ngModelChange)="handleModalSelectProduct($event)"
-                        placeholder="Seleccionar producto..."
-                      />
-                    </div>
-                    <!-- Mobile: bottom drawer picker -->
-                    <div class="sm:hidden">
-                      <app-product-picker-drawer
-                        [products]="apiProducts()"
-                        [selectedId]="modalSelectedProductId()"
-                        (productSelected)="handleModalSelectProduct($event)"
-                      />
-                    </div>
+                    <app-product-picker-drawer
+                      [products]="apiProducts()"
+                      [selectedId]="modalSelectedProductId()"
+                      (productSelected)="handleModalSelectProduct($event)"
+                    />
                   </div>
                 </div>
 

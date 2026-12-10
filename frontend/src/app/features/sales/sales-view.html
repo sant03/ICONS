@@ -917,24 +917,11 @@
               <div>
                 <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">Cliente</label>
                 @if (customerOptions().length > 0) {
-                  <!-- Desktop: select -->
-                  <div class="hidden sm:block">
-                    <app-select
-                      name="editClient"
-                      [options]="customerOptions()"
-                      [ngModel]="form.client"
-                      (ngModelChange)="patchEditForm({ client: $event })"
-                      placeholder="Selecciona un cliente"
-                    />
-                  </div>
-                  <!-- Mobile: bottom drawer picker -->
-                  <div class="sm:hidden">
-                    <app-client-picker-drawer
-                      [customers]="customers()"
-                      [selectedName]="form.client"
-                      (customerSelected)="patchEditForm({ client: $event })"
-                    />
-                  </div>
+                  <app-client-picker-drawer
+                    [customers]="customers()"
+                    [selectedName]="form.client"
+                    (customerSelected)="patchEditForm({ client: $event })"
+                  />
                 } @else {
                   <input
                     type="text"
@@ -950,13 +937,11 @@
                 <div class="flex items-center justify-between gap-2 mb-1">
                   <label class="block text-xs font-bold text-[var(--text-secondary)]">Producto</label>
                 </div>
-                @if (productOptions().length > 0) {
-                  <app-select
-                    name="editProduct"
-                    [options]="productOptions()"
-                    [ngModel]="form.product"
-                    (ngModelChange)="onEditProductChange($event)"
-                    placeholder="Selecciona un producto"
+                @if (products().length > 0) {
+                  <app-product-picker-drawer
+                    [products]="products()"
+                    [selectedId]="editSelectedProduct()?.id ?? null"
+                    (productSelected)="onEditProductChangeById($event)"
                   />
                 } @else {
                   <input
@@ -1462,22 +1447,11 @@
             <div>
               <label class="block text-xs font-bold text-[var(--text-secondary)] mb-1">Cliente</label>
               @if (customerOptions().length > 0) {
-                <div class="hidden sm:block">
-                  <app-select
-                    name="groupClient"
-                    [options]="customerOptions()"
-                    [ngModel]="groupClient()"
-                    (ngModelChange)="groupClient.set($event)"
-                    placeholder="Seleccionar cliente..."
-                  />
-                </div>
-                <div class="sm:hidden">
-                  <app-client-picker-drawer
-                    [customers]="customers()"
-                    [selectedName]="groupClient()"
-                    (customerSelected)="groupClient.set($event)"
-                  />
-                </div>
+                <app-client-picker-drawer
+                  [customers]="customers()"
+                  [selectedName]="groupClient()"
+                  (customerSelected)="groupClient.set($event)"
+                />
               } @else {
                 <input
                   type="text"
