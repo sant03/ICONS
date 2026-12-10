@@ -1,5 +1,5 @@
 <div class="h-full flex flex-col min-h-0 overflow-hidden">
-  <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 lg:p-8 space-y-6 pb-6 lg:pb-10">
+  <div #viewScroll (scroll)="onViewScroll($event)" class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 lg:p-8 space-y-6 pb-6 lg:pb-10">
 
   <!-- Header -->
   <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[var(--border-color)] pb-6 animate-fade-down">
@@ -665,5 +665,16 @@
         <span>Arqueos ({{ closedHistory().length }})</span>
       </button>
     </div>
+  }
+
+  @if (showScrollTop()) {
+    <button
+      type="button"
+      (click)="scrollToTop()"
+      aria-label="Ir arriba"
+      class="sm:hidden fixed bottom-24 right-7 w-11 h-11 rounded-2xl bg-[var(--bg-secondary)] text-[var(--text-secondary)] shadow-lg flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer z-40 border border-[var(--border-color)]"
+    >
+      <svg lucideArrowUp class="w-5 h-5"></svg>
+    </button>
   }
 </div>

@@ -26,6 +26,7 @@ import {
   LucideSparkles,
   LucideTrash2,
   LucideWallet,
+  LucideArrowUp,
   LucideX,
 } from '@lucide/angular';
 import { CustomSelectComponent, SelectOption } from '../../shared/ui/custom-select/custom-select';
@@ -94,6 +95,7 @@ interface CatalogProduct {
     LucideSparkles,
     LucideTrash2,
     LucideWallet,
+    LucideArrowUp,
     LucideX,
   ],
   templateUrl: './purchase-order-view.html',
@@ -107,6 +109,17 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
   private readonly financialOverview = inject(FinancialOverviewService);
   private readonly route = inject(ActivatedRoute);
   protected readonly blService = inject(BusinessLineService);
+
+  protected readonly viewScroll = viewChild<ElementRef<HTMLElement>>('viewScroll');
+  protected readonly showScrollTop = signal(false);
+
+  protected onViewScroll(event: Event): void {
+    this.showScrollTop.set((event.target as HTMLElement).scrollTop > 500);
+  }
+
+  protected scrollToTop(): void {
+    this.viewScroll()?.nativeElement.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   protected readonly formBusinessLineId = signal<number | null>(null);
   protected readonly blOptions = computed<SelectOption[]>(() =>

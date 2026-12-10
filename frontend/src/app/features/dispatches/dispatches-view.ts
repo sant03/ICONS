@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   LucideAlertTriangle,
@@ -19,6 +19,7 @@ import {
   LucideUser,
   LucideUserCheck,
   LucideX,
+  LucideArrowUp,
   LucideXCircle,
 } from '@lucide/angular';
 import { DispatchStatus } from '../../core/models/types';
@@ -104,6 +105,7 @@ function localIsoDate(d: Date = new Date()): string {
     LucideUser,
     LucideUserCheck,
     LucideX,
+    LucideArrowUp,
     LucideXCircle,
   ],
   templateUrl: './dispatches-view.html',
@@ -123,6 +125,17 @@ export class DispatchesView implements OnInit {
   protected readonly canAssign = computed(() =>
     this.auth.currentUser()?.permissions?.includes('DISPATCH_CREATE') ?? false
   );
+
+  protected readonly viewScroll = viewChild<ElementRef<HTMLElement>>('viewScroll');
+  protected readonly showScrollTop = signal(false);
+
+  protected onViewScroll(event: Event): void {
+    this.showScrollTop.set((event.target as HTMLElement).scrollTop > 500);
+  }
+
+  protected scrollToTop(): void {
+    this.viewScroll()?.nativeElement.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   protected readonly dispatches = signal<DispatchResponse[]>([]);
   protected readonly drivers = signal<DeliveryDriverResponse[]>([]);

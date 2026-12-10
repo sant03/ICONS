@@ -1,5 +1,5 @@
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
@@ -17,6 +17,7 @@ import {
   LucideTriangleAlert,
   LucideTrendingUp,
   LucideWallet,
+  LucideArrowUp,
   LucideX,
 } from '@lucide/angular';
 import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
@@ -85,6 +86,7 @@ interface UnifiedIncomeRow {
     LucideTriangleAlert,
     LucideTrendingUp,
     LucideWallet,
+    LucideArrowUp,
     LucideX,
     SwipeDismissDirective,
     CustomDatePickerComponent,
@@ -103,6 +105,17 @@ export class ReconciliationView implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly blService = inject(BusinessLineService);
   private readonly todayStr = localIsoDate(new Date());
+
+  protected readonly viewScroll = viewChild<ElementRef<HTMLElement>>('viewScroll');
+  protected readonly showScrollTop = signal(false);
+
+  protected onViewScroll(event: Event): void {
+    this.showScrollTop.set((event.target as HTMLElement).scrollTop > 500);
+  }
+
+  protected scrollToTop(): void {
+    this.viewScroll()?.nativeElement.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   private initialized = false;
 

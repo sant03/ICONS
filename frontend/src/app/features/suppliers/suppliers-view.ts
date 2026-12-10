@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   LucideAlertTriangle,
@@ -15,6 +15,7 @@ import {
   LucideSparkles,
   LucideSquarePen,
   LucideTrash2,
+  LucideArrowUp,
   LucideX,
 } from '@lucide/angular';
 import { AvatarConfig, Supplier } from '../../core/models/types';
@@ -46,6 +47,7 @@ import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.dir
     LucideSparkles,
     LucideSquarePen,
     LucideTrash2,
+    LucideArrowUp,
     LucideX,
   ],
   templateUrl: './suppliers-view.html',
@@ -64,6 +66,17 @@ export class SuppliersView implements OnInit {
   protected readonly canDelete = computed(() =>
     this.auth.currentUser()?.permissions?.includes('SUPPLIERS_DELETE') ?? false
   );
+
+  protected readonly viewScroll = viewChild<ElementRef<HTMLElement>>('viewScroll');
+  protected readonly showScrollTop = signal(false);
+
+  protected onViewScroll(event: Event): void {
+    this.showScrollTop.set((event.target as HTMLElement).scrollTop > 500);
+  }
+
+  protected scrollToTop(): void {
+    this.viewScroll()?.nativeElement.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   protected readonly suppliers = signal<Supplier[]>([]);
   protected readonly isLoading = signal(true);
