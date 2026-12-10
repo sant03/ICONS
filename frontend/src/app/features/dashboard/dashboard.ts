@@ -39,6 +39,7 @@ import {
 import { ProfitabilityCard } from './profitability-card/profitability-card';
 import { AvailableCapitalCard } from './available-capital-card/available-capital-card';
 import { FinancialOverviewService } from '../../core/services/financial-overview.service';
+import { BusinessLineService } from '../../core/services/business-line.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -68,6 +69,7 @@ export class Dashboard implements AfterViewInit, OnInit {
   private readonly dashboardApi = inject(DashboardApi);
   private readonly auditApi = inject(AuditApi);
   private readonly financialOverview = inject(FinancialOverviewService);
+  private readonly blService = inject(BusinessLineService);
 
   protected readonly stats = signal<DashboardStats | null>(null);
   protected readonly recentActivities = signal<AuditLogResponse[]>([]);
@@ -83,7 +85,9 @@ export class Dashboard implements AfterViewInit, OnInit {
 
   constructor() {
     effect(() => {
+      // Recargar al registrar una venta o al cambiar de línea de negocio.
       this.store.saleCreatedTick();
+      this.blService.activeBusinessLineId();
       if (this.initialized) {
         untracked(() => this.loadDashboardData());
       }
