@@ -826,7 +826,13 @@ export class OrdersView implements OnInit {
   }
 
   protected getOrderProfitSummary(order: OrderItem): { profit: number; margin: number } {
-    if (order.items && order.items.length > 0) {
+    // Preferir valores persistidos en BD para evitar salto visual (fallback 40% antes de cargar productos).
+    if (order.totalProfit != null && order.profitMargin != null) {
+      return { profit: order.totalProfit, margin: order.profitMargin };
+    }
+
+    // Sin valores de BD: calcular desde items solo si ya tenemos catálogo de productos cargado (costo real).
+    if (order.items && order.items.length > 0 && this.apiProducts().length > 0) {
       let totalAmt = 0;
       let totalProfit = 0;
       for (const item of order.items) {
@@ -838,8 +844,9 @@ export class OrdersView implements OnInit {
       const margin = amt > 0 ? Number(((totalProfit / amt) * 100).toFixed(1)) : 0;
       return { profit: totalProfit, margin };
     }
+
     const amt = order.totalAmount || order.units * 400;
-    const profit = order.totalProfit ?? Math.round(amt * 0.4);
+    const profit = order.totalProfit ?? 0;
     const margin = order.profitMargin ?? (amt > 0 ? Number(((profit / amt) * 100).toFixed(1)) : 0);
     return { profit, margin };
   }
