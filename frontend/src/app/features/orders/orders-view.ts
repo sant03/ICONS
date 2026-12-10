@@ -1,4 +1,5 @@
 import { Component, computed, effect, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CustomSelectComponent, GroupedSelectOption, SelectOption } from '../../shared/ui/custom-select/custom-select';
@@ -87,6 +88,7 @@ export class OrdersView implements OnInit {
   private readonly customersApi = inject(CustomersApi);
   private readonly productsApi = inject(ProductsApi);
   protected readonly blService = inject(BusinessLineService);
+  private readonly route = inject(ActivatedRoute);
 
   constructor() {
     effect(() => {
@@ -263,6 +265,9 @@ export class OrdersView implements OnInit {
   );
 
   ngOnInit(): void {
+    const q = this.route.snapshot.queryParamMap.get('search');
+    if (q) this.searchTerm.set(q);
+
     this.loadOrders();
     this.customersApi.list({ size: 500 }).subscribe({
       next: (page) => this.apiCustomers.set(page.content),

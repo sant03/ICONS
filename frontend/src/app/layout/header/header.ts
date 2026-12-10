@@ -164,7 +164,7 @@ export class Header implements OnInit {
     this.searchQuery.set('');
     this.searchService.clear();
     if (this.mobileSearchOpen()) this.closeMobileSearch();
-    void this.router.navigate([result.route]);
+    void this.router.navigate([result.route], { queryParams: { search: result.label } });
   }
 
   protected closeSearchDropdown(): void {

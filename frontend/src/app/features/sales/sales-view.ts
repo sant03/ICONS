@@ -1,4 +1,5 @@
 import { Component, computed, effect, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CustomSelectComponent, SelectOption } from '../../shared/ui/custom-select/custom-select';
@@ -97,6 +98,7 @@ export class SalesView implements OnInit {
   private readonly productsApi = inject(ProductsApi);
   private readonly auth = inject(AuthService);
   protected readonly blService = inject(BusinessLineService);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly canCreate = computed(() =>
     this.auth.currentUser()?.permissions?.includes('SALES_CREATE') ?? false
@@ -262,6 +264,9 @@ export class SalesView implements OnInit {
   }
 
   ngOnInit(): void {
+    const q = this.route.snapshot.queryParamMap.get('search');
+    if (q) this.searchTerm.set(q);
+
     this.loadSales();
     this.loadCustomers();
     this.loadProducts();

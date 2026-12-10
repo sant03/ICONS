@@ -1,4 +1,5 @@
 import { AfterViewInit, Component, computed, effect, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CustomSelectComponent } from '../../shared/ui/custom-select/custom-select';
@@ -82,6 +83,7 @@ export class ProductsView implements OnInit, AfterViewInit {
   private readonly categoriesApi = inject(CategoriesApi);
   private readonly auth = inject(AuthService);
   protected readonly blService = inject(BusinessLineService);
+  private readonly route = inject(ActivatedRoute);
 
   constructor() {
     effect(() => {
@@ -219,6 +221,9 @@ export class ProductsView implements OnInit, AfterViewInit {
   }
 
   ngOnInit(): void {
+    const q = this.route.snapshot.queryParamMap.get('search');
+    if (q) this.searchTerm.set(q);
+
     this.reloadCategories();
     this.productsApi.list({ size: 500 }).subscribe({
       next: (page) => {

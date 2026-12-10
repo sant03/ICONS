@@ -1,4 +1,5 @@
 import { Component, computed, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import {
   LucideAlertTriangle,
@@ -56,6 +57,7 @@ export class SuppliersView implements OnInit {
   protected readonly store = inject(AppStore);
   private readonly api = inject(SuppliersApi);
   private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly canCreate = computed(() =>
     this.auth.currentUser()?.permissions?.includes('SUPPLIERS_CREATE') ?? false
@@ -109,6 +111,9 @@ export class SuppliersView implements OnInit {
   );
 
   ngOnInit(): void {
+    const q = this.route.snapshot.queryParamMap.get('search');
+    if (q) this.searchTerm.set(q);
+
     this.loadSuppliers();
   }
 
