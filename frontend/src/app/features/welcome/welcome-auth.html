@@ -1,6 +1,8 @@
 <!-- Splash screen while tenants load -->
 @if (tenantsState() !== 'loaded') {
-  <div class="min-h-full w-full bg-[var(--bg-primary)] flex flex-col items-center justify-center p-4 relative overflow-hidden transition-colors duration-200">
+  <div class="min-h-full w-full bg-[var(--bg-primary)] flex flex-col items-center justify-center p-4 relative overflow-hidden transition-all duration-500"
+    [class.opacity-0]="tenantsState() === 'fade-out'"
+    [class.scale-95]="tenantsState() === 'fade-out'">
     <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-gradient-to-b from-cyan-500/10 via-sky-500/5 to-transparent blur-3xl pointer-events-none"></div>
 
     <div class="z-10 flex flex-col items-center gap-8 animate-scale-in">
@@ -19,7 +21,7 @@
         </p>
       </div>
 
-      @if (tenantsState() === 'loading') {
+      @if (tenantsState() === 'loading' || tenantsState() === 'fade-out') {
         <!-- Loading state -->
         <div class="flex flex-col items-center gap-5 animate-fade-up">
           <div class="relative w-14 h-14">

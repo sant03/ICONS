@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { CustomSelectComponent } from '../../shared/ui/custom-select/custom-select';
 import { CustomDatePickerComponent } from '../../shared/ui/custom-datepicker/custom-datepicker';
 import { ActivatedRoute, Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, forkJoin, timer } from 'rxjs';
 import {
   LucideArrowLeft,
   LucideArrowRight,
@@ -86,7 +86,7 @@ export class WelcomeAuth implements OnInit {
   protected readonly tenant = signal('');
   protected readonly tenantOptions = signal<{ value: string; label: string }[]>([]);
   protected readonly tenantsLoading = signal(false);
-  protected readonly tenantsState = signal<'loading' | 'loaded' | 'error'>('loading');
+  protected readonly tenantsState = signal<'loading' | 'loaded' | 'fade-out' | 'error'>('loading');
   protected readonly selectedTenantName = computed(() => {
     const slug = this.tenant();
     const match = this.tenantOptions().find((o) => o.value === slug);
@@ -215,17 +215,18 @@ export class WelcomeAuth implements OnInit {
   protected loadTenants(): void {
     this.tenantsLoading.set(true);
     this.tenantsState.set('loading');
-    this.authApi.publicTenants().subscribe({
-      next: (tenants) => {
+    forkJoin([this.authApi.publicTenants(), timer(4000)]).subscribe({
+      next: ([tenants]) => {
         const options = tenants.map((t) => ({ value: t.slug, label: `${t.name} (${t.slug})` }));
         this.tenantOptions.set(options);
-        this.tenantsState.set('loaded');
         if (this.tenant() && !options.some((o) => o.value === this.tenant())) {
           this.tenant.set('');
         }
         if (this.mode() === 'register' && this.tenant()) {
           this.loadPublicRoles();
         }
+        this.tenantsState.set('fade-out');
+        setTimeout(() => this.tenantsState.set('loaded'), 600);
       },
       error: () => {
         this.tenantOptions.set([]);
