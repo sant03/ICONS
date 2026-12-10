@@ -60,7 +60,7 @@ public class DashboardService {
             return jdbc.queryForObject(
                 "SELECT " +
                 "COUNT(CASE WHEN ps.stock = 0 AND p.blocked = FALSE THEN 1 END) AS out_of_stock, " +
-                "COUNT(CASE WHEN ps.stock > 0 AND ps.stock <= p.min_purchase AND p.blocked = FALSE THEN 1 END) AS low_stock " +
+                "COUNT(CASE WHEN ps.stock > 0 AND ps.stock <= ps.min_stock AND p.blocked = FALSE THEN 1 END) AS low_stock " +
                 "FROM product_stock ps " +
                 "JOIN products p ON p.id = ps.product_id " +
                 "WHERE p.tenant_id = ? AND p.deleted_at IS NULL AND ps.business_line_id = ?",
@@ -75,7 +75,7 @@ public class DashboardService {
         return jdbc.queryForObject(
             "SELECT " +
             "COUNT(CASE WHEN stock = 0 AND blocked = FALSE THEN 1 END) AS out_of_stock, " +
-            "COUNT(CASE WHEN stock > 0 AND stock <= min_purchase AND blocked = FALSE THEN 1 END) AS low_stock " +
+            "COUNT(CASE WHEN stock > 0 AND stock <= min_stock AND blocked = FALSE THEN 1 END) AS low_stock " +
             "FROM products " +
             "WHERE tenant_id = ? AND deleted_at IS NULL",
             (rs, rowNum) -> new StockAlert(

@@ -68,6 +68,7 @@ interface CatalogProduct {
   category: string;
   stockText: string;
   stock: number;
+  minStock: number;
   price: number;
 }
 
@@ -170,7 +171,7 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
     const status = this.poStockStatus();
     if (status && status !== 'Todos') {
       if (status === 'En Stock') products = products.filter((p) => p.stock >= 5);
-      else if (status === 'Stock Bajo') products = products.filter((p) => p.stock > 0 && p.stock < 5);
+      else if (status === 'Stock Bajo') products = products.filter((p) => p.stock > 0 && p.stock <= p.minStock);
       else if (status === 'Agotado') products = products.filter((p) => p.stock === 0);
     }
     return products;
@@ -271,8 +272,9 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
             code: p.code,
             name: p.reference,
             category: p.categoryName,
-            stockText: p.stock === 0 ? 'AGOTADO' : p.stock <= p.minPurchase ? `SOLO ${p.stock}` : `STOCK: ${p.stock}`,
+            stockText: p.stock === 0 ? 'AGOTADO' : p.stock <= p.minStock ? `SOLO ${p.stock}` : `STOCK: ${p.stock}`,
             stock: p.stock,
+            minStock: p.minStock,
             price: p.purchasePrice,
           })),
         );

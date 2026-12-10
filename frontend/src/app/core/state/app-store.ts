@@ -338,12 +338,12 @@ export class AppStore {
   }
 
   /**
-   * `porAgotarse` del source: 0 unidades -> agotado, por debajo del minimo de
-   * compra -> stock bajo, en otro caso disponible.
+   * 0 unidades -> agotado, por debajo del minimo de stock -> stock bajo,
+   * en otro caso disponible.
    */
   private resolveProductStatus(p: ProductCatalogItem): ProductCatalogItem['status'] {
     if (p.stock <= 0) return 'OUT_OF_STOCK';
-    return p.stock <= p.minPurchase ? 'LOW_STOCK' : 'IN_STOCK';
+    return p.stock <= p.minStock ? 'LOW_STOCK' : 'IN_STOCK';
   }
 
   setUserProfile(profile: UserProfile): void {
