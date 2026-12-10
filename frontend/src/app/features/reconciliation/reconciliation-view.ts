@@ -1,5 +1,5 @@
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
@@ -39,6 +39,7 @@ import {
   CreateDailyCloseRequest,
 } from '../../core/api';
 import { AuthService } from '../../core/auth/auth.service';
+import { BusinessLineService } from '../../core/services/business-line.service';
 import { AppStore } from '../../core/state/app-store';
 import {
   EMPTY_FINANCIAL_SNAPSHOT,
@@ -100,7 +101,19 @@ export class ReconciliationView implements OnInit {
   private readonly ordersApi = inject(OrdersApi);
   private readonly dailyClosesApi = inject(DailyClosesApi);
   private readonly auth = inject(AuthService);
+  private readonly blService = inject(BusinessLineService);
   private readonly todayStr = localIsoDate(new Date());
+
+  private initialized = false;
+
+  constructor() {
+    effect(() => {
+      this.blService.activeBusinessLineId();
+      if (this.initialized) {
+        this.fetchData();
+      }
+    });
+  }
 
   protected readonly canView = computed(() =>
     this.auth.currentUser()?.permissions?.includes('RECONCILIATION_VIEW') ?? false
@@ -284,6 +297,7 @@ export class ReconciliationView implements OnInit {
       return;
     }
     this.fetchData();
+    this.initialized = true;
   }
 
   protected fetchData(): void {
