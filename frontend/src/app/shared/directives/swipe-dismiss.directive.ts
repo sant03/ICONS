@@ -84,6 +84,12 @@ export class SwipeDismissDirective implements OnInit, OnDestroy {
       return;
     }
 
+    // Don't intercept if touch originates inside a nested swipe-dismiss element
+    const closestSwipe = targetEl?.closest('[appSwipeDismiss]');
+    if (closestSwipe && closestSwipe !== this.el.nativeElement) {
+      return;
+    }
+
     const touch = e.touches[0];
     this.startX = touch.clientX;
     this.startY = touch.clientY;
