@@ -1,16 +1,22 @@
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, ElementRef, HostListener, inject, OnInit, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   LucideBell,
+  LucideBox,
   LucideChevronDown,
   LucideLayoutGrid,
   LucideBookOpen,
+  LucideLoader,
   LucideLogOut,
   LucideMoon,
+  LucidePackage,
   LucideSearch,
   LucideShieldCheck,
+  LucideShoppingBag,
   LucideSun,
+  LucideTruck,
   LucideUser,
+  LucideUsers,
   LucideX,
 } from '@lucide/angular';
 import { AppStore } from '../../core/state/app-store';
@@ -18,6 +24,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { BusinessLineService } from '../../core/services/business-line.service';
 import { BusinessLineSelector } from '../business-line-selector/business-line-selector';
 import { StorageUrlPipe } from '../../shared/pipes/resolve-storage-url.pipe';
+import { GlobalSearchService, SearchResult } from '../../core/services/global-search.service';
 
 @Component({
   selector: 'app-header',
@@ -32,6 +39,12 @@ import { StorageUrlPipe } from '../../shared/pipes/resolve-storage-url.pipe';
     LucideChevronDown,
     LucideBookOpen,
     LucideLogOut,
+    LucideLoader,
+    LucideBox,
+    LucideUsers,
+    LucideTruck,
+    LucidePackage,
+    LucideShoppingBag,
     LucideX,
     StorageUrlPipe,
     BusinessLineSelector,
@@ -41,11 +54,17 @@ import { StorageUrlPipe } from '../../shared/pipes/resolve-storage-url.pipe';
 export class Header implements OnInit {
   protected readonly store = inject(AppStore);
   protected readonly auth = inject(AuthService);
+  protected readonly searchService = inject(GlobalSearchService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly blService = inject(BusinessLineService);
 
+  protected readonly desktopSearchInput = viewChild<ElementRef<HTMLInputElement>>('desktopSearchInput');
+  protected readonly mobileSearchInput = viewChild<ElementRef<HTMLInputElement>>('mobileSearchInput');
+
   private readonly now = signal(new Date());
+  protected readonly searchQuery = signal('');
+  protected readonly searchDropdownOpen = signal(false);
 
   protected readonly clockTime = computed(() => {
     const d = this.now();
@@ -61,6 +80,23 @@ export class Header implements OnInit {
   protected readonly userMenuAnimatingOut = signal(false);
   protected readonly mobileSearchOpen = signal(false);
   protected readonly mobileSearchAnimatingOut = signal(false);
+
+  protected readonly groupedResults = computed(() => {
+    const groups: { category: SearchResult['category']; title: string; items: SearchResult[] }[] = [];
+    const map = this.searchService.groupedResults();
+    const order: { cat: SearchResult['category']; title: string }[] = [
+      { cat: 'product', title: 'Productos' },
+      { cat: 'client', title: 'Clientes' },
+      { cat: 'supplier', title: 'Proveedores' },
+      { cat: 'sale', title: 'Ventas' },
+      { cat: 'order', title: 'Pedidos' },
+    ];
+    for (const { cat, title } of order) {
+      const items = map.get(cat);
+      if (items?.length) groups.push({ category: cat, title, items });
+    }
+    return groups;
+  });
 
   ngOnInit(): void {
     const id = setInterval(() => this.now.set(new Date()), 1000);
@@ -99,17 +135,57 @@ export class Header implements OnInit {
     return name.substring(0, 2).toUpperCase() || '??';
   });
 
+  @HostListener('document:keydown', ['$event'])
+  onKeyDown(event: KeyboardEvent): void {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'k') {
+      event.preventDefault();
+      this.desktopSearchInput()?.nativeElement.focus();
+    }
+    if (event.key === 'Escape') {
+      this.closeSearch();
+    }
+  }
+
+  protected onSearchInput(event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this.searchQuery.set(value);
+    this.searchService.search(value);
+    this.searchDropdownOpen.set(value.trim().length >= 2);
+  }
+
+  protected closeSearch(): void {
+    this.searchDropdownOpen.set(false);
+    this.desktopSearchInput()?.nativeElement.blur();
+    this.mobileSearchInput()?.nativeElement.blur();
+  }
+
+  protected selectResult(result: SearchResult): void {
+    this.closeSearch();
+    this.searchQuery.set('');
+    this.searchService.clear();
+    if (this.mobileSearchOpen()) this.closeMobileSearch();
+    void this.router.navigate([result.route]);
+  }
+
+  protected closeSearchDropdown(): void {
+    this.searchDropdownOpen.set(false);
+  }
+
   protected toggleMobileSearch(): void {
     if (this.mobileSearchOpen()) {
       this.closeMobileSearch();
     } else {
       this.mobileSearchAnimatingOut.set(false);
       this.mobileSearchOpen.set(true);
+      this.searchQuery.set('');
+      this.searchService.clear();
+      setTimeout(() => this.mobileSearchInput()?.nativeElement.focus(), 50);
     }
   }
 
   private closeMobileSearch(): void {
     this.mobileSearchAnimatingOut.set(true);
+    this.searchDropdownOpen.set(false);
     setTimeout(() => {
       this.mobileSearchOpen.set(false);
       this.mobileSearchAnimatingOut.set(false);
