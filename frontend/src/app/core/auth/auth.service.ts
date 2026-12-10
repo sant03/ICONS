@@ -107,6 +107,7 @@ export class AuthService {
       this.currentUser.set(null);
       return null;
     } finally {
+      await new Promise((r) => setTimeout(r, 600));
       this.booting.set(false);
     }
   }
