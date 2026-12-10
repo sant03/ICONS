@@ -53,7 +53,12 @@
         <button
           type="button"
           (click)="openNewDispatchModal()"
-          class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs font-semibold shadow-lg shadow-cyan-500/20 flex items-center gap-2 transition-all cursor-pointer"
+          [disabled]="!hasDispatchableOrders()"
+          [title]="hasDispatchableOrders() ? 'Crear nuevo despacho' : 'No hay pedidos enviados a despacho'"
+          [class]="'px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg flex items-center gap-2 transition-all ' +
+            (hasDispatchableOrders()
+              ? 'bg-cyan-500 hover:bg-cyan-600 text-white shadow-cyan-500/20 cursor-pointer'
+              : 'bg-[var(--bg-tertiary)] text-[var(--text-muted)] shadow-none cursor-not-allowed border border-[var(--border-color)]')"
         >
           <svg lucidePlus class="w-4 h-4"></svg>
           <span>Nuevo Despacho</span>
@@ -297,11 +302,19 @@
                           <button
                             type="button"
                             (click)="openNewDispatchModal()"
-                            class="mt-4 px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs font-semibold shadow-md shadow-cyan-500/20 flex items-center gap-2 transition-all cursor-pointer hover:scale-105 active:scale-95"
+                            [disabled]="!hasDispatchableOrders()"
+                            [title]="hasDispatchableOrders() ? 'Crear nuevo despacho' : 'No hay pedidos enviados a despacho'"
+                            [class]="'mt-4 px-4 py-2 rounded-xl text-xs font-semibold shadow-md flex items-center gap-2 transition-all ' +
+                              (hasDispatchableOrders()
+                                ? 'bg-cyan-500 hover:bg-cyan-600 text-white shadow-cyan-500/20 cursor-pointer hover:scale-105 active:scale-95'
+                                : 'bg-[var(--bg-tertiary)] text-[var(--text-muted)] shadow-none cursor-not-allowed border border-[var(--border-color)]')"
                           >
                             <svg lucidePlus class="w-4 h-4"></svg>
                             <span>Crear Nuevo Despacho</span>
                           </button>
+                          @if (!hasDispatchableOrders()) {
+                            <p class="mt-2 text-[11px] text-amber-500">No hay pedidos enviados a despacho</p>
+                          }
                         }
                       </div>
                     } @else {
@@ -463,11 +476,19 @@
                   <button
                     type="button"
                     (click)="openNewDispatchModal()"
-                    class="mt-4 px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs font-semibold shadow-md shadow-cyan-500/20 flex items-center gap-2 transition-all cursor-pointer hover:scale-105 active:scale-95"
+                    [disabled]="!hasDispatchableOrders()"
+                    [title]="hasDispatchableOrders() ? 'Crear nuevo despacho' : 'No hay pedidos enviados a despacho'"
+                    [class]="'mt-4 px-4 py-2 rounded-xl text-xs font-semibold shadow-md flex items-center gap-2 transition-all ' +
+                      (hasDispatchableOrders()
+                        ? 'bg-cyan-500 hover:bg-cyan-600 text-white shadow-cyan-500/20 cursor-pointer hover:scale-105 active:scale-95'
+                        : 'bg-[var(--bg-tertiary)] text-[var(--text-muted)] shadow-none cursor-not-allowed border border-[var(--border-color)]')"
                   >
                     <svg lucidePlus class="w-4 h-4"></svg>
                     <span>Crear Nuevo Despacho</span>
                   </button>
+                  @if (!hasDispatchableOrders()) {
+                    <p class="mt-2 text-[11px] text-amber-500">No hay pedidos enviados a despacho</p>
+                  }
                 }
               </div>
             } @else {

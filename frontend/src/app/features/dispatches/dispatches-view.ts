@@ -223,6 +223,8 @@ export class DispatchesView implements OnInit {
       }));
   });
 
+  protected readonly hasDispatchableOrders = computed(() => this.orderSelectOptions().length > 0);
+
   protected readonly newDriverOptions = computed(() => [
     { value: 0, label: 'Dejar Por Asignar' },
     ...this.drivers().map((d) => ({
