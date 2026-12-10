@@ -178,7 +178,7 @@ export class ProfitabilityCard {
     const costPct = revenue > 0 ? Math.min(100, (costOfGoods / revenue) * 100) : 0;
     const opexPct =
       revenue > 0 ? Math.min(100 - costPct, (operatingExpenses / revenue) * 100) : 0;
-    const profitBarPct = Math.max(0, 100 - costPct - opexPct);
+    const profitBarPct = revenue > 0 ? Math.max(0, 100 - costPct - opexPct) : 0;
 
     const counterRevenue = filteredSales !== null || filteredOrders !== null
       ? computeSalesStats(filteredSales ?? []).revenue
@@ -186,8 +186,8 @@ export class ProfitabilityCard {
     const counterShare =
       revenue > 0
         ? Math.round((counterRevenue / Math.max(1, revenue)) * 100)
-        : 45;
-    const ordersShare = Math.max(10, 100 - counterShare);
+        : 0;
+    const ordersShare = revenue > 0 ? Math.max(10, 100 - counterShare) : 0;
 
     const topProducts = [...products]
       .sort((a, b) => b.unitPrice * b.stock - a.unitPrice * a.stock)
