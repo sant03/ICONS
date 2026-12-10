@@ -166,6 +166,17 @@ export class ReconciliationView implements OnInit {
     weekAgo.setDate(weekAgo.getDate() - 7);
     const weekAgoStr = localIsoDate(weekAgo);
 
+    // Fallback de rentabilidad desde el snapshot (calcula costo por producto cuando el backend no lo trae)
+    const snapshotOrderProfit = new Map<string, { profit: number; profitMargin: number }>();
+    for (const o of this.financialSnapshot().orders) {
+      const profit = o.totalProfit ?? 0;
+      const profitMargin = o.profitMargin ?? (o.totalAmount && o.totalAmount > 0
+        ? Math.round((profit / o.totalAmount) * 1000) / 10
+        : 0);
+      snapshotOrderProfit.set(String(o.id), { profit, profitMargin });
+      if (o.orderNumber) snapshotOrderProfit.set(o.orderNumber, { profit, profitMargin });
+    }
+
     const saleRows: UnifiedIncomeRow[] = this.sales()
       .filter(s => s.status !== 'CANCELLED')
       .map(s => {
@@ -193,8 +204,15 @@ export class ReconciliationView implements OnInit {
     const orderRows: UnifiedIncomeRow[] = this.orders()
       .filter(o => o.status !== 'CANCELLED')
       .map(o => {
-        const profit = o.profit ?? 0;
-        const profitMargin = o.profitMargin ?? (o.totalAmount > 0 ? Math.round((profit / o.totalAmount) * 1000) / 10 : 0);
+        const snap = snapshotOrderProfit.get(String(o.id)) ?? snapshotOrderProfit.get(o.code);
+        // El backend puede devolver profit=0 en pedidos antiguos no recalculados; usar snapshot como respaldo.
+        const backendProfit = o.profit ?? 0;
+        const backendMargin = o.profitMargin ?? 0;
+        const useSnapshot = (backendProfit === 0 && backendMargin === 0 && (snap?.profit ?? 0) !== 0);
+        const profit = useSnapshot ? (snap?.profit ?? 0) : backendProfit;
+        const profitMargin = useSnapshot
+          ? (snap?.profitMargin ?? 0)
+          : (o.profitMargin ?? (o.totalAmount > 0 ? Math.round((profit / o.totalAmount) * 1000) / 10 : 0));
         return {
           id: `order-${o.id}`,
           reference: o.code,

@@ -270,6 +270,12 @@ public class CustomerOrderService {
 
         order.setTotalUnits(totalUnits);
         order.setTotalAmount(totalAmount);
+        order.setTotalCost(totalCost);
+        BigDecimal profit = totalAmount.subtract(totalCost);
+        order.setProfit(profit);
+        order.setProfitMargin(totalAmount.compareTo(BigDecimal.ZERO) > 0
+            ? profit.multiply(BigDecimal.valueOf(100)).divide(totalAmount, 2, java.math.RoundingMode.HALF_UP)
+            : BigDecimal.ZERO);
 
         String paymentStatus = (request.paymentStatus() != null && !request.paymentStatus().isBlank())
             ? request.paymentStatus().trim() : order.getPaymentStatus();

@@ -151,10 +151,24 @@ export class FinancialOverviewService {
                 return sum + (i.unitPrice - costUnit) * i.quantity;
               }, 0)
             : undefined;
-          const totalProfit = o.profit ?? computedProfit;
-          const profitMargin = o.profitMargin ?? ((o.totalAmount > 0 && totalProfit != null)
+
+          // El backend puede traer 0/0 en pedidos antiguos no recalculados; usar cálculo por items como respaldo.
+          const backendProfit = o.profit;
+          const backendMargin = o.profitMargin;
+          const backendLooksUncalculated =
+            backendProfit != null &&
+            backendProfit === 0 &&
+            (backendMargin == null || backendMargin === 0) &&
+            (o.totalCost == null || o.totalCost === 0) &&
+            computedProfit != null &&
+            computedProfit !== 0;
+
+          const totalProfit = (backendProfit == null || backendLooksUncalculated)
+            ? computedProfit
+            : backendProfit;
+          const profitMargin = ((backendMargin == null || backendLooksUncalculated) && o.totalAmount > 0 && totalProfit != null)
             ? Number(((totalProfit / o.totalAmount) * 100).toFixed(1))
-            : undefined);
+            : (backendMargin ?? undefined);
 
           return {
             id: String(o.id),
