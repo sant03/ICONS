@@ -1,13 +1,10 @@
-import { Component, computed, input, output, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, computed, input, output } from '@angular/core';
 import {
-  LucideCheck,
   LucideChevronRight,
   LucideClock,
   LucideFileText,
   LucideLandmark,
   LucidePackage,
-  LucideSlidersHorizontal,
   LucideWallet,
 } from '@lucide/angular';
 import {
@@ -18,21 +15,16 @@ import {
   ViewMode,
 } from '../../../core/models/types';
 
-const RESERVE_STORAGE_KEY = 'icons_dashboard_base_reserve';
-
 @Component({
   selector: 'app-available-capital-card',
   standalone: true,
   imports: [
-    FormsModule,
     LucideWallet,
     LucideLandmark,
     LucideClock,
     LucidePackage,
     LucideFileText,
     LucideChevronRight,
-    LucideSlidersHorizontal,
-    LucideCheck,
   ],
   templateUrl: './available-capital-card.html',
 })
@@ -45,12 +37,7 @@ export class AvailableCapitalCard {
 
   readonly navigate = output<ViewMode>();
 
-  protected readonly baseReserve = signal<number>(this.loadSavedReserve());
-  protected readonly isEditingReserve = signal(false);
-  protected readonly reserveDraft = signal(String(this.baseReserve()));
-
   protected readonly metrics = computed(() => {
-    const baseReserve = this.baseReserve();
     const todaySales = this.todaySales();
     const historicalSales = this.historicalSales();
     const orders = this.orders();
@@ -59,11 +46,11 @@ export class AvailableCapitalCard {
 
     const collectedSales = [...todaySales, ...historicalSales]
       .filter((s) => s.status !== 'Pendiente' && s.status !== 'Reembolsado')
-      .reduce((sum, s) => sum + s.total, 0);
+      .reduce((sum, s) => sum + s.total - (s.profit ?? 0), 0);
 
     const collectedOrders = orders
       .filter((o) => o.status === 'COMPLETED' || o.paymentStatus === 'Pagado')
-      .reduce((sum, o) => sum + (o.totalAmount ?? o.units * 400), 0);
+      .reduce((sum, o) => sum + (o.totalAmount ?? o.units * 400) - (o.totalProfit ?? 0), 0);
 
     const accountsReceivable = orders
       .filter(
@@ -83,7 +70,7 @@ export class AvailableCapitalCard {
       0,
     );
 
-    const cashInHand = baseReserve + collectedSales + collectedOrders;
+    const cashInHand = collectedSales + collectedOrders;
     const availableCapital = cashInHand - committedPOs;
     const totalWorkingCapital = Math.max(
       1,
@@ -129,47 +116,10 @@ export class AvailableCapitalCard {
     return 'bg-rose-500/10 text-rose-500 border-rose-500/20';
   });
 
-  protected startEditReserve(): void {
-    this.reserveDraft.set(String(this.baseReserve()));
-    this.isEditingReserve.set(true);
-  }
-
-  protected handleSaveReserve(): void {
-    const parsed = parseFloat(this.reserveDraft());
-    if (!Number.isNaN(parsed) && parsed >= 0) {
-      this.baseReserve.set(parsed);
-      this.saveReserve(parsed);
-    } else {
-      this.reserveDraft.set(String(this.baseReserve()));
-    }
-    this.isEditingReserve.set(false);
-  }
-
   protected formatCurrency(value: number): string {
     return `$${Math.round(value).toLocaleString('es-CO', {
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     })}`;
-  }
-
-  private loadSavedReserve(): number {
-    try {
-      const raw = localStorage.getItem(RESERVE_STORAGE_KEY);
-      if (raw != null) {
-        const parsed = parseFloat(raw);
-        if (!Number.isNaN(parsed) && parsed >= 0) return parsed;
-      }
-    } catch {
-      // ignore storage errors
-    }
-    return 180000;
-  }
-
-  private saveReserve(value: number): void {
-    try {
-      localStorage.setItem(RESERVE_STORAGE_KEY, String(value));
-    } catch {
-      // ignore storage errors
-    }
   }
 }

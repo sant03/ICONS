@@ -97,30 +97,18 @@ export class ScheduleOrderDrawer {
 
   protected readonly availableCapital = computed(() => {
     const snap = this.financialSnapshot();
-    const reserve = this.loadSavedReserve();
     const sales = [...snap.todaySales, ...snap.historicalSales];
     const collectedSales = sales
       .filter(s => s.status !== 'Pendiente' && s.status !== 'Reembolsado')
-      .reduce((sum, s) => sum + s.total, 0);
+      .reduce((sum, s) => sum + s.total - (s.profit ?? 0), 0);
     const collectedOrders = snap.orders
       .filter(o => o.status === 'COMPLETED' || o.paymentStatus === 'Pagado')
-      .reduce((sum, o) => sum + (o.totalAmount ?? o.units * 400), 0);
+      .reduce((sum, o) => sum + (o.totalAmount ?? o.units * 400) - (o.totalProfit ?? 0), 0);
     const committedPOs = snap.purchaseOrders
       .filter(po => po.status === 'Disponible')
       .reduce((sum, po) => sum + po.total, 0);
-    return reserve + collectedSales + collectedOrders - committedPOs;
+    return collectedSales + collectedOrders - committedPOs;
   });
-
-  private loadSavedReserve(): number {
-    try {
-      const raw = localStorage.getItem('icons_dashboard_base_reserve');
-      if (raw != null) {
-        const parsed = parseFloat(raw);
-        if (!Number.isNaN(parsed) && parsed >= 0) return parsed;
-      }
-    } catch { /* ignore */ }
-    return 0;
-  }
 
   constructor() {
     effect(() => {
