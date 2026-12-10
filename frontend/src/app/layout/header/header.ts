@@ -60,6 +60,7 @@ export class Header implements OnInit {
   protected readonly userMenuOpen = signal(false);
   protected readonly userMenuAnimatingOut = signal(false);
   protected readonly mobileSearchOpen = signal(false);
+  protected readonly mobileSearchAnimatingOut = signal(false);
 
   ngOnInit(): void {
     const id = setInterval(() => this.now.set(new Date()), 1000);
@@ -99,7 +100,20 @@ export class Header implements OnInit {
   });
 
   protected toggleMobileSearch(): void {
-    this.mobileSearchOpen.update((open) => !open);
+    if (this.mobileSearchOpen()) {
+      this.closeMobileSearch();
+    } else {
+      this.mobileSearchAnimatingOut.set(false);
+      this.mobileSearchOpen.set(true);
+    }
+  }
+
+  private closeMobileSearch(): void {
+    this.mobileSearchAnimatingOut.set(true);
+    setTimeout(() => {
+      this.mobileSearchOpen.set(false);
+      this.mobileSearchAnimatingOut.set(false);
+    }, 200);
   }
 
   protected toggleUserMenu(): void {

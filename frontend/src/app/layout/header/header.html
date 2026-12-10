@@ -177,7 +177,11 @@
 
   <!-- Expandable Mobile Search Bar (md:hidden) -->
   @if (mobileSearchOpen()) {
-    <div class="md:hidden px-3 sm:px-4 pb-3 pt-1 border-t border-[var(--border-color)]/60 animate-in fade-in slide-in-from-top-2 duration-150">
+    <div
+      class="md:hidden px-3 sm:px-4 py-2.5 border-t border-[var(--border-color)]/60 transition-all duration-200 ease-out overflow-hidden"
+      [class.animate-search-in]="!mobileSearchAnimatingOut()"
+      [class.animate-search-out]="mobileSearchAnimatingOut()"
+    >
       <div class="relative w-full">
         <svg lucideSearch class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]"></svg>
         <input

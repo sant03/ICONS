@@ -910,3 +910,19 @@ app-notifications-sidebar > aside {
   animation: bounceDot 1.2s ease-in-out infinite;
 }
 
+/* Mobile search bar animations */
+@keyframes searchSlideIn {
+  from { opacity: 0; max-height: 0; transform: translateY(-8px); }
+  to { opacity: 1; max-height: 60px; transform: translateY(0); }
+}
+@keyframes searchSlideOut {
+  from { opacity: 1; max-height: 60px; transform: translateY(0); }
+  to { opacity: 0; max-height: 0; transform: translateY(-8px); }
+}
+.animate-search-in {
+  animation: searchSlideIn 0.2s ease-out forwards;
+}
+.animate-search-out {
+  animation: searchSlideOut 0.2s ease-in forwards;
+}
+
