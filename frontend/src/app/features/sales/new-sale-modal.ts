@@ -72,6 +72,7 @@ export class NewSaleModal implements OnInit {
   private closeTimer?: ReturnType<typeof setTimeout>;
 
   protected readonly apiProducts = signal<ProductResponse[]>([]);
+  protected readonly productsLoaded = signal(false);
   protected readonly apiCustomers = signal<CustomerResponse[]>([]);
 
   protected readonly clientName = signal('');
@@ -175,8 +176,13 @@ export class NewSaleModal implements OnInit {
   }
 
   private loadData(): void {
+    this.productsLoaded.set(false);
     this.productsApi.list({ size: 500 }).subscribe({
-      next: (page) => this.apiProducts.set(page.content),
+      next: (page) => {
+        this.apiProducts.set(page.content);
+        this.productsLoaded.set(true);
+      },
+      error: () => this.productsLoaded.set(true),
     });
     this.customersApi.list({ size: 500 }).subscribe({
       next: (page) => this.apiCustomers.set(page.content),
