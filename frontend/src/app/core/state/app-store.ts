@@ -76,7 +76,9 @@ export class AppStore {
   private readonly router = inject(Router);
   private readonly notificationsApi = inject(NotificationsApi);
 
-  readonly theme = signal<ThemeMode>('dark');
+  readonly theme = signal<ThemeMode>(
+    (sessionStorage.getItem('icons-theme') as ThemeMode) || 'dark'
+  );
   readonly transactions = signal<Transaction[]>(structuredClone(initialTransactions));
   readonly todaySales = signal<SaleRecord[]>(structuredClone(todaySalesRecords));
   readonly historicalSales = signal<SaleRecord[]>(structuredClone(historicalSalesRecords));
@@ -171,7 +173,11 @@ export class AppStore {
   }
 
   toggleTheme(): void {
-    this.theme.update((prev) => (prev === 'light' ? 'dark' : 'light'));
+    this.theme.update((prev) => {
+      const next = prev === 'light' ? 'dark' : 'light';
+      sessionStorage.setItem('icons-theme', next);
+      return next;
+    });
   }
 
   toggleNotifications(): void {

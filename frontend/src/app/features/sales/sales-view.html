@@ -363,8 +363,12 @@
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="9" class="py-6 text-center text-xs text-[var(--text-muted)]">
-                    No hay registros de ventas para el día de hoy.
+                  <td colspan="9" class="py-10 text-center">
+                    <div class="flex flex-col items-center gap-3 animate-fade-up">
+                      <img src="/illustrations/no-sales-today.svg" alt="Sin ventas hoy" class="w-40 h-32 object-contain" />
+                      <p class="text-sm font-semibold text-[var(--text-primary)]">Sin ventas hoy</p>
+                      <p class="text-xs text-[var(--text-muted)] max-w-xs">Aún no se han registrado ventas para el día de hoy.</p>
+                    </div>
                   </td>
                 </tr>
               }
@@ -469,8 +473,12 @@
             </div>
           </div>
         } @empty {
-          <div class="p-6 text-center rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-muted)]">
-            No hay registros de ventas para el día de hoy.
+          <div class="p-8 text-center rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] animate-fade-up">
+            <div class="flex flex-col items-center gap-3">
+              <img src="/illustrations/no-sales-today.svg" alt="Sin ventas hoy" class="w-36 h-28 object-contain" />
+              <p class="text-sm font-semibold text-[var(--text-primary)]">Sin ventas hoy</p>
+              <p class="text-xs text-[var(--text-muted)]">Aún no se han registrado ventas para el día de hoy.</p>
+            </div>
           </div>
         }
       </div>
