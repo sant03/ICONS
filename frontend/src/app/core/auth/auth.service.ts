@@ -19,6 +19,7 @@ export class AuthService {
   readonly currentUser = signal<AuthUserInfo | null>(null);
   readonly loginError = signal<string | null>(null);
   readonly loading = signal(false);
+  readonly booting = signal(false);
 
   async login(tenant: string, username: string, password: string): Promise<boolean> {
     this.loginError.set(null);
@@ -96,6 +97,7 @@ export class AuthService {
 
   async loadCurrentUser(): Promise<AuthUserInfo | null> {
     if (!this.tokens.isAuthenticated()) return null;
+    this.booting.set(true);
     try {
       const user = await firstValueFrom(this.api.me());
       this.currentUser.set(user);
@@ -104,6 +106,8 @@ export class AuthService {
       this.tokens.clear();
       this.currentUser.set(null);
       return null;
+    } finally {
+      this.booting.set(false);
     }
   }
 }
