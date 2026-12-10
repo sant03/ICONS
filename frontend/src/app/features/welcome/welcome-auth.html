@@ -1,3 +1,68 @@
+<!-- Splash screen while tenants load -->
+@if (tenantsState() !== 'loaded') {
+  <div class="min-h-full w-full bg-[var(--bg-primary)] flex flex-col items-center justify-center p-4 relative overflow-hidden transition-colors duration-200">
+    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-gradient-to-b from-cyan-500/10 via-sky-500/5 to-transparent blur-3xl pointer-events-none"></div>
+
+    <div class="z-10 flex flex-col items-center gap-8 animate-scale-in">
+      <!-- Logo -->
+      <div class="w-20 h-20 rounded-3xl bg-gradient-to-tr from-sky-600 via-cyan-500 to-teal-400 p-0.5 shadow-2xl shadow-cyan-500/30">
+        <div class="w-full h-full bg-[var(--bg-secondary)] rounded-[22px] flex items-center justify-center">
+          <svg lucideLayoutGrid class="w-10 h-10 text-cyan-500"></svg>
+        </div>
+      </div>
+
+      <!-- App name -->
+      <div class="text-center space-y-2">
+        <h1 class="text-3xl font-bold text-[var(--text-primary)] tracking-tight">ICONS</h1>
+        <p class="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-widest">
+          Sistema de Control de Inventario
+        </p>
+      </div>
+
+      @if (tenantsState() === 'loading') {
+        <!-- Loading state -->
+        <div class="flex flex-col items-center gap-5 animate-fade-up">
+          <div class="relative w-14 h-14">
+            <div class="absolute inset-0 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 animate-bounce-slow">
+              <div class="w-full h-full flex items-center justify-center">
+                <svg lucideBuilding2 class="w-7 h-7 text-cyan-500"></svg>
+              </div>
+            </div>
+          </div>
+          <div class="text-center space-y-1">
+            <p class="text-sm font-semibold text-[var(--text-primary)]">Estamos preparando todo</p>
+            <p class="text-xs text-[var(--text-muted)]">Cargando empresas disponibles...</p>
+          </div>
+          <div class="flex gap-1.5">
+            <div class="w-2 h-2 rounded-full bg-cyan-500 animate-bounce-dot" style="animation-delay: 0ms"></div>
+            <div class="w-2 h-2 rounded-full bg-cyan-500 animate-bounce-dot" style="animation-delay: 150ms"></div>
+            <div class="w-2 h-2 rounded-full bg-cyan-500 animate-bounce-dot" style="animation-delay: 300ms"></div>
+          </div>
+        </div>
+      } @else {
+        <!-- Error state -->
+        <div class="flex flex-col items-center gap-5 animate-fade-up">
+          <div class="w-14 h-14 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center">
+            <svg lucideWifiOff class="w-7 h-7 text-rose-500"></svg>
+          </div>
+          <div class="text-center space-y-1">
+            <p class="text-sm font-semibold text-[var(--text-primary)]">No se pudo conectar</p>
+            <p class="text-xs text-[var(--text-muted)]">Hubo un error al cargar las empresas. Verifica tu conexión e inténtalo de nuevo.</p>
+          </div>
+          <button
+            type="button"
+            (click)="loadTenants()"
+            class="px-5 py-2.5 rounded-xl bg-cyan-500 text-white text-sm font-bold hover:bg-cyan-600 transition-colors cursor-pointer flex items-center gap-2 shadow-lg shadow-cyan-500/20"
+          >
+            <svg lucideRefreshCw class="w-4 h-4"></svg>
+            Reintentar
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+} @else {
+
 <!-- Ported 1:1 from "ICONS UI V.2/src/components/WelcomeAuth.tsx" -->
 <div class="min-h-full w-full bg-[var(--bg-primary)] flex flex-col justify-between p-4 md:p-8 relative overflow-x-clip transition-colors duration-200">
   <!-- Background ambient accents -->
@@ -825,3 +890,5 @@
     © 2026 {{ selectedTenantName().toUpperCase() }} SISTEMA DE CONTROL DE INVENTARIO. TODOS LOS DERECHOS RESERVADOS.
   </div>
 </div>
+
+}

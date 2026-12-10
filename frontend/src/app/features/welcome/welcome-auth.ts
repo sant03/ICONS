@@ -24,6 +24,9 @@ import {
   LucideSun,
   LucideUser,
   LucideUserPlus,
+  LucideBuilding2,
+  LucideRefreshCw,
+  LucideWifiOff,
 } from '@lucide/angular';
 import { AppStore } from '../../core/state/app-store';
 import { AuthService } from '../../core/auth/auth.service';
@@ -56,6 +59,9 @@ type AuthMode = 'welcome' | 'login' | 'register' | 'forgot';
     LucideBuilding,
     LucideCreditCard,
     LucideCheckCircle2,
+    LucideBuilding2,
+    LucideRefreshCw,
+    LucideWifiOff,
   ],
   templateUrl: './welcome-auth.html',
 })
@@ -80,6 +86,7 @@ export class WelcomeAuth implements OnInit {
   protected readonly tenant = signal('');
   protected readonly tenantOptions = signal<{ value: string; label: string }[]>([]);
   protected readonly tenantsLoading = signal(false);
+  protected readonly tenantsState = signal<'loading' | 'loaded' | 'error'>('loading');
   protected readonly selectedTenantName = computed(() => {
     const slug = this.tenant();
     const match = this.tenantOptions().find((o) => o.value === slug);
@@ -205,12 +212,14 @@ export class WelcomeAuth implements OnInit {
     }
   }
 
-  private loadTenants(): void {
+  protected loadTenants(): void {
     this.tenantsLoading.set(true);
+    this.tenantsState.set('loading');
     this.authApi.publicTenants().subscribe({
       next: (tenants) => {
         const options = tenants.map((t) => ({ value: t.slug, label: `${t.name} (${t.slug})` }));
         this.tenantOptions.set(options);
+        this.tenantsState.set('loaded');
         if (this.tenant() && !options.some((o) => o.value === this.tenant())) {
           this.tenant.set('');
         }
@@ -220,6 +229,7 @@ export class WelcomeAuth implements OnInit {
       },
       error: () => {
         this.tenantOptions.set([]);
+        this.tenantsState.set('error');
       },
       complete: () => this.tenantsLoading.set(false),
     });
