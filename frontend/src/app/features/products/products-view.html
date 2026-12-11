@@ -610,7 +610,7 @@
       type="button"
       (click)="scrollToTop()"
       aria-label="Volver arriba"
-      class="sm:hidden fixed bottom-[5.75rem] right-7 w-11 h-11 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-primary)] shadow-lg flex items-center justify-center transition-all cursor-pointer z-40 hover:scale-105 active:scale-95 animate-fade-in"
+      class="sm:hidden fixed bottom-[5.75rem] right-7 w-11 h-11 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-primary)] shadow-lg flex items-center justify-center transition-all cursor-pointer z-40 hover:scale-105 active:scale-95 animate-fade-in fab-aware"
     >
       <svg lucideArrowUp class="w-5 h-5"></svg>
     </button>
@@ -622,7 +622,7 @@
       type="button"
       (click)="openProductModal()"
       aria-label="Añadir Producto"
-      class="sm:hidden fixed bottom-6 right-6 w-14 h-14 rounded-2xl bg-cyan-500 hover:bg-cyan-600 text-white shadow-xl shadow-cyan-500/30 flex items-center justify-center transition-all cursor-pointer z-40 animate-spring-bounce stagger-4 hover:scale-105 active:scale-95"
+      class="sm:hidden fixed bottom-6 right-6 w-14 h-14 rounded-2xl bg-cyan-500 hover:bg-cyan-600 text-white shadow-xl shadow-cyan-500/30 flex items-center justify-center transition-all cursor-pointer z-40 animate-spring-bounce stagger-4 hover:scale-105 active:scale-95 fab-aware"
     >
       <svg lucidePlus class="w-6 h-6"></svg>
     </button>
@@ -1330,7 +1330,7 @@
   <!-- Toast notification -->
   @if (toastOpen()) {
     <div
-      [class]="'fixed bottom-6 right-6 z-[60] flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl border backdrop-blur-sm max-w-sm animate-fade-in '
+      [class]="'fixed bottom-6 right-6 z-[60] flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl border backdrop-blur-sm max-w-sm animate-fade-in fab-aware transition-transform '
         + (toastType() === 'success'
           ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
           : 'bg-rose-500/10 border-rose-500/30 text-rose-400')"

@@ -823,7 +823,7 @@
   </div>
 
   <!-- Floating selection bar + action button (+) matching PDF pages 9 & 13 -->
-  <div class="fixed bottom-6 right-6 z-40 flex items-center gap-3">
+  <div class="fixed bottom-6 right-6 z-40 flex items-center gap-3 fab-aware transition-transform">
     @if (canWrite() && selectedSaleIds().length > 0) {
       <div
         class="bg-[var(--text-primary)] text-[var(--bg-card)] px-4 py-2.5 rounded-2xl shadow-xl border border-[var(--border-color)] flex items-center gap-3 animate-in fade-in slide-in-from-bottom-2"
@@ -1553,7 +1553,7 @@
     type="button"
     (click)="scrollToTop()"
     aria-label="Ir arriba"
-    class="sm:hidden fixed bottom-[5.75rem] right-7 w-11 h-11 rounded-2xl bg-[var(--bg-secondary)] text-[var(--text-secondary)] shadow-lg flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer z-40 border border-[var(--border-color)]"
+    class="sm:hidden fixed bottom-[5.75rem] right-7 w-11 h-11 rounded-2xl bg-[var(--bg-secondary)] text-[var(--text-secondary)] shadow-lg flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer z-40 border border-[var(--border-color)] fab-aware"
   >
     <svg lucideArrowUp class="w-5 h-5"></svg>
   </button>
@@ -1564,7 +1564,7 @@
     type="button"
     (click)="store.openNewSaleModal()"
     aria-label="Nueva Venta"
-    class="sm:hidden fixed bottom-6 right-6 w-14 h-14 rounded-full bg-cyan-500 hover:bg-cyan-600 text-white shadow-2xl shadow-cyan-500/50 flex items-center justify-center transition-transform hover:scale-110 active:scale-95 cursor-pointer z-40 border-2 border-white/20"
+    class="sm:hidden fixed bottom-6 right-6 w-14 h-14 rounded-full bg-cyan-500 hover:bg-cyan-600 text-white shadow-2xl shadow-cyan-500/50 flex items-center justify-center transition-transform hover:scale-110 active:scale-95 cursor-pointer z-40 border-2 border-white/20 fab-aware"
   >
     <svg lucidePlus class="w-6 h-6"></svg>
   </button>

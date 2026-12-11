@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, effect, inject } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { AppStore } from '../../core/state/app-store';
 import { MobileRailService } from '../../core/services/mobile-rail.service';
@@ -58,4 +58,12 @@ import { MobileRailService } from '../../core/services/mobile-rail.service';
 export class MobileRail {
   protected readonly store = inject(AppStore);
   protected readonly rail = inject(MobileRailService);
+
+  private readonly isVisible = computed(() => this.rail.enabled() && this.rail.items().length > 0);
+
+  constructor() {
+    effect(() => {
+      document.documentElement.classList.toggle('mobile-rail-active', this.isVisible());
+    });
+  }
 }
