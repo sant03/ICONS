@@ -96,6 +96,35 @@
         </div>
       }
     </div>
+
+    <!-- Profitability Card Skeleton -->
+    <div class="p-6 rounded-3xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm space-y-5 animate-pulse">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 bg-[var(--bg-tertiary)] rounded-2xl"></div>
+        <div class="space-y-2 flex-1">
+          <div class="w-40 h-4 bg-[var(--bg-tertiary)] rounded"></div>
+          <div class="w-56 h-3 bg-[var(--bg-tertiary)] rounded"></div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="p-4 rounded-2xl bg-[var(--bg-tertiary)]/60 space-y-2">
+          <div class="w-24 h-3 bg-[var(--bg-tertiary)] rounded"></div>
+          <div class="w-32 h-7 bg-[var(--bg-tertiary)] rounded"></div>
+        </div>
+        <div class="p-4 rounded-2xl bg-[var(--bg-tertiary)]/60 space-y-2">
+          <div class="w-24 h-3 bg-[var(--bg-tertiary)] rounded"></div>
+          <div class="w-32 h-7 bg-[var(--bg-tertiary)] rounded"></div>
+        </div>
+      </div>
+      <div class="space-y-2">
+        <div class="w-full h-3 bg-[var(--bg-tertiary)] rounded-full"></div>
+        <div class="flex gap-4">
+          <div class="w-20 h-3 bg-[var(--bg-tertiary)] rounded"></div>
+          <div class="w-20 h-3 bg-[var(--bg-tertiary)] rounded"></div>
+          <div class="w-20 h-3 bg-[var(--bg-tertiary)] rounded"></div>
+        </div>
+      </div>
+    </div>
   } @else if (error()) {
     <!-- Error State -->
     <div class="p-6 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-center space-y-2">
@@ -538,44 +567,14 @@
 
     <!-- Profitability Card -->
     <div class="animate-fade-up stagger-3">
-      @if (loading()) {
-        <div class="p-6 rounded-3xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm space-y-5 animate-pulse">
-          <div class="flex items-center gap-3">
-            <div class="w-11 h-11 bg-[var(--bg-tertiary)] rounded-2xl"></div>
-            <div class="space-y-2 flex-1">
-              <div class="w-40 h-4 bg-[var(--bg-tertiary)] rounded"></div>
-              <div class="w-56 h-3 bg-[var(--bg-tertiary)] rounded"></div>
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-4">
-            <div class="p-4 rounded-2xl bg-[var(--bg-tertiary)]/60 space-y-2">
-              <div class="w-24 h-3 bg-[var(--bg-tertiary)] rounded"></div>
-              <div class="w-32 h-7 bg-[var(--bg-tertiary)] rounded"></div>
-            </div>
-            <div class="p-4 rounded-2xl bg-[var(--bg-tertiary)]/60 space-y-2">
-              <div class="w-24 h-3 bg-[var(--bg-tertiary)] rounded"></div>
-              <div class="w-32 h-7 bg-[var(--bg-tertiary)] rounded"></div>
-            </div>
-          </div>
-          <div class="space-y-2">
-            <div class="w-full h-3 bg-[var(--bg-tertiary)] rounded-full"></div>
-            <div class="flex gap-4">
-              <div class="w-20 h-3 bg-[var(--bg-tertiary)] rounded"></div>
-              <div class="w-20 h-3 bg-[var(--bg-tertiary)] rounded"></div>
-              <div class="w-20 h-3 bg-[var(--bg-tertiary)] rounded"></div>
-            </div>
-          </div>
-        </div>
-      } @else {
-        <app-profitability-card
-          [filteredSales]="filteredCardSales()"
-          [filteredOrders]="filteredCardOrders()"
-          [filterLabel]="cardFilterLabel()"
-          [purchaseOrders]="financialSnapshot().purchaseOrders"
-          [products]="financialSnapshot().products"
-          (navigate)="store.navigate($event)"
-        />
-      }
+      <app-profitability-card
+        [filteredSales]="filteredCardSales()"
+        [filteredOrders]="filteredCardOrders()"
+        [filterLabel]="cardFilterLabel()"
+        [purchaseOrders]="financialSnapshot().purchaseOrders"
+        [products]="financialSnapshot().products"
+        (navigate)="store.navigate($event)"
+      />
     </div>
 
     <!-- Closed Audits History (Inline card on desktop when >0, Mobile Bottom Drawer <lg) -->
