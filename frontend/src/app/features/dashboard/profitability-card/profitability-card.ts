@@ -1,6 +1,5 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import {
-  LucideArrowUpRight,
   LucideBarChart3,
   LucideChevronRight,
   LucideDollarSign,
@@ -22,7 +21,6 @@ export type PeriodOption = 'today' | 'week' | 'month';
   standalone: true,
   imports: [
     LucideTrendingUp,
-    LucideArrowUpRight,
     LucideDollarSign,
     LucidePercent,
     LucideChevronRight,
@@ -44,7 +42,7 @@ export class ProfitabilityCard {
 
   readonly navigate = output<ViewMode>();
 
-  protected readonly period = signal<PeriodOption>('month');
+  protected readonly period = signal<PeriodOption>('today');
 
   protected readonly periodOptions: { id: PeriodOption; label: string }[] = [
     { id: 'today', label: 'Hoy' },
@@ -76,13 +74,18 @@ export class ProfitabilityCard {
             const costUnit = s.costUnitPrice ?? Math.round(basePrice * 0.6);
             const costTotal = costUnit * s.quantity;
             const variantImpact = (unitPrice - basePrice) * s.quantity;
+            const paidRatio = s.paymentStatus === 'Pagado' ? 1
+              : s.paymentStatus === 'Parcial' && s.amountPaid ? s.amountPaid / s.total
+              : 0;
             return {
               revenue: acc.revenue + s.total,
               cost: acc.cost + costTotal,
               variantImpact: acc.variantImpact + variantImpact,
+              paidRevenue: acc.paidRevenue + s.total * paidRatio,
+              paidCost: acc.paidCost + costTotal * paidRatio,
             };
           },
-          { revenue: 0, cost: 0, variantImpact: 0 },
+          { revenue: 0, cost: 0, variantImpact: 0, paidRevenue: 0, paidCost: 0 },
         );
 
     const todayStats = computeSalesStats(todaySales);
@@ -120,6 +123,7 @@ export class ProfitabilityCard {
     let operatingExpenses = 0;
     let priceVariantImpact = 0;
     let trendPct = 4.2;
+    let paidRevenue = 0;
 
     if (filteredSales !== null || filteredOrders !== null) {
       const fSales = filteredSales ?? [];
@@ -141,6 +145,7 @@ export class ProfitabilityCard {
       costOfGoods = fSalesStats.cost + fPaidOrdersCost;
       priceVariantImpact = fSalesStats.variantImpact;
       operatingExpenses = Math.round(revenue * 0.08);
+      paidRevenue = fSalesStats.paidRevenue + fPaidOrdersTotal;
       trendPct = 0;
     } else if (period === 'today') {
       const orderRev = Math.round(paidOrdersTotal * 0.25);
@@ -148,6 +153,7 @@ export class ProfitabilityCard {
       costOfGoods = todayStats.cost + Math.round(paidOrdersCost * 0.25);
       priceVariantImpact = todayStats.variantImpact;
       operatingExpenses = Math.round(revenue * 0.08);
+      paidRevenue = todayStats.paidRevenue + orderRev;
       trendPct = 6.4;
     } else if (period === 'week') {
       const orderRev = Math.round(paidOrdersTotal * 0.65);
@@ -156,6 +162,7 @@ export class ProfitabilityCard {
         todayStats.cost + historicalStats.cost + Math.round(paidOrdersCost * 0.65);
       priceVariantImpact = todayStats.variantImpact + historicalStats.variantImpact;
       operatingExpenses = Math.round(revenue * 0.08);
+      paidRevenue = todayStats.paidRevenue + historicalStats.paidRevenue + orderRev;
       trendPct = 3.8;
     } else {
       const orderRev = paidOrdersTotal + Math.round(pendingOrdersTotal * 0.4);
@@ -169,11 +176,15 @@ export class ProfitabilityCard {
         (usedPurchases > 0 ? 0 : Math.round(totalPurchases * 0.05));
       priceVariantImpact = todayStats.variantImpact + historicalStats.variantImpact;
       operatingExpenses = Math.round(revenue * 0.08);
+      paidRevenue = todayStats.paidRevenue + historicalStats.paidRevenue + paidOrdersTotal;
       trendPct = 5.1;
     }
 
     const totalCosts = costOfGoods + operatingExpenses;
     const netProfit = Math.max(0, revenue - totalCosts);
+    const paidRatio = revenue > 0 ? Math.min(1, paidRevenue / revenue) : 0;
+    const collectedProfit = Math.round(netProfit * paidRatio);
+    const pendingProfit = netProfit - collectedProfit;
     const marginPct = revenue > 0 ? (netProfit / revenue) * 100 : 0;
     const costPct = revenue > 0 ? Math.min(100, (costOfGoods / revenue) * 100) : 0;
     const opexPct =
@@ -199,6 +210,8 @@ export class ProfitabilityCard {
       operatingExpenses,
       totalCosts,
       netProfit,
+      collectedProfit,
+      pendingProfit,
       marginPct,
       costPct,
       opexPct,

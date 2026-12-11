@@ -61,14 +61,16 @@
       <p class="text-2xl font-black text-[var(--text-primary)] tracking-tight font-mono">
         {{ formatCurrency(m.netProfit) }}
       </p>
-      <p class="text-[11px] text-emerald-500 font-semibold flex items-center gap-1">
-        @if (usesExternalFilter()) {
-          <span>Según los filtros aplicados</span>
-        } @else {
-          <svg lucideArrowUpRight class="w-3.5 h-3.5"></svg>
-          <span>+{{ m.trendPct }}% vs periodo anterior</span>
-        }
-      </p>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] font-semibold">
+        <span class="flex items-center gap-1 text-emerald-500">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          Cobrada: {{ formatCurrency(m.collectedProfit) }}
+        </span>
+        <span class="flex items-center gap-1 text-amber-500">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+          Pendiente: {{ formatCurrency(m.pendingProfit) }}
+        </span>
+      </div>
     </div>
 
     <div class="p-4 rounded-2xl bg-[var(--bg-tertiary)]/60 border border-[var(--border-color)] space-y-1.5">
