@@ -18,6 +18,14 @@
       </div>
 
       <div class="flex items-center gap-3">
+        <button
+          type="button"
+          (click)="downloadPdf()"
+          class="px-3 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-500 text-xs font-semibold flex items-center gap-1.5 hover:bg-cyan-500/20 transition-colors cursor-pointer"
+        >
+          <svg lucideFileDown class="w-3.5 h-3.5"></svg>
+          <span>Descargar PDF</span>
+        </button>
         @if (canViewReconciliation()) {
         <button
           type="button"
