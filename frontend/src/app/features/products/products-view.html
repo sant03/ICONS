@@ -1330,7 +1330,7 @@
   <!-- Toast notification -->
   @if (toastOpen()) {
     <div
-      [class]="'fixed bottom-6 right-6 z-[60] flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl border backdrop-blur-sm max-w-sm animate-fade-in fab-aware transition-transform '
+      [class]="'fixed bottom-6 right-6 z-[60] flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl border backdrop-blur-sm max-w-sm animate-fade-in fab-aware '
         + (toastType() === 'success'
           ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
           : 'bg-rose-500/10 border-rose-500/30 text-rose-400')"

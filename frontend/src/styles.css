@@ -936,10 +936,13 @@ app-notifications-sidebar > aside {
   animation: railActive 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
-/* Shift floating action buttons up when the mobile rail is visible */
+/* Shift floating action buttons up when the mobile rail is visible.
+   Uses the CSS `translate` property (not `transform`) so it composes
+   with Tailwind's scale/rotate transforms without overriding them. */
 @media (max-width: 1023px) {
   .mobile-rail-active .fab-aware {
-    transform: translateY(-4.5rem);
+    translate: 0 -4.5rem;
+    transition: translate 200ms ease;
   }
 }
 
