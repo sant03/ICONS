@@ -93,6 +93,8 @@ export class OrdersView implements OnInit {
     effect(() => {
       this.blService.activeBusinessLineId();
       this.loadOrders();
+      this.loadCustomers();
+      this.loadProducts();
     });
   }
 
@@ -257,9 +259,17 @@ export class OrdersView implements OnInit {
     if (q) this.searchTerm.set(q);
 
     this.loadOrders();
+    this.loadCustomers();
+    this.loadProducts();
+  }
+
+  private loadCustomers(): void {
     this.customersApi.list({ size: 500 }).subscribe({
       next: (page) => this.apiCustomers.set(page.content),
     });
+  }
+
+  private loadProducts(): void {
     this.productsApi.list({ size: 500 }).subscribe({
       next: (page) => this.apiProducts.set(page.content),
     });

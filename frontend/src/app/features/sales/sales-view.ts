@@ -261,6 +261,8 @@ export class SalesView implements OnInit {
       this.store.saleCreatedTick();
       this.blService.activeBusinessLineId();
       this.loadSales();
+      this.loadCustomers();
+      this.loadProducts();
     });
   }
 
