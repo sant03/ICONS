@@ -637,8 +637,7 @@ export class ReconciliationView implements OnInit {
 
     const revenue = salesRevenue + ordersRevenue;
     const costOfGoods = salesCost + ordersCost;
-    const opex = Math.round(revenue * 0.08);
-    const netProfit = Math.max(0, revenue - costOfGoods - opex);
+    const netProfit = Math.max(0, revenue - costOfGoods);
     const marginPct = revenue > 0 ? ((netProfit / revenue) * 100).toFixed(1) : '0.0';
 
     const replacementCost = sales.filter(s => s.status !== 'Reembolsado')
@@ -648,8 +647,7 @@ export class ReconciliationView implements OnInit {
       }, 0);
 
     const costPct = revenue > 0 ? Math.min(100, (costOfGoods / revenue) * 100) : 0;
-    const opexPct = revenue > 0 ? Math.min(100 - costPct, (opex / revenue) * 100) : 0;
-    const profitPct = Math.max(0, 100 - costPct - opexPct);
+    const profitPct = Math.max(0, 100 - costPct);
 
     return `
     <div style="padding:14px 16px;background:#f0fdfa;border:1px solid #ccfbf1;border-radius:8px;margin-bottom:18px">
@@ -672,12 +670,10 @@ export class ReconciliationView implements OnInit {
       <div style="display:flex;height:10px;border-radius:6px;overflow:hidden;border:1px solid #e5e7eb">
         <div style="width:${profitPct}%;background:#059669"></div>
         <div style="width:${costPct}%;background:#06b6d4"></div>
-        <div style="width:${opexPct}%;background:#f59e0b"></div>
       </div>
       <div style="display:flex;gap:16px;margin-top:6px;font-size:9px">
         <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#059669;margin-right:4px"></span>Ganancia: ${this.formatMoney(netProfit)}</span>
         <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#06b6d4;margin-right:4px"></span>Costo productos: ${this.formatMoney(costOfGoods)}</span>
-        <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b;margin-right:4px"></span>Otros gastos: ${this.formatMoney(opex)}</span>
       </div>
     </div>`;
   }

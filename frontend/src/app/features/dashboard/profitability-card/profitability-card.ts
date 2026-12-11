@@ -15,7 +15,7 @@ import {
   ViewMode,
 } from '../../../core/models/types';
 
-export type PeriodOption = 'today' | 'week' | 'month';
+export type PeriodOption = 'today' | 'yesterday' | 'week' | 'month';
 
 @Component({
   selector: 'app-profitability-card',
@@ -48,6 +48,7 @@ export class ProfitabilityCard {
 
   protected readonly periodOptions: { id: PeriodOption; label: string }[] = [
     { id: 'today', label: 'Hoy' },
+    { id: 'yesterday', label: 'Ayer' },
     { id: 'week', label: '7 Días' },
     { id: 'month', label: 'Mes' },
   ];
@@ -94,6 +95,9 @@ export class ProfitabilityCard {
 
     const now = new Date();
     const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayIso = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
     const weekAgo = new Date(now);
     weekAgo.setDate(weekAgo.getDate() - 7);
     const weekAgoIso = `${weekAgo.getFullYear()}-${String(weekAgo.getMonth() + 1).padStart(2, '0')}-${String(weekAgo.getDate()).padStart(2, '0')}`;
@@ -129,7 +133,6 @@ export class ProfitabilityCard {
 
     let revenue = 0;
     let costOfGoods = 0;
-    let operatingExpenses = 0;
     let priceVariantImpact = 0;
     let paidRevenue = 0;
 
@@ -141,7 +144,6 @@ export class ProfitabilityCard {
       revenue = fSalesStats.revenue + fOrderStats.paidTotal;
       costOfGoods = fSalesStats.cost + fOrderStats.paidCost;
       priceVariantImpact = fSalesStats.variantImpact;
-      operatingExpenses = Math.round(revenue * 0.08);
       paidRevenue = fSalesStats.paidRevenue + fOrderStats.paidTotal;
     } else if (period === 'today') {
       const todayOrders = orders.filter((o) => o.date === todayIso);
@@ -149,15 +151,22 @@ export class ProfitabilityCard {
       revenue = todayStats.revenue + oStats.paidTotal;
       costOfGoods = todayStats.cost + oStats.paidCost;
       priceVariantImpact = todayStats.variantImpact;
-      operatingExpenses = Math.round(revenue * 0.08);
       paidRevenue = todayStats.paidRevenue + oStats.paidTotal;
+    } else if (period === 'yesterday') {
+      const yesterdaySales = historicalSales.filter(s => s.date === yesterdayIso);
+      const yStats = computeSalesStats(yesterdaySales);
+      const yesterdayOrders = orders.filter((o) => o.date === yesterdayIso);
+      const oStats = computeOrderStats(yesterdayOrders);
+      revenue = yStats.revenue + oStats.paidTotal;
+      costOfGoods = yStats.cost + oStats.paidCost;
+      priceVariantImpact = yStats.variantImpact;
+      paidRevenue = yStats.paidRevenue + oStats.paidTotal;
     } else if (period === 'week') {
       const weekOrders = orders.filter((o) => o.date >= weekAgoIso);
       const oStats = computeOrderStats(weekOrders);
       revenue = todayStats.revenue + historicalStats.revenue + oStats.paidTotal;
       costOfGoods = todayStats.cost + historicalStats.cost + oStats.paidCost;
       priceVariantImpact = todayStats.variantImpact + historicalStats.variantImpact;
-      operatingExpenses = Math.round(revenue * 0.08);
       paidRevenue = todayStats.paidRevenue + historicalStats.paidRevenue + oStats.paidTotal;
     } else {
       const monthOrders = orders.filter((o) => o.date >= monthStartIso);
@@ -170,29 +179,29 @@ export class ProfitabilityCard {
         Math.round(oStats.pendingTotal * 0.4 * 0.6) +
         (usedPurchases > 0 ? 0 : Math.round(totalPurchases * 0.05));
       priceVariantImpact = todayStats.variantImpact + historicalStats.variantImpact;
-      operatingExpenses = Math.round(revenue * 0.08);
       paidRevenue = todayStats.paidRevenue + historicalStats.paidRevenue + oStats.paidTotal;
     }
 
-    const totalCosts = costOfGoods + operatingExpenses;
-    const netProfit = Math.max(0, revenue - totalCosts);
+    const netProfit = Math.max(0, revenue - costOfGoods);
     const paidRatio = revenue > 0 ? Math.min(1, paidRevenue / revenue) : 0;
     const collectedProfit = Math.round(netProfit * paidRatio);
     const pendingProfit = netProfit - collectedProfit;
     const marginPct = revenue > 0 ? (netProfit / revenue) * 100 : 0;
     const costPct = revenue > 0 ? Math.min(100, (costOfGoods / revenue) * 100) : 0;
-    const opexPct =
-      revenue > 0 ? Math.min(100 - costPct, (operatingExpenses / revenue) * 100) : 0;
-    const profitBarPct = revenue > 0 ? Math.max(0, 100 - costPct - opexPct) : 0;
+    const profitBarPct = revenue > 0 ? Math.max(0, 100 - costPct) : 0;
 
     const counterRevenue = filteredSales !== null || filteredOrders !== null
       ? computeSalesStats(filteredSales ?? []).revenue
-      : todayStats.revenue + (period === 'today' ? 0 : historicalStats.revenue);
+      : period === 'today'
+        ? todayStats.revenue
+        : period === 'yesterday'
+          ? computeSalesStats(historicalSales.filter(s => s.date === yesterdayIso)).revenue
+          : todayStats.revenue + historicalStats.revenue;
     const counterShare =
       revenue > 0
-        ? Math.round((counterRevenue / Math.max(1, revenue)) * 100)
+        ? Math.round((counterRevenue / revenue) * 100)
         : 0;
-    const ordersShare = revenue > 0 ? Math.max(10, 100 - counterShare) : 0;
+    const ordersShare = revenue > 0 ? 100 - counterShare : 0;
 
     const products = this.products();
     const productPriceMap = new Map<string, number>();
@@ -203,7 +212,9 @@ export class ProfitabilityCard {
       ? (filteredSales ?? [])
       : period === 'today'
         ? todaySales
-        : [...todaySales, ...historicalSales];
+        : period === 'yesterday'
+          ? historicalSales.filter(s => s.date === yesterdayIso)
+          : [...todaySales, ...historicalSales];
     const replacementCost = salesForRestock
       .filter((s) => s.status !== 'Reembolsado')
       .reduce((sum, s) => {
@@ -215,7 +226,9 @@ export class ProfitabilityCard {
       ? (filteredSales ?? [])
       : period === 'today'
         ? todaySales
-        : [...todaySales, ...historicalSales];
+        : period === 'yesterday'
+          ? historicalSales.filter(s => s.date === yesterdayIso)
+          : [...todaySales, ...historicalSales];
     const productTotals = new Map<string, number>();
     for (const s of salesForTop.filter((s) => s.status !== 'Reembolsado')) {
       productTotals.set(s.product, (productTotals.get(s.product) ?? 0) + s.total);
@@ -228,19 +241,16 @@ export class ProfitabilityCard {
     return {
       revenue,
       costOfGoods,
-      operatingExpenses,
-      totalCosts,
       netProfit,
       collectedProfit,
       pendingProfit,
       marginPct,
       costPct,
-      opexPct,
       profitBarPct,
       priceVariantImpact,
       replacementCost,
-      counterShare: Math.min(90, Math.max(15, counterShare)),
-      ordersShare: Math.min(85, Math.max(10, ordersShare)),
+      counterShare,
+      ordersShare,
       topProducts,
     };
   });
