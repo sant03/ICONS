@@ -3,9 +3,11 @@ import { FormsModule } from '@angular/forms';
 import {
   LucideBuilding2,
   LucideCheck,
+  LucideDynamicIcon,
   LucidePencil,
   LucidePlus,
   LucideSave,
+  LucideSmartphone,
   LucideSparkles,
   LucideTrash2,
   LucideX,
@@ -14,6 +16,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { AppStore } from '../../core/state/app-store';
 import { BusinessLinesApi, BusinessLineResponse } from '../../core/api';
 import { BusinessLineService } from '../../core/services/business-line.service';
+import { MobileRailService, ALL_RAIL_OPTIONS } from '../../core/services/mobile-rail.service';
 
 @Component({
   selector: 'app-settings-view',
@@ -21,9 +24,11 @@ import { BusinessLineService } from '../../core/services/business-line.service';
     FormsModule,
     LucideBuilding2,
     LucideCheck,
+    LucideDynamicIcon,
     LucidePencil,
     LucidePlus,
     LucideSave,
+    LucideSmartphone,
     LucideSparkles,
     LucideTrash2,
     LucideX,
@@ -35,6 +40,8 @@ export class SettingsView implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly blApi = inject(BusinessLinesApi);
   private readonly blService = inject(BusinessLineService);
+  protected readonly railService = inject(MobileRailService);
+  protected readonly railOptions = ALL_RAIL_OPTIONS;
 
   protected readonly minStockAlert = signal(10);
   protected readonly enableEmailAlerts = signal(true);

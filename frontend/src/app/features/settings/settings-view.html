@@ -100,6 +100,59 @@
               </div>
             </div>
 
+            <!-- Mobile Rail -->
+            <div class="p-5 bg-[var(--bg-tertiary)]/60 rounded-2xl border border-[var(--border-color)] space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-[10px] uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
+                  <svg lucideSmartphone class="w-3.5 h-3.5"></svg>
+                  Accesos Rápidos Móvil
+                </span>
+                <button
+                  type="button"
+                  (click)="railService.setEnabled(!railService.enabled())"
+                  class="relative w-9 h-5 rounded-full transition-colors duration-200 cursor-pointer"
+                  [class]="railService.enabled() ? 'bg-cyan-500' : 'bg-[var(--border-color)]'"
+                >
+                  <span
+                    class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-transform duration-200"
+                    [class.translate-x-4]="railService.enabled()"
+                  ></span>
+                </button>
+              </div>
+
+              <p class="text-[10px] text-[var(--text-muted)]">
+                Barra de acceso rápido fija en la parte inferior de la pantalla en móvil. Selecciona hasta 5 módulos.
+              </p>
+
+              @if (railService.enabled()) {
+                <div class="grid grid-cols-2 gap-2">
+                  @for (opt of railOptions; track opt.id) {
+                    @let selected = railService.selectedIds().includes(opt.id);
+                    @let disabled = !selected && railService.selectedIds().length >= 5;
+                    <button
+                      type="button"
+                      (click)="!disabled && railService.toggleItem(opt.id)"
+                      class="flex items-center gap-2 px-3 py-2 rounded-xl border text-[11px] font-medium transition-all duration-200"
+                      [class]="selected
+                        ? 'bg-cyan-500/10 border-cyan-500/40 text-cyan-500'
+                        : disabled
+                          ? 'bg-[var(--bg-card)] border-[var(--border-color)] text-[var(--text-muted)] opacity-50'
+                          : 'bg-[var(--bg-card)] border-[var(--border-color)] text-[var(--text-secondary)] hover:border-cyan-500/30 cursor-pointer'"
+                    >
+                      <svg [lucideIcon]="opt.icon" class="w-3.5 h-3.5 shrink-0"></svg>
+                      <span>{{ opt.label }}</span>
+                      @if (selected) {
+                        <svg lucideCheck class="w-3 h-3 ml-auto text-cyan-500"></svg>
+                      }
+                    </button>
+                  }
+                </div>
+                <p class="text-[10px] text-[var(--text-muted)]">
+                  {{ railService.selectedIds().length }} / 5 seleccionados
+                </p>
+              }
+            </div>
+
             <!-- Business Lines -->
             <div class="p-5 bg-[var(--bg-tertiary)]/60 rounded-2xl border border-[var(--border-color)] space-y-4">
               <div class="flex items-center justify-between">

@@ -6,10 +6,11 @@ import { Sidebar } from '../sidebar/sidebar';
 import { NewSaleModal } from '../../features/sales/new-sale-modal';
 import { NotificationsSidebar } from '../notifications-sidebar/notifications-sidebar';
 import { ToastNotifications } from '../../shared/ui/toast-notifications/toast-notifications';
+import { MobileRail } from '../mobile-rail/mobile-rail';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, Header, Sidebar, NewSaleModal, NotificationsSidebar, ToastNotifications],
+  imports: [RouterOutlet, Header, Sidebar, NewSaleModal, NotificationsSidebar, ToastNotifications, MobileRail],
   templateUrl: './shell.html',
 })
 export class Shell {
