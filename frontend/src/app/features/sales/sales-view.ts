@@ -1052,6 +1052,18 @@ export class SalesView implements OnInit {
     const avgTicket = all.length ? Math.round(totalRevenue / all.length) : 0;
     const filterLabel = this.dateFilterLabel();
 
+    const productPriceMap = new Map<string, number>();
+    for (const p of this.products()) {
+      productPriceMap.set(p.reference, p.purchasePrice ?? p.salePrice);
+    }
+    const todayRevenue = today.reduce((sum, s) => sum + s.total, 0);
+    const replacementCost = all.filter((s) => s.status !== 'Reembolsado')
+      .reduce((sum, s) => {
+        const cost = productPriceMap.get(s.product) ?? s.costUnitPrice ?? Math.round(s.unitPrice * 0.6);
+        return sum + cost * s.quantity;
+      }, 0);
+    const profit = totalRevenue - replacementCost;
+
     const badge = (s: SaleRecord) => {
       if (s.paymentStatus === 'Pagado') {
         return '<span style="display:inline-block;padding:2px 8px;border-radius:20px;font-size:9px;font-weight:700;background:#d1fae5;color:#059669">Pagado</span>';
@@ -1128,6 +1140,24 @@ export class SalesView implements OnInit {
     <div style="flex:1;padding:10px 14px;background:${totalDue > 0 ? '#fef3c7' : '#d1fae5'};border:1px solid ${totalDue > 0 ? '#fde68a' : '#a7f3d0'};border-radius:8px">
       <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Pendiente por Cobrar</div>
       <div style="font-size:18px;font-weight:800;font-family:monospace;color:${totalDue > 0 ? '#d97706' : '#059669'}">${this.formatMoney(totalDue)}</div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:12px;margin-bottom:18px">
+    <div style="flex:1;padding:10px 14px;background:#f0fdfa;border:1px solid #ccfbf1;border-radius:8px">
+      <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Ventas de Hoy</div>
+      <div style="font-size:18px;font-weight:800;font-family:monospace;color:#059669">${this.formatMoney(todayRevenue)}</div>
+      <div style="font-size:9px;color:#6b7280;margin-top:2px">${today.length} transacciones</div>
+    </div>
+    <div style="flex:1;padding:10px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px">
+      <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Costo de Reposición</div>
+      <div style="font-size:18px;font-weight:800;font-family:monospace;color:#dc2626">${this.formatMoney(replacementCost)}</div>
+      <div style="font-size:9px;color:#6b7280;margin-top:2px">Inversión para reponer lo vendido</div>
+    </div>
+    <div style="flex:1;padding:10px 14px;background:${profit >= 0 ? '#f0fdfa' : '#fef3c7'};border:1px solid ${profit >= 0 ? '#ccfbf1' : '#fde68a'};border-radius:8px">
+      <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Ganancia</div>
+      <div style="font-size:18px;font-weight:800;font-family:monospace;color:${profit >= 0 ? '#059669' : '#d97706'}">${this.formatMoney(profit)}</div>
+      <div style="font-size:9px;color:#6b7280;margin-top:2px">Margen: ${totalRevenue > 0 ? Math.round((profit / totalRevenue) * 100) : 0}%</div>
     </div>
   </div>
 

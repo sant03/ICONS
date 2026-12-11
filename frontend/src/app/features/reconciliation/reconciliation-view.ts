@@ -579,6 +579,8 @@ export class ReconciliationView implements OnInit {
     </div>
   </div>
 
+  ${this.buildProfitabilitySectionHtml()}
+
   <div style="margin-bottom:6px;font-size:11px;font-weight:700;color:#1f2937">Movimientos <span style="font-weight:500;color:#06b6d4;font-size:10px">(${rows.length} registros)</span></div>
   <table style="width:100%;border-collapse:collapse;margin-bottom:16px">
     <thead><tr>
@@ -605,6 +607,79 @@ export class ReconciliationView implements OnInit {
     win.document.close();
     win.addEventListener('afterprint', () => win.close());
     setTimeout(() => win.print(), 300);
+  }
+
+  private buildProfitabilitySectionHtml(): string {
+    const sales = this.filteredCardSales();
+    const orders = this.filteredCardOrders();
+    const products = this.financialSnapshot().products;
+
+    const productPriceMap = new Map<string, number>();
+    for (const p of products) {
+      productPriceMap.set(p.name, p.purchasePrice ?? p.unitPrice);
+    }
+
+    const salesRevenue = sales.filter(s => s.status !== 'Reembolsado')
+      .reduce((sum, s) => sum + s.total, 0);
+    const salesCost = sales.filter(s => s.status !== 'Reembolsado')
+      .reduce((sum, s) => {
+        const cost = s.costUnitPrice ?? Math.round((s.unitPrice ?? s.total / s.quantity) * 0.6);
+        return sum + cost * s.quantity;
+      }, 0);
+
+    const paidOrders = orders.filter(o => o.status === 'COMPLETED' || o.paymentStatus === 'Pagado');
+    const ordersRevenue = paidOrders.reduce((sum, o) => sum + (o.totalAmount ?? o.units * 400), 0);
+    const ordersCost = paidOrders.reduce((sum, o) => {
+      const amt = o.totalAmount ?? o.units * 400;
+      const prof = o.totalProfit ?? Math.round(amt * 0.4);
+      return sum + Math.max(0, amt - prof);
+    }, 0);
+
+    const revenue = salesRevenue + ordersRevenue;
+    const costOfGoods = salesCost + ordersCost;
+    const opex = Math.round(revenue * 0.08);
+    const netProfit = Math.max(0, revenue - costOfGoods - opex);
+    const marginPct = revenue > 0 ? ((netProfit / revenue) * 100).toFixed(1) : '0.0';
+
+    const replacementCost = sales.filter(s => s.status !== 'Reembolsado')
+      .reduce((sum, s) => {
+        const cost = productPriceMap.get(s.product) ?? s.costUnitPrice ?? Math.round(s.unitPrice * 0.6);
+        return sum + cost * s.quantity;
+      }, 0);
+
+    const costPct = revenue > 0 ? Math.min(100, (costOfGoods / revenue) * 100) : 0;
+    const opexPct = revenue > 0 ? Math.min(100 - costPct, (opex / revenue) * 100) : 0;
+    const profitPct = Math.max(0, 100 - costPct - opexPct);
+
+    return `
+    <div style="padding:14px 16px;background:#f0fdfa;border:1px solid #ccfbf1;border-radius:8px;margin-bottom:18px">
+      <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#059669;margin-bottom:12px">Ganancias del Negocio</div>
+      <div style="display:flex;gap:12px;margin-bottom:12px">
+        <div style="flex:1;padding:8px 12px;background:#fff;border:1px solid #d1fae5;border-radius:6px">
+          <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Ganancia</div>
+          <div style="font-size:16px;font-weight:800;font-family:monospace;color:#059669">${this.formatMoney(netProfit)}</div>
+        </div>
+        <div style="flex:1;padding:8px 12px;background:#fff;border:1px solid #d1fae5;border-radius:6px">
+          <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Margen</div>
+          <div style="font-size:16px;font-weight:800;font-family:monospace;color:#1f2937">${marginPct}%</div>
+        </div>
+        <div style="flex:1;padding:8px 12px;background:#fff;border:1px solid #d1fae5;border-radius:6px">
+          <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Costo de Reposición</div>
+          <div style="font-size:16px;font-weight:800;font-family:monospace;color:#dc2626">${this.formatMoney(replacementCost)}</div>
+        </div>
+      </div>
+      <div style="font-size:9px;font-weight:600;color:#6b7280;margin-bottom:4px">Desglose de Ventas (${this.formatMoney(revenue)})<span style="float:right;color:#059669;font-weight:700">${profitPct.toFixed(0)}% ganancia</span></div>
+      <div style="display:flex;height:10px;border-radius:6px;overflow:hidden;border:1px solid #e5e7eb">
+        <div style="width:${profitPct}%;background:#059669"></div>
+        <div style="width:${costPct}%;background:#06b6d4"></div>
+        <div style="width:${opexPct}%;background:#f59e0b"></div>
+      </div>
+      <div style="display:flex;gap:16px;margin-top:6px;font-size:9px">
+        <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#059669;margin-right:4px"></span>Ganancia: ${this.formatMoney(netProfit)}</span>
+        <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#06b6d4;margin-right:4px"></span>Costo productos: ${this.formatMoney(costOfGoods)}</span>
+        <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b;margin-right:4px"></span>Otros gastos: ${this.formatMoney(opex)}</span>
+      </div>
+    </div>`;
   }
 
   protected goBack(): void {
