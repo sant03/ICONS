@@ -9,7 +9,7 @@
       <div>
         <div class="flex items-center gap-2 flex-wrap">
           <h3 class="text-base font-bold text-[var(--text-primary)]">
-            Rentabilidad del Negocio
+            Ganancias del Negocio
           </h3>
           <span
             [class]="'px-2 py-0.5 text-[10px] font-bold rounded-full border ' +
@@ -17,11 +17,11 @@
                 ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
                 : 'bg-amber-500/10 text-amber-500 border-amber-500/20')"
           >
-            {{ isHealthyMargin() ? 'Margen Saludable' : 'Margen Ajustado' }}
+            {{ isHealthyMargin() ? 'Buen Margen' : 'Margen Ajustado' }}
           </span>
         </div>
         <p class="text-xs text-[var(--text-muted)]">
-          {{ usesExternalFilter() ? (filterLabel() || 'Filtrado por los filtros activos') : 'Utilidad neta estimada sobre ventas y costos operativos' }}
+          {{ usesExternalFilter() ? (filterLabel() || 'Filtrado por los filtros activos') : 'Cuánto te queda después de costos y gastos' }}
         </p>
       </div>
     </div>
@@ -54,7 +54,7 @@
     <div class="p-4 rounded-2xl bg-[var(--bg-tertiary)]/60 border border-[var(--border-color)] space-y-1.5">
       <div class="flex items-center justify-between">
         <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-          Utilidad Neta
+          Ganancia
         </span>
         <svg lucideDollarSign class="w-3.5 h-3.5 text-emerald-500"></svg>
       </div>
@@ -63,7 +63,7 @@
       </p>
       <p class="text-[11px] text-emerald-500 font-semibold flex items-center gap-1">
         @if (usesExternalFilter()) {
-          <span>Calculado sobre resultados filtrados</span>
+          <span>Según los filtros aplicados</span>
         } @else {
           <svg lucideArrowUpRight class="w-3.5 h-3.5"></svg>
           <span>+{{ m.trendPct }}% vs periodo anterior</span>
@@ -74,7 +74,7 @@
     <div class="p-4 rounded-2xl bg-[var(--bg-tertiary)]/60 border border-[var(--border-color)] space-y-1.5">
       <div class="flex items-center justify-between">
         <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-          Margen de Rentabilidad
+          Margen de Ganancia
         </span>
         <svg lucidePercent class="w-3.5 h-3.5 text-cyan-500"></svg>
       </div>
@@ -89,10 +89,10 @@
     <div class="flex items-center justify-between text-xs">
       <span class="font-semibold text-[var(--text-secondary)] flex items-center gap-1.5">
         <svg lucideBarChart3 class="w-3.5 h-3.5 text-emerald-500"></svg>
-        <span>Estructura de Ingresos ({{ formatCurrency(m.revenue) }})</span>
+        <span>Desglose de Ventas ({{ formatCurrency(m.revenue) }})</span>
       </span>
       <span class="font-mono font-bold text-emerald-500">
-        {{ m.profitBarPct.toFixed(0) }}% utilidad
+        {{ m.profitBarPct.toFixed(0) }}% ganancia
       </span>
     </div>
 
@@ -100,17 +100,17 @@
       <div
         [style.width.%]="m.profitBarPct"
         class="bg-emerald-500 transition-all duration-300"
-        [title]="'Utilidad Neta: ' + formatCurrency(m.netProfit)"
+        [title]="'Ganancia: ' + formatCurrency(m.netProfit)"
       ></div>
       <div
         [style.width.%]="m.costPct"
         class="bg-cyan-500/80 transition-all duration-300"
-        [title]="'Costo Mercancía: ' + formatCurrency(m.costOfGoods)"
+        [title]="'Costo de productos: ' + formatCurrency(m.costOfGoods)"
       ></div>
       <div
         [style.width.%]="m.opexPct"
         class="bg-amber-500/80 transition-all duration-300"
-        [title]="'Gastos Operativos: ' + formatCurrency(m.operatingExpenses)"
+        [title]="'Otros gastos: ' + formatCurrency(m.operatingExpenses)"
       ></div>
     </div>
 
@@ -118,7 +118,7 @@
       <div class="flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
         <div class="truncate">
-          <span class="text-[var(--text-muted)]">Utilidad: </span>
+          <span class="text-[var(--text-muted)]">Ganancia: </span>
           <span class="font-mono font-semibold text-[var(--text-primary)]">
             {{ formatCurrency(m.netProfit) }}
           </span>
@@ -127,7 +127,7 @@
       <div class="flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-cyan-500/80 shrink-0"></span>
         <div class="truncate">
-          <span class="text-[var(--text-muted)]">Costos: </span>
+          <span class="text-[var(--text-muted)]">Costo productos: </span>
           <span class="font-mono font-semibold text-[var(--text-primary)]">
             {{ formatCurrency(m.costOfGoods) }}
           </span>
@@ -136,7 +136,7 @@
       <div class="flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-amber-500/80 shrink-0"></span>
         <div class="truncate">
-          <span class="text-[var(--text-muted)]">Gastos: </span>
+          <span class="text-[var(--text-muted)]">Otros gastos: </span>
           <span class="font-mono font-semibold text-[var(--text-primary)]">
             {{ formatCurrency(m.operatingExpenses) }}
           </span>

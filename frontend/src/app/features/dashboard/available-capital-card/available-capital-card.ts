@@ -89,10 +89,10 @@ export class AvailableCapitalCard {
 
     const liquidityStatus =
       availableCapital >= 100000
-        ? { label: 'Liquidez Óptima', tone: 'cyan' as const }
+        ? { label: 'Bien de Dinero', tone: 'cyan' as const }
         : availableCapital >= 30000
-          ? { label: 'Liquidez Moderada', tone: 'amber' as const }
-          : { label: 'Liquidez Ajustada', tone: 'rose' as const };
+          ? { label: 'Dinero Justo', tone: 'amber' as const }
+          : { label: 'Dinero Apretado', tone: 'rose' as const };
 
     return {
       cashInHand,

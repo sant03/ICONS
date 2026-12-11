@@ -140,7 +140,7 @@ export class ProfitabilityCard {
       revenue = fSalesStats.revenue + fPaidOrdersTotal;
       costOfGoods = fSalesStats.cost + fPaidOrdersCost;
       priceVariantImpact = fSalesStats.variantImpact;
-      operatingExpenses = Math.round(revenue * 0.09);
+      operatingExpenses = Math.round(revenue * 0.08);
       trendPct = 0;
     } else if (period === 'today') {
       const orderRev = Math.round(paidOrdersTotal * 0.25);
@@ -155,7 +155,7 @@ export class ProfitabilityCard {
       costOfGoods =
         todayStats.cost + historicalStats.cost + Math.round(paidOrdersCost * 0.65);
       priceVariantImpact = todayStats.variantImpact + historicalStats.variantImpact;
-      operatingExpenses = Math.round(revenue * 0.07);
+      operatingExpenses = Math.round(revenue * 0.08);
       trendPct = 3.8;
     } else {
       const orderRev = paidOrdersTotal + Math.round(pendingOrdersTotal * 0.4);
@@ -168,7 +168,7 @@ export class ProfitabilityCard {
         ordersCost +
         (usedPurchases > 0 ? 0 : Math.round(totalPurchases * 0.05));
       priceVariantImpact = todayStats.variantImpact + historicalStats.variantImpact;
-      operatingExpenses = Math.round(revenue * 0.09);
+      operatingExpenses = Math.round(revenue * 0.08);
       trendPct = 5.1;
     }
 
