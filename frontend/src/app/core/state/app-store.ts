@@ -58,6 +58,7 @@ const ALL_VIEW_MODES: ViewMode[] = [
   'clients',
   'suppliers',
   'dispatches',
+  'reconciliation',
   'user-manual',
 ];
 
