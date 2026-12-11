@@ -34,6 +34,7 @@ import { PaymentStatus, ProductPriceVariant, SaleRecord } from '../../core/model
 import { AppStore } from '../../core/state/app-store';
 import { AuthService } from '../../core/auth/auth.service';
 import { BusinessLineService } from '../../core/services/business-line.service';
+import { DataCacheService } from '../../core/services/data-cache.service';
 import { SalesApi, SaleResponse, OrdersApi, CreateOrderRequest } from '../../core/api';
 import { CustomersApi, CustomerResponse } from '../../core/api/customers.api';
 import { ProductsApi, ProductResponse } from '../../core/api/products.api';
@@ -99,6 +100,7 @@ export class SalesView implements OnInit {
   private readonly productsApi = inject(ProductsApi);
   private readonly auth = inject(AuthService);
   protected readonly blService = inject(BusinessLineService);
+  private readonly dataCache = inject(DataCacheService);
   private readonly route = inject(ActivatedRoute);
 
   protected readonly canCreate = computed(() =>
@@ -276,13 +278,13 @@ export class SalesView implements OnInit {
   }
 
   private loadCustomers(): void {
-    this.customersApi.list({ size: 500 }).subscribe({
+    this.dataCache.getCustomers().subscribe({
       next: (page) => this.customers.set(page.content),
     });
   }
 
   private loadProducts(): void {
-    this.productsApi.list({ size: 500 }).subscribe({
+    this.dataCache.getProducts().subscribe({
       next: (page) => this.products.set(page.content),
     });
   }
@@ -937,6 +939,7 @@ export class SalesView implements OnInit {
             this.allSales.update((list) => list.map((s) => (s.id === updatedForm.id ? updatedForm : s)));
             this.editForm.set(null);
             this.showToast('Venta actualizada', 'success');
+            this.dataCache.invalidateProducts();
             this.loadSales();
           },
           error: (err) => {
@@ -964,6 +967,7 @@ export class SalesView implements OnInit {
       this.api.delete(backendId).subscribe({
         next: () => {
           this.showToast('Venta eliminada exitosamente', 'success');
+          this.dataCache.invalidateProducts();
           this.loadSales();
         },
         error: (err) => this.showToast(err?.error?.detail ?? 'Error al eliminar la venta', 'error'),

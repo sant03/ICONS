@@ -24,6 +24,7 @@ import { AvatarConfig, Client } from '../../core/models/types';
 import { AppStore } from '../../core/state/app-store';
 import { AuthService } from '../../core/auth/auth.service';
 import { CustomersApi, CustomerResponse } from '../../core/api';
+import { DataCacheService } from '../../core/services/data-cache.service';
 import { UploadPhotoModalComponent } from '../../shared/ui/upload-photo-modal/upload-photo-modal';
 import { StorageUrlPipe } from '../../shared/pipes/resolve-storage-url.pipe';
 import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
@@ -59,6 +60,7 @@ export class ClientsView implements OnInit {
   protected readonly store = inject(AppStore);
   private readonly api = inject(CustomersApi);
   private readonly auth = inject(AuthService);
+  private readonly dataCache = inject(DataCacheService);
   private readonly route = inject(ActivatedRoute);
 
   protected readonly canCreate = computed(() =>
@@ -230,6 +232,7 @@ export class ClientsView implements OnInit {
           const mapped = ClientsView.mapCustomer(res);
           this.clients.update((list) => list.map((c) => (c.id === editingId ? mapped : c)));
           this.selectedId.set(editingId);
+          this.dataCache.invalidateCustomers();
         },
         error: (err) => this.notify(err?.error?.detail ?? 'Error al actualizar cliente'),
       });
@@ -245,6 +248,7 @@ export class ClientsView implements OnInit {
           const mapped = ClientsView.mapCustomer(res);
           this.clients.update((list) => [...list, mapped]);
           this.selectedId.set(mapped.id);
+          this.dataCache.invalidateCustomers();
         },
         error: (err) => this.notify(err?.error?.detail ?? 'Error al crear cliente'),
       });
@@ -276,6 +280,7 @@ export class ClientsView implements OnInit {
     this.api.delete(Number(sel.id)).subscribe({
       next: () => {
         this.clients.update((list) => list.filter((c) => c.id !== sel.id));
+        this.dataCache.invalidateCustomers();
       },
       error: (err) => this.notify(err?.error?.detail ?? 'Error al eliminar cliente'),
     });
@@ -297,6 +302,7 @@ export class ClientsView implements OnInit {
         next: (res) => {
           const mapped = ClientsView.mapCustomer(res);
           this.clients.update((list) => list.map((c) => (c.id === editingId ? mapped : c)));
+          this.dataCache.invalidateCustomers();
         },
       });
     }

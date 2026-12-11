@@ -29,6 +29,7 @@ import { CustomSelectComponent } from '../../shared/ui/custom-select/custom-sele
 import { DispatchesApi, DispatchResponse } from '../../core/api/dispatches.api';
 import { DriversApi, DeliveryDriverResponse } from '../../core/api/drivers.api';
 import { OrdersApi, CustomerOrderResponse, CustomersApi, CustomerResponse, UsersApi, UserResponse } from '../../core/api';
+import { DataCacheService } from '../../core/services/data-cache.service';
 
 interface StatusConfig {
   label: string;
@@ -118,6 +119,7 @@ export class DispatchesView implements OnInit {
   private readonly ordersApi = inject(OrdersApi);
   private readonly customersApi = inject(CustomersApi);
   private readonly usersApi = inject(UsersApi);
+  private readonly dataCache = inject(DataCacheService);
 
   protected readonly canCreate = computed(() =>
     this.auth.currentUser()?.permissions?.includes('DISPATCH_CREATE') ?? false
@@ -354,7 +356,7 @@ export class DispatchesView implements OnInit {
   }
 
   private loadCustomers(): void {
-    this.customersApi.list({ size: 500 }).subscribe({
+    this.dataCache.getCustomers().subscribe({
       next: (page) => this.customers.set(page.content),
       error: () => this.customers.set([]),
     });

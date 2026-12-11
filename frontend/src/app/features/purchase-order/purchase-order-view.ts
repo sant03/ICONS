@@ -44,6 +44,7 @@ import {
 import { PurchaseOrdersApi, CreatePurchaseOrderRequest } from '../../core/api/purchase-orders.api';
 import { SuppliersApi, SupplierResponse } from '../../core/api/suppliers.api';
 import { ProductsApi } from '../../core/api/products.api';
+import { DataCacheService } from '../../core/services/data-cache.service';
 import { BusinessLineService } from '../../core/services/business-line.service';
 
 function localIsoDate(d: Date = new Date()): string {
@@ -107,6 +108,7 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
   private readonly api = inject(PurchaseOrdersApi);
   private readonly suppliersApi = inject(SuppliersApi);
   private readonly productsApi = inject(ProductsApi);
+  private readonly dataCache = inject(DataCacheService);
   private readonly financialOverview = inject(FinancialOverviewService);
   private readonly route = inject(ActivatedRoute);
   protected readonly blService = inject(BusinessLineService);
@@ -252,7 +254,7 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
       next: (page) => this.apiSuppliers.set(page.content),
       error: (err) => this.showToast(err?.error?.detail ?? 'Error al cargar proveedores', 'error'),
     });
-    this.productsApi.list({ size: 500 }).subscribe({
+    this.dataCache.getProducts().subscribe({
       next: (page) => {
         this.allProducts.set(
           page.content.filter((p) => !p.blocked).map((p) => ({

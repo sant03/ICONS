@@ -30,6 +30,7 @@ import { OrderItem, ProductPriceVariant } from '../../core/models/types';
 import { AppStore } from '../../core/state/app-store';
 import { AuthService } from '../../core/auth/auth.service';
 import { BusinessLineService } from '../../core/services/business-line.service';
+import { DataCacheService } from '../../core/services/data-cache.service';
 import { OrdersApi, CustomerOrderResponse } from '../../core/api';
 import { CustomersApi, CustomerResponse } from '../../core/api/customers.api';
 import { ProductsApi, ProductResponse } from '../../core/api/products.api';
@@ -87,6 +88,7 @@ export class OrdersView implements OnInit {
   private readonly customersApi = inject(CustomersApi);
   private readonly productsApi = inject(ProductsApi);
   protected readonly blService = inject(BusinessLineService);
+  private readonly dataCache = inject(DataCacheService);
   private readonly route = inject(ActivatedRoute);
 
   constructor() {
@@ -264,13 +266,13 @@ export class OrdersView implements OnInit {
   }
 
   private loadCustomers(): void {
-    this.customersApi.list({ size: 500 }).subscribe({
+    this.dataCache.getCustomers().subscribe({
       next: (page) => this.apiCustomers.set(page.content),
     });
   }
 
   private loadProducts(): void {
-    this.productsApi.list({ size: 500 }).subscribe({
+    this.dataCache.getProducts().subscribe({
       next: (page) => this.apiProducts.set(page.content),
     });
   }
@@ -394,6 +396,7 @@ export class OrdersView implements OnInit {
     }).subscribe({
       next: () => {
         this.showToast('Pedido creado exitosamente', 'success');
+        this.dataCache.invalidateProducts();
         this.loadOrders();
         this.closeOrderModal();
         this.submitting.set(false);
@@ -725,6 +728,7 @@ export class OrdersView implements OnInit {
     }).subscribe({
       next: () => {
         this.showToast('Pedido actualizado exitosamente', 'success');
+        this.dataCache.invalidateProducts();
         this.loadOrders();
         this.closeOrderModal();
         this.submitting.set(false);
@@ -743,6 +747,7 @@ export class OrdersView implements OnInit {
         this.closeDeleteConfirm();
         this.closeOrderDetail();
         this.showToast('Pedido eliminado exitosamente', 'success');
+        this.dataCache.invalidateProducts();
       },
       error: (err) => {
         this.closeDeleteConfirm();

@@ -37,6 +37,7 @@ import { StorageUrlPipe } from '../../shared/pipes/resolve-storage-url.pipe';
 import { AppStore } from '../../core/state/app-store';
 import { AuthService } from '../../core/auth/auth.service';
 import { ProductsApi, ProductResponse, CategoriesApi, CategoryResponse } from '../../core/api';
+import { DataCacheService } from '../../core/services/data-cache.service';
 import { BusinessLineService } from '../../core/services/business-line.service';
 import { SelectOption } from '../../shared/ui/custom-select/custom-select';
 
@@ -80,6 +81,7 @@ import { SelectOption } from '../../shared/ui/custom-select/custom-select';
 export class ProductsView implements OnInit, AfterViewInit {
   protected readonly store = inject(AppStore);
   private readonly productsApi = inject(ProductsApi);
+  private readonly dataCache = inject(DataCacheService);
   private readonly categoriesApi = inject(CategoriesApi);
   private readonly auth = inject(AuthService);
   protected readonly blService = inject(BusinessLineService);
@@ -225,7 +227,7 @@ export class ProductsView implements OnInit, AfterViewInit {
     if (q) this.searchTerm.set(q);
 
     this.reloadCategories();
-    this.productsApi.list({ size: 500 }).subscribe({
+    this.dataCache.getProducts().subscribe({
       next: (page) => {
         this.products.set(page.content.map((p) => this.mapProduct(p)));
         this.isLoading.set(false);
@@ -741,7 +743,8 @@ export class ProductsView implements OnInit, AfterViewInit {
   }
 
   private reloadProducts(): void {
-    this.productsApi.list({ size: 500 }).subscribe({
+    this.dataCache.invalidateProducts();
+    this.dataCache.getProducts().subscribe({
       next: (page) => this.products.set(page.content.map((p) => this.mapProduct(p))),
     });
   }

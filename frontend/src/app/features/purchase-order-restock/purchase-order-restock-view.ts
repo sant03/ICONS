@@ -15,6 +15,7 @@ import {
 } from '@lucide/angular';
 import { AuthService } from '../../core/auth/auth.service';
 import { PurchaseOrdersApi, PurchaseOrderResponse, ProductsApi, ProductResponse } from '../../core/api';
+import { DataCacheService } from '../../core/services/data-cache.service';
 
 interface RestockItemRow {
   productId: number;
@@ -48,6 +49,7 @@ export class PurchaseOrderRestockView implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly ordersApi = inject(PurchaseOrdersApi);
   private readonly productsApi = inject(ProductsApi);
+  private readonly dataCache = inject(DataCacheService);
 
   protected readonly canRestock = computed(() =>
     this.auth.currentUser()?.permissions?.includes('PURCHASE_ORDERS_RESTOCK') ?? false
@@ -111,7 +113,7 @@ export class PurchaseOrderRestockView implements OnInit {
       error: () => this.loading.set(false),
     });
 
-    this.productsApi.list({ size: 500 }).subscribe({
+    this.dataCache.getProducts().subscribe({
       next: (page) => this.products.set(page.content),
       error: () => this.products.set([]),
     });

@@ -24,6 +24,7 @@ import { ProductsApi, ProductResponse } from '../../core/api/products.api';
 import { CustomersApi, CustomerResponse } from '../../core/api/customers.api';
 import { ToastNotificationService } from '../../core/services/toast-notification.service';
 import { BusinessLineService } from '../../core/services/business-line.service';
+import { DataCacheService } from '../../core/services/data-cache.service';
 import { SelectOption } from '../../shared/ui/custom-select/custom-select';
 
 function localIsoDate(d: Date = new Date()): string {
@@ -61,6 +62,7 @@ export class NewSaleModal implements OnInit {
   private readonly salesApi = inject(SalesApi);
   private readonly productsApi = inject(ProductsApi);
   private readonly customersApi = inject(CustomersApi);
+  private readonly dataCache = inject(DataCacheService);
   private readonly toastNotification = inject(ToastNotificationService);
   protected readonly blService = inject(BusinessLineService);
 
@@ -164,14 +166,14 @@ export class NewSaleModal implements OnInit {
 
   private loadData(): void {
     this.productsLoaded.set(false);
-    this.productsApi.list({ size: 500 }).subscribe({
+    this.dataCache.getProducts().subscribe({
       next: (page) => {
         this.apiProducts.set(page.content);
         this.productsLoaded.set(true);
       },
       error: () => this.productsLoaded.set(true),
     });
-    this.customersApi.list({ size: 500 }).subscribe({
+    this.dataCache.getCustomers().subscribe({
       next: (page) => this.apiCustomers.set(page.content),
     });
   }
@@ -308,6 +310,7 @@ export class NewSaleModal implements OnInit {
           url: '/sales',
         });
         this.store.saleCreatedTick.set(Date.now());
+        this.dataCache.invalidateProducts();
         setTimeout(() => this.requestClose(), 400);
       },
       error: (err) => {
@@ -319,6 +322,7 @@ export class NewSaleModal implements OnInit {
             url: '/sales',
           });
           this.store.saleCreatedTick.set(Date.now());
+          this.dataCache.invalidateProducts();
           setTimeout(() => this.requestClose(), 400);
         } else {
           this.showToast(err?.error?.detail ?? 'Error al registrar la venta', 'error');

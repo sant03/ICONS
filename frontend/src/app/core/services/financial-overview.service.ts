@@ -7,6 +7,7 @@ import {
   PurchaseOrdersApi,
   SalesApi,
 } from '../api';
+import { DataCacheService } from './data-cache.service';
 import {
   OrderItem,
   ProductCatalogItem,
@@ -36,13 +37,14 @@ export const EMPTY_FINANCIAL_SNAPSHOT: FinancialSnapshot = {
 export class FinancialOverviewService {
   private readonly store = inject(AppStore);
   private readonly productsApi = inject(ProductsApi);
+  private readonly dataCache = inject(DataCacheService);
   private readonly salesApi = inject(SalesApi);
   private readonly ordersApi = inject(OrdersApi);
   private readonly purchaseOrdersApi = inject(PurchaseOrdersApi);
 
   loadSnapshot(): Observable<FinancialSnapshot> {
     return forkJoin({
-      products: this.productsApi.list({ size: 500 }).pipe(catchError(() => of(null))),
+      products: this.dataCache.getProducts().pipe(catchError(() => of(null))),
       sales: this.salesApi.list({ size: 500 }).pipe(catchError(() => of(null))),
       orders: this.ordersApi.list({ size: 500 }).pipe(catchError(() => of(null))),
       purchaseOrders: this.purchaseOrdersApi.list({ size: 500 }).pipe(catchError(() => of(null))),
