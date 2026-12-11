@@ -343,22 +343,20 @@ export class ReconciliationView implements OnInit {
       orders: this.ordersApi.list({ size: 500, from, to }),
       exists: this.dailyClosesApi.existsByDate(this.todayStr),
       history: this.dailyClosesApi.list({ size: 50, from, to }),
+      financial: this.financialOverview.loadSnapshot(),
     }).subscribe({
-      next: ({ sales, orders, exists, history }) => {
+      next: ({ sales, orders, exists, history, financial }) => {
         this.sales.set(sales.content);
         this.orders.set(orders.content);
         this.todayClosed.set(exists.closed);
         this.closedHistory.set(history.content);
+        this.financialSnapshot.set(financial);
         this.loading.set(false);
       },
       error: (err) => {
         this.error.set(err?.error?.detail ?? 'Error al cargar datos');
         this.loading.set(false);
       },
-    });
-
-    this.financialOverview.loadSnapshot().subscribe({
-      next: (snap) => this.financialSnapshot.set(snap),
     });
   }
 
