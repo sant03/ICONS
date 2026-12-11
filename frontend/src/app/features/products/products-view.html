@@ -677,8 +677,8 @@
                 <button type="button"
                   class="px-2.5 py-1 rounded-full text-[10px] font-medium border transition-colors"
                   [class]="categoryBusinessLineIds().includes(bl.id)
-                    ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
-                    : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--accent)]'"
+                    ? 'bg-cyan-500 text-white border-cyan-500'
+                    : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] border-[var(--border)] hover:border-cyan-500'"
                   (click)="toggleCategoryBL(bl.id)">
                   {{ bl.name }}
                 </button>
@@ -704,8 +704,8 @@
                         <button type="button"
                           class="px-2 py-0.5 rounded-full text-[9px] font-medium border transition-colors"
                           [class]="categoryBusinessLineIds().includes(bl.id)
-                            ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
-                            : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--accent)]'"
+                            ? 'bg-cyan-500 text-white border-cyan-500'
+                            : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] border-[var(--border)] hover:border-cyan-500'"
                           (click)="toggleCategoryBL(bl.id)">
                           {{ bl.name }}
                         </button>
@@ -726,7 +726,7 @@
                   @if (cat.businessLineIds.length) {
                     <div class="flex flex-wrap gap-1 mt-1">
                       @for (blId of cat.businessLineIds; track blId) {
-                        <span class="px-1.5 py-0.5 rounded-full text-[8px] font-medium bg-[var(--accent)]/15 text-[var(--accent)]">
+                        <span class="px-1.5 py-0.5 rounded-full text-[8px] font-medium bg-cyan-500/15 text-cyan-500">
                           {{ getBusinessLineName(blId) }}
                         </span>
                       }
@@ -863,8 +863,8 @@
                   <button type="button"
                     class="px-3 py-1.5 rounded-full text-xs font-medium border transition-colors"
                     [class]="formBusinessLineIds().includes(bl.id)
-                      ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
-                      : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--accent)]'"
+                      ? 'bg-cyan-500 text-white border-cyan-500'
+                      : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] border-[var(--border)] hover:border-cyan-500'"
                     (click)="toggleProductBL(bl.id)">
                     {{ bl.name }}
                   </button>
