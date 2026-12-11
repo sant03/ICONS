@@ -116,33 +116,27 @@
       ></div>
     </div>
 
-    <div class="grid grid-cols-3 gap-2 pt-1 text-[11px]">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[11px]">
       <div class="flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-        <div class="truncate">
-          <span class="text-[var(--text-muted)]">Ganancia: </span>
-          <span class="font-mono font-semibold text-[var(--text-primary)]">
-            {{ formatCurrency(m.netProfit) }}
-          </span>
-        </div>
+        <span class="text-[var(--text-muted)]">Ganancia:</span>
+        <span class="font-mono font-semibold text-[var(--text-primary)]">
+          {{ formatCurrency(m.netProfit) }}
+        </span>
       </div>
       <div class="flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-cyan-500/80 shrink-0"></span>
-        <div class="truncate">
-          <span class="text-[var(--text-muted)]">Costo productos: </span>
-          <span class="font-mono font-semibold text-[var(--text-primary)]">
-            {{ formatCurrency(m.costOfGoods) }}
-          </span>
-        </div>
+        <span class="text-[var(--text-muted)]">Costo productos:</span>
+        <span class="font-mono font-semibold text-[var(--text-primary)]">
+          {{ formatCurrency(m.costOfGoods) }}
+        </span>
       </div>
       <div class="flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-amber-500/80 shrink-0"></span>
-        <div class="truncate">
-          <span class="text-[var(--text-muted)]">Otros gastos: </span>
-          <span class="font-mono font-semibold text-[var(--text-primary)]">
-            {{ formatCurrency(m.operatingExpenses) }}
-          </span>
-        </div>
+        <span class="text-[var(--text-muted)]">Otros gastos:</span>
+        <span class="font-mono font-semibold text-[var(--text-primary)]">
+          {{ formatCurrency(m.operatingExpenses) }}
+        </span>
       </div>
     </div>
   </div>
