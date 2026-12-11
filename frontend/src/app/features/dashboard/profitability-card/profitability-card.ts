@@ -59,7 +59,6 @@ export class ProfitabilityCard {
     const historicalSales = this.historicalSales();
     const orders = this.orders();
     const purchaseOrders = this.purchaseOrders();
-    const products = this.products();
     const period = this.period();
     const filteredSales = this.filteredSales();
     const filteredOrders = this.filteredOrders();
@@ -200,9 +199,19 @@ export class ProfitabilityCard {
         : 0;
     const ordersShare = revenue > 0 ? Math.max(10, 100 - counterShare) : 0;
 
-    const topProducts = [...products]
-      .sort((a, b) => b.unitPrice * b.stock - a.unitPrice * a.stock)
-      .slice(0, 2);
+    const salesForTop = filteredSales !== null
+      ? (filteredSales ?? [])
+      : period === 'today'
+        ? todaySales
+        : [...todaySales, ...historicalSales];
+    const productTotals = new Map<string, number>();
+    for (const s of salesForTop.filter((s) => s.status !== 'Reembolsado')) {
+      productTotals.set(s.product, (productTotals.get(s.product) ?? 0) + s.total);
+    }
+    const topProducts = [...productTotals.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 2)
+      .map(([name, total]) => ({ name, total }));
 
     return {
       revenue,
