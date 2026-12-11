@@ -4,6 +4,7 @@ import {
   LucideChevronRight,
   LucideDollarSign,
   LucidePercent,
+  LucideRefreshCw,
   LucideTrendingUp,
 } from '@lucide/angular';
 import {
@@ -23,6 +24,7 @@ export type PeriodOption = 'today' | 'week' | 'month';
     LucideTrendingUp,
     LucideDollarSign,
     LucidePercent,
+    LucideRefreshCw,
     LucideChevronRight,
     LucideBarChart3,
   ],
@@ -192,6 +194,23 @@ export class ProfitabilityCard {
         : 0;
     const ordersShare = revenue > 0 ? Math.max(10, 100 - counterShare) : 0;
 
+    const products = this.products();
+    const productPriceMap = new Map<string, number>();
+    for (const p of products) {
+      productPriceMap.set(p.name, p.purchasePrice ?? p.unitPrice);
+    }
+    const salesForRestock = filteredSales !== null
+      ? (filteredSales ?? [])
+      : period === 'today'
+        ? todaySales
+        : [...todaySales, ...historicalSales];
+    const replacementCost = salesForRestock
+      .filter((s) => s.status !== 'Reembolsado')
+      .reduce((sum, s) => {
+        const currentCost = productPriceMap.get(s.product) ?? s.costUnitPrice ?? Math.round((s.unitPrice ?? s.total / s.quantity) * 0.6);
+        return sum + currentCost * s.quantity;
+      }, 0);
+
     const salesForTop = filteredSales !== null
       ? (filteredSales ?? [])
       : period === 'today'
@@ -219,6 +238,7 @@ export class ProfitabilityCard {
       opexPct,
       profitBarPct,
       priceVariantImpact,
+      replacementCost,
       counterShare: Math.min(90, Math.max(15, counterShare)),
       ordersShare: Math.min(85, Math.max(10, ordersShare)),
       topProducts,
