@@ -8,6 +8,8 @@ server:
     accept-count: 20
 
 spring:
+  main:
+    lazy-initialization: true
   datasource:
     url: ${DATABASE_URL}
     username: ${DATABASE_USERNAME}
