@@ -90,27 +90,35 @@ export class ProfitabilityCard {
     const todayStats = computeSalesStats(todaySales);
     const historicalStats = computeSalesStats(historicalSales);
 
-    const paidOrders = orders.filter(
-      (o) => o.status === 'COMPLETED' || o.paymentStatus === 'Pagado',
-    );
-    const paidOrdersTotal = paidOrders.reduce(
-      (sum, o) => sum + (o.totalAmount ?? o.units * 400),
-      0,
-    );
-    const paidOrdersCost = paidOrders.reduce((sum, o) => {
-      const amt = o.totalAmount ?? o.units * 400;
-      const prof = o.totalProfit ?? Math.round(amt * 0.4);
-      return sum + Math.max(0, amt - prof);
-    }, 0);
+    const now = new Date();
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const weekAgo = new Date(now);
+    weekAgo.setDate(weekAgo.getDate() - 7);
+    const weekAgoIso = `${weekAgo.getFullYear()}-${String(weekAgo.getMonth() + 1).padStart(2, '0')}-${String(weekAgo.getDate()).padStart(2, '0')}`;
+    const monthStartIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
 
-    const pendingOrdersTotal = orders
-      .filter(
-        (o) =>
-          o.status !== 'COMPLETED' &&
-          o.status !== 'CANCELLED' &&
-          o.paymentStatus !== 'Pagado',
-      )
-      .reduce((sum, o) => sum + (o.totalAmount ?? o.units * 400), 0);
+    const computeOrderStats = (filtered: OrderItem[]) => {
+      const paid = filtered.filter(
+        (o) => o.status === 'COMPLETED' || o.paymentStatus === 'Pagado',
+      );
+      const paidTotal = paid.reduce(
+        (sum, o) => sum + (o.totalAmount ?? o.units * 400), 0,
+      );
+      const paidCost = paid.reduce((sum, o) => {
+        const amt = o.totalAmount ?? o.units * 400;
+        const prof = o.totalProfit ?? Math.round(amt * 0.4);
+        return sum + Math.max(0, amt - prof);
+      }, 0);
+      const pendingTotal = filtered
+        .filter(
+          (o) =>
+            o.status !== 'COMPLETED' &&
+            o.status !== 'CANCELLED' &&
+            o.paymentStatus !== 'Pagado',
+        )
+        .reduce((sum, o) => sum + (o.totalAmount ?? o.units * 400), 0);
+      return { paidTotal, paidCost, pendingTotal };
+    };
 
     const totalPurchases = purchaseOrders.reduce((sum, po) => sum + po.total, 0);
     const usedPurchases = purchaseOrders
@@ -121,62 +129,47 @@ export class ProfitabilityCard {
     let costOfGoods = 0;
     let operatingExpenses = 0;
     let priceVariantImpact = 0;
-    let trendPct = 4.2;
     let paidRevenue = 0;
 
     if (filteredSales !== null || filteredOrders !== null) {
       const fSales = filteredSales ?? [];
       const fOrders = filteredOrders ?? [];
       const fSalesStats = computeSalesStats(fSales);
-      const fPaidOrders = fOrders.filter(
-        (o) => o.status === 'COMPLETED' || o.paymentStatus === 'Pagado',
-      );
-      const fPaidOrdersTotal = fPaidOrders.reduce(
-        (sum, o) => sum + (o.totalAmount ?? o.units * 400),
-        0,
-      );
-      const fPaidOrdersCost = fPaidOrders.reduce((sum, o) => {
-        const amt = o.totalAmount ?? o.units * 400;
-        const prof = o.totalProfit ?? Math.round(amt * 0.4);
-        return sum + Math.max(0, amt - prof);
-      }, 0);
-      revenue = fSalesStats.revenue + fPaidOrdersTotal;
-      costOfGoods = fSalesStats.cost + fPaidOrdersCost;
+      const fOrderStats = computeOrderStats(fOrders);
+      revenue = fSalesStats.revenue + fOrderStats.paidTotal;
+      costOfGoods = fSalesStats.cost + fOrderStats.paidCost;
       priceVariantImpact = fSalesStats.variantImpact;
       operatingExpenses = Math.round(revenue * 0.08);
-      paidRevenue = fSalesStats.paidRevenue + fPaidOrdersTotal;
-      trendPct = 0;
+      paidRevenue = fSalesStats.paidRevenue + fOrderStats.paidTotal;
     } else if (period === 'today') {
-      const orderRev = Math.round(paidOrdersTotal * 0.25);
-      revenue = todayStats.revenue + orderRev;
-      costOfGoods = todayStats.cost + Math.round(paidOrdersCost * 0.25);
+      const todayOrders = orders.filter((o) => o.date === todayIso);
+      const oStats = computeOrderStats(todayOrders);
+      revenue = todayStats.revenue + oStats.paidTotal;
+      costOfGoods = todayStats.cost + oStats.paidCost;
       priceVariantImpact = todayStats.variantImpact;
       operatingExpenses = Math.round(revenue * 0.08);
-      paidRevenue = todayStats.paidRevenue + orderRev;
-      trendPct = 6.4;
+      paidRevenue = todayStats.paidRevenue + oStats.paidTotal;
     } else if (period === 'week') {
-      const orderRev = Math.round(paidOrdersTotal * 0.65);
-      revenue = todayStats.revenue + historicalStats.revenue + orderRev;
-      costOfGoods =
-        todayStats.cost + historicalStats.cost + Math.round(paidOrdersCost * 0.65);
+      const weekOrders = orders.filter((o) => o.date >= weekAgoIso);
+      const oStats = computeOrderStats(weekOrders);
+      revenue = todayStats.revenue + historicalStats.revenue + oStats.paidTotal;
+      costOfGoods = todayStats.cost + historicalStats.cost + oStats.paidCost;
       priceVariantImpact = todayStats.variantImpact + historicalStats.variantImpact;
       operatingExpenses = Math.round(revenue * 0.08);
-      paidRevenue = todayStats.paidRevenue + historicalStats.paidRevenue + orderRev;
-      trendPct = 3.8;
+      paidRevenue = todayStats.paidRevenue + historicalStats.paidRevenue + oStats.paidTotal;
     } else {
-      const orderRev = paidOrdersTotal + Math.round(pendingOrdersTotal * 0.4);
-      revenue = todayStats.revenue + historicalStats.revenue + orderRev;
+      const monthOrders = orders.filter((o) => o.date >= monthStartIso);
+      const oStats = computeOrderStats(monthOrders);
+      revenue = todayStats.revenue + historicalStats.revenue + oStats.paidTotal + Math.round(oStats.pendingTotal * 0.4);
       const salesCost = todayStats.cost + historicalStats.cost;
-      const ordersCost =
-        paidOrdersCost + Math.round(pendingOrdersTotal * 0.4 * 0.6);
       costOfGoods =
         salesCost +
-        ordersCost +
+        oStats.paidCost +
+        Math.round(oStats.pendingTotal * 0.4 * 0.6) +
         (usedPurchases > 0 ? 0 : Math.round(totalPurchases * 0.05));
       priceVariantImpact = todayStats.variantImpact + historicalStats.variantImpact;
       operatingExpenses = Math.round(revenue * 0.08);
-      paidRevenue = todayStats.paidRevenue + historicalStats.paidRevenue + paidOrdersTotal;
-      trendPct = 5.1;
+      paidRevenue = todayStats.paidRevenue + historicalStats.paidRevenue + oStats.paidTotal;
     }
 
     const totalCosts = costOfGoods + operatingExpenses;
@@ -225,7 +218,6 @@ export class ProfitabilityCard {
       costPct,
       opexPct,
       profitBarPct,
-      trendPct,
       priceVariantImpact,
       counterShare: Math.min(90, Math.max(15, counterShare)),
       ordersShare: Math.min(85, Math.max(10, ordersShare)),
