@@ -623,15 +623,15 @@ export class ReconciliationView implements OnInit {
       .reduce((sum, s) => sum + s.total, 0);
     const salesCost = sales.filter(s => s.status !== 'Reembolsado')
       .reduce((sum, s) => {
-        const cost = s.costUnitPrice ?? Math.round((s.unitPrice ?? s.total / s.quantity) * 0.6);
+        const cost = s.costUnitPrice ?? 0;
         return sum + cost * s.quantity;
       }, 0);
 
     const paidOrders = orders.filter(o => o.status === 'COMPLETED' || o.paymentStatus === 'Pagado');
-    const ordersRevenue = paidOrders.reduce((sum, o) => sum + (o.totalAmount ?? o.units * 400), 0);
+    const ordersRevenue = paidOrders.reduce((sum, o) => sum + (o.totalAmount ?? 0), 0);
     const ordersCost = paidOrders.reduce((sum, o) => {
-      const amt = o.totalAmount ?? o.units * 400;
-      const prof = o.totalProfit ?? Math.round(amt * 0.4);
+      const amt = o.totalAmount ?? 0;
+      const prof = o.totalProfit ?? 0;
       return sum + Math.max(0, amt - prof);
     }, 0);
 
@@ -642,7 +642,7 @@ export class ReconciliationView implements OnInit {
 
     const replacementCost = sales.filter(s => s.status !== 'Reembolsado')
       .reduce((sum, s) => {
-        const cost = productPriceMap.get(s.product) ?? s.costUnitPrice ?? Math.round(s.unitPrice * 0.6);
+        const cost = productPriceMap.get(s.product) ?? s.costUnitPrice ?? 0;
         return sum + cost * s.quantity;
       }, 0);
 

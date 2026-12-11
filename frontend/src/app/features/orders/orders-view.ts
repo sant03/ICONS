@@ -855,7 +855,7 @@ export class OrdersView implements OnInit {
       return { profit: totalProfit, margin };
     }
 
-    const amt = order.totalAmount || order.units * 400;
+    const amt = order.totalAmount ?? 0;
     const profit = order.totalProfit ?? 0;
     const margin = order.profitMargin ?? (amt > 0 ? Number(((profit / amt) * 100).toFixed(1)) : 0);
     return { profit, margin };
@@ -872,15 +872,12 @@ export class OrdersView implements OnInit {
   }
 
   protected downloadPdf(): void {
-    const all = this.filteredOrders();
-    if (all.length === 0) return;
-
-    const reportable = all.filter((o) => o.status !== 'CANCELLED');
+    const now = new Date();
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const reportable = this.filteredOrders().filter((o) => o.status === 'COMPLETED' && o.date === todayIso);
+    if (reportable.length === 0) return;
     const totalRevenue = reportable.reduce((sum, o) => sum + (o.totalAmount ?? 0), 0);
     const totalProfit = reportable.reduce((sum, o) => sum + this.getOrderProfitSummary(o).profit, 0);
-    const totalPaid = reportable.reduce((sum, o) => sum + (o.amountPaid ?? 0), 0);
-    const totalDue = reportable.reduce((sum, o) => sum + (o.amountDue ?? 0), 0);
-
     const productPriceMap = new Map<number, number>();
     for (const p of this.apiProducts()) {
       productPriceMap.set(p.id, p.purchasePrice ?? p.salePrice);
@@ -888,51 +885,31 @@ export class OrdersView implements OnInit {
     const replacementCost = reportable.reduce((sum, o) => {
       if (!o.items?.length) return sum;
       return sum + o.items.reduce((s, i) => {
-        const cost = productPriceMap.get(i.productId) ?? i.costUnitPrice ?? Math.round(i.unitPrice * 0.6);
+        const cost = productPriceMap.get(i.productId) ?? i.costUnitPrice ?? 0;
         return s + cost * i.quantity;
       }, 0);
     }, 0);
     const marginPct = totalRevenue > 0 ? ((totalProfit / totalRevenue) * 100).toFixed(1) : '0.0';
 
-    const statusBadge = (o: OrderItem) => {
-      const colors: Record<string, { bg: string; color: string; label: string }> = {
-        COMPLETED: { bg: '#d1fae5', color: '#059669', label: 'Completado' },
-        PENDING: { bg: '#fef3c7', color: '#d97706', label: 'Pendiente' },
-        CANCELLED: { bg: '#fee2e2', color: '#dc2626', label: 'Cancelado' },
-      };
-      const c = colors[o.status] ?? colors['PENDING'];
-      return `<span style="display:inline-block;padding:2px 8px;border-radius:20px;font-size:9px;font-weight:700;background:${c.bg};color:${c.color}">${c.label}</span>`;
-    };
-
-    const payBadge = (o: OrderItem) => {
-      if (o.paymentStatus === 'Pagado') return '<span style="font-size:9px;font-weight:700;color:#059669">Pagado</span>';
-      if (o.amountDue && o.amountDue > 0) return `<span style="font-size:9px;font-weight:700;color:#d97706">Debe ${this.formatMoney(o.amountDue)}</span>`;
-      return '<span style="font-size:9px;color:#6b7280">—</span>';
-    };
-
     const thStyle = 'padding:6px 8px;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;border-bottom:2px solid #e5e7eb';
 
-    const tableRows = all.map(o => {
+    const tableRows = reportable.map(o => {
       const profit = this.getOrderProfitSummary(o).profit;
       return `
       <tr>
         <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;font-family:monospace;font-weight:700;color:#06b6d4">${o.orderNumber}</td>
-        <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;font-family:monospace;color:#6b7280">${o.date}</td>
         <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;color:#1f2937;font-weight:600">${o.client}</td>
         <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;color:#374151">${o.itemsSummary ?? `${o.units} uds`}</td>
-        <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;text-align:center">${statusBadge(o)}</td>
-        <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;text-align:center">${payBadge(o)}</td>
         <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;text-align:right;font-family:monospace;font-weight:700;color:#1f2937">${this.formatMoney(o.totalAmount ?? 0)}</td>
         <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;text-align:right;font-family:monospace;font-weight:700;color:${profit >= 0 ? '#059669' : '#e11d48'}">${this.formatMoney(profit)}</td>
       </tr>
     `;
     }).join('');
 
-    const now = new Date();
     const dateLabel = now.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
     const html = `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>Reporte de Pedidos — ${dateLabel}</title>
+<html><head><meta charset="utf-8"><title>Pedidos Completados de Hoy — ${dateLabel}</title>
 <style>
   @page { size: letter landscape; margin: 14mm 12mm; }
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -944,24 +921,8 @@ export class OrdersView implements OnInit {
       <div style="font-size:22px;font-weight:800;letter-spacing:-0.5px;color:#06b6d4">ICONS<span style="display:block;font-size:10px;font-weight:500;color:#6b7280;letter-spacing:1px;text-transform:uppercase;margin-top:2px">Sistema de Gestión</span></div>
     </div>
     <div style="text-align:right">
-      <h1 style="font-size:14px;font-weight:700;color:#111827;margin-bottom:2px">Reporte de Pedidos</h1>
+      <h1 style="font-size:14px;font-weight:700;color:#111827;margin-bottom:2px">Pedidos Completados de Hoy</h1>
       <div style="font-size:10px;color:#6b7280;font-family:monospace;margin-top:4px">${dateLabel}</div>
-    </div>
-  </div>
-
-  <div style="display:flex;gap:12px;margin-bottom:14px">
-    <div style="flex:1;padding:10px 14px;background:#f0fdfa;border:1px solid #ccfbf1;border-radius:8px">
-      <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Total Pedidos</div>
-      <div style="font-size:18px;font-weight:800;font-family:monospace;color:#059669">${this.formatMoney(totalRevenue)}</div>
-      <div style="font-size:9px;color:#6b7280;margin-top:2px">${all.length} pedidos</div>
-    </div>
-    <div style="flex:1;padding:10px 14px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px">
-      <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Cobrado</div>
-      <div style="font-size:18px;font-weight:800;font-family:monospace;color:#1f2937">${this.formatMoney(totalPaid)}</div>
-    </div>
-    <div style="flex:1;padding:10px 14px;background:${totalDue > 0 ? '#fef3c7' : '#d1fae5'};border:1px solid ${totalDue > 0 ? '#fde68a' : '#a7f3d0'};border-radius:8px">
-      <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Pendiente</div>
-      <div style="font-size:18px;font-weight:800;font-family:monospace;color:${totalDue > 0 ? '#d97706' : '#059669'}">${this.formatMoney(totalDue)}</div>
     </div>
   </div>
 
@@ -983,15 +944,12 @@ export class OrdersView implements OnInit {
     </div>
   </div>
 
-  <div style="margin-bottom:6px;font-size:11px;font-weight:700;color:#1f2937">Pedidos <span style="font-weight:500;color:#06b6d4;font-size:10px">(${all.length} registros)</span></div>
+  <div style="margin-bottom:6px;font-size:11px;font-weight:700;color:#1f2937">Pedidos Completados <span style="font-weight:500;color:#06b6d4;font-size:10px">(${reportable.length} registros)</span></div>
   <table style="width:100%;border-collapse:collapse;margin-bottom:16px">
     <thead><tr>
       <th style="${thStyle};text-align:left">Código</th>
-      <th style="${thStyle};text-align:left">Fecha</th>
       <th style="${thStyle};text-align:left">Cliente</th>
       <th style="${thStyle};text-align:left">Detalle</th>
-      <th style="${thStyle};text-align:center">Estado</th>
-      <th style="${thStyle};text-align:center">Pago</th>
       <th style="${thStyle};text-align:right">Total</th>
       <th style="${thStyle};text-align:right">Ganancia</th>
     </tr></thead>

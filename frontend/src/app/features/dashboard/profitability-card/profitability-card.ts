@@ -73,7 +73,7 @@ export class ProfitabilityCard {
           (acc, s) => {
             const unitPrice = s.unitPrice ?? (s.quantity > 0 ? s.total / s.quantity : s.total);
             const basePrice = s.baseUnitPrice ?? unitPrice;
-            const costUnit = s.costUnitPrice ?? Math.round(basePrice * 0.6);
+            const costUnit = s.costUnitPrice ?? 0;
             const costTotal = costUnit * s.quantity;
             const variantImpact = (unitPrice - basePrice) * s.quantity;
             const paidRatio = s.paymentStatus === 'Pagado' ? 1
@@ -108,11 +108,11 @@ export class ProfitabilityCard {
         (o) => o.status === 'COMPLETED' || o.paymentStatus === 'Pagado',
       );
       const paidTotal = paid.reduce(
-        (sum, o) => sum + (o.totalAmount ?? o.units * 400), 0,
+        (sum, o) => sum + (o.totalAmount ?? 0), 0,
       );
       const paidCost = paid.reduce((sum, o) => {
-        const amt = o.totalAmount ?? o.units * 400;
-        const prof = o.totalProfit ?? Math.round(amt * 0.4);
+        const amt = o.totalAmount ?? 0;
+        const prof = o.totalProfit ?? 0;
         return sum + Math.max(0, amt - prof);
       }, 0);
       const pendingTotal = filtered
@@ -122,14 +122,9 @@ export class ProfitabilityCard {
             o.status !== 'CANCELLED' &&
             o.paymentStatus !== 'Pagado',
         )
-        .reduce((sum, o) => sum + (o.totalAmount ?? o.units * 400), 0);
+        .reduce((sum, o) => sum + (o.totalAmount ?? 0), 0);
       return { paidTotal, paidCost, pendingTotal };
     };
-
-    const totalPurchases = purchaseOrders.reduce((sum, po) => sum + po.total, 0);
-    const usedPurchases = purchaseOrders
-      .filter((po) => po.status === 'Usada')
-      .reduce((sum, po) => sum + po.total, 0);
 
     let revenue = 0;
     let costOfGoods = 0;
@@ -171,13 +166,8 @@ export class ProfitabilityCard {
     } else {
       const monthOrders = orders.filter((o) => o.date >= monthStartIso);
       const oStats = computeOrderStats(monthOrders);
-      revenue = todayStats.revenue + historicalStats.revenue + oStats.paidTotal + Math.round(oStats.pendingTotal * 0.4);
-      const salesCost = todayStats.cost + historicalStats.cost;
-      costOfGoods =
-        salesCost +
-        oStats.paidCost +
-        Math.round(oStats.pendingTotal * 0.4 * 0.6) +
-        (usedPurchases > 0 ? 0 : Math.round(totalPurchases * 0.05));
+      revenue = todayStats.revenue + historicalStats.revenue + oStats.paidTotal;
+      costOfGoods = todayStats.cost + historicalStats.cost + oStats.paidCost;
       priceVariantImpact = todayStats.variantImpact + historicalStats.variantImpact;
       paidRevenue = todayStats.paidRevenue + historicalStats.paidRevenue + oStats.paidTotal;
     }
@@ -218,7 +208,7 @@ export class ProfitabilityCard {
     const replacementCost = salesForRestock
       .filter((s) => s.status !== 'Reembolsado')
       .reduce((sum, s) => {
-        const currentCost = productPriceMap.get(s.product) ?? s.costUnitPrice ?? Math.round((s.unitPrice ?? s.total / s.quantity) * 0.6);
+        const currentCost = productPriceMap.get(s.product) ?? s.costUnitPrice ?? 0;
         return sum + currentCost * s.quantity;
       }, 0);
 
