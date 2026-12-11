@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, effect, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, computed, effect, inject, signal } from '@angular/core';
 import {
   LucideChevronLeft,
   LucideChevronRight,
@@ -22,6 +22,9 @@ import { ViewMode } from '../../core/models/types';
 import { AppStore } from '../../core/state/app-store';
 import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
 import { BusinessLineSelector } from '../business-line-selector/business-line-selector';
+import { PurchaseOrdersApi } from '../../core/api/purchase-orders.api';
+import { DispatchesApi } from '../../core/api/dispatches.api';
+import { BusinessLineService } from '../../core/services/business-line.service';
 
 interface MenuItem {
   id: ViewMode;
@@ -48,11 +51,18 @@ interface MenuItem {
 })
 export class Sidebar implements AfterViewInit {
   protected readonly store = inject(AppStore);
+  private readonly purchaseOrdersApi = inject(PurchaseOrdersApi);
+  private readonly dispatchesApi = inject(DispatchesApi);
+  private readonly blService = inject(BusinessLineService);
+
   protected readonly desktopReady = signal(false);
   protected readonly isVisibleOnMobile = signal(false);
   protected readonly isAnimatingOut = signal(false);
   protected readonly isAnimatingIn = signal(false);
   private animTimeout: ReturnType<typeof setTimeout> | null = null;
+
+  private readonly hasPendingPOs = signal(false);
+  private readonly hasPendingDispatches = signal(false);
 
   constructor() {
     effect(() => {
@@ -75,6 +85,11 @@ export class Sidebar implements AfterViewInit {
         }, 280);
       }
     });
+
+    effect(() => {
+      this.blService.activeBusinessLineId();
+      this.loadBadgeCounts();
+    });
   }
 
   ngAfterViewInit(): void {
@@ -83,15 +98,26 @@ export class Sidebar implements AfterViewInit {
     });
   }
 
-  protected readonly menuItems: MenuItem[] = [
+  private loadBadgeCounts(): void {
+    this.purchaseOrdersApi.list({ status: 'PENDIENTE', size: 1 }).subscribe({
+      next: (page) => this.hasPendingPOs.set(page.totalElements > 0),
+      error: () => this.hasPendingPOs.set(false),
+    });
+    this.dispatchesApi.list({ status: 'POR_ASIGNAR', size: 1 }).subscribe({
+      next: (page) => this.hasPendingDispatches.set(page.totalElements > 0),
+      error: () => this.hasPendingDispatches.set(false),
+    });
+  }
+
+  protected readonly menuItems = computed<MenuItem[]>(() => [
     { id: 'dashboard', label: 'Inicio', icon: LucideHome },
     { id: 'users', label: 'Usuarios', icon: LucideUsers },
     { id: 'sales', label: 'Ventas', icon: LucideTrendingUp },
     { id: 'orders', label: 'Pedidos / Ventas', icon: LucideShoppingBag },
     { id: 'products', label: 'Productos', icon: LucidePackage },
-    { id: 'purchase-orders', label: 'Orden de Compra', icon: LucideFileText, highlight: true },
+    { id: 'purchase-orders', label: 'Orden de Compra', icon: LucideFileText, highlight: this.hasPendingPOs() },
     { id: 'clients', label: 'Clientes / Proveedores', icon: LucideHandshake },
-    { id: 'dispatches', label: 'Despachos', icon: LucideTruck, highlight: true },
+    { id: 'dispatches', label: 'Despachos', icon: LucideTruck, highlight: this.hasPendingDispatches() },
     { id: 'settings', label: 'Ajustes', icon: LucideSettings },
-  ];
+  ]);
 }

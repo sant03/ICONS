@@ -91,7 +91,7 @@
 
     <!-- Navigation items -->
     <nav class="space-y-1.5">
-      @for (item of menuItems; track item.id) {
+      @for (item of menuItems(); track item.id) {
         @let isActive = store.isViewActive(item.id);
         <button
           type="button"
