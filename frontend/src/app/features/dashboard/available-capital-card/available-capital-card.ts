@@ -81,7 +81,7 @@ export class AvailableCapitalCard {
       .reduce((sum, po) => sum + po.total, 0);
 
     const inventoryValue = products.reduce(
-      (sum, p) => sum + p.stock * p.unitPrice,
+      (sum, p) => sum + p.stock * (p.purchasePrice || p.unitPrice),
       0,
     );
 
