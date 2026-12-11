@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,7 +25,7 @@ public class DashboardService {
     public DashboardStatsResponse getStats() {
         Long tenantId = TenantContext.require();
         Long blId = BusinessLineContext.get();
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(ZoneId.of("America/Bogota"));
 
         SalesToday salesToday = getSalesToday(tenantId, blId, today);
         StockAlert stockAlert = getStockAlert(tenantId, blId);
