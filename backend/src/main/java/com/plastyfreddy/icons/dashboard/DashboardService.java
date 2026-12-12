@@ -40,13 +40,20 @@ public class DashboardService {
 
     private SalesToday getSalesToday(Long tenantId, Long blId, LocalDate today) {
         String blFilter = blId != null ? "AND business_line_id = ? " : "";
-        List<Object> params = new ArrayList<>(List.of(tenantId, today));
+        List<Object> params = new ArrayList<>();
+        params.add(tenantId); params.add(today);
+        if (blId != null) params.add(blId);
+        params.add(tenantId); params.add(today);
         if (blId != null) params.add(blId);
 
         return jdbc.queryForObject(
-            "SELECT COALESCE(SUM(total), 0) AS total, COUNT(*) AS cnt " +
-            "FROM sales " +
-            "WHERE tenant_id = ? AND DATE(date) = ? AND cancelled_at IS NULL " + blFilter,
+            "SELECT COALESCE(SUM(total), 0) AS total, COUNT(*) AS cnt FROM (" +
+            "  SELECT total FROM sales " +
+            "  WHERE tenant_id = ? AND DATE(date) = ? AND cancelled_at IS NULL " + blFilter +
+            "  UNION ALL " +
+            "  SELECT total_amount AS total FROM customer_orders " +
+            "  WHERE tenant_id = ? AND DATE(date) = ? AND status != 'CANCELLED' " + blFilter +
+            ") combined",
             (rs, rowNum) -> new SalesToday(
                 rs.getBigDecimal("total"),
                 rs.getLong("cnt")
@@ -152,8 +159,29 @@ public class DashboardService {
             purchasesParams.toArray()
         );
 
+        List<Object> ordersParams = new ArrayList<>(List.of(tenantId));
+        if (blId != null) ordersParams.add(blId);
+
+        List<RecentTransaction> orders = jdbc.query(
+            "SELECT code, 'Pedidos' AS module, CONCAT('Pedido de ', customer_name) AS description, " +
+            "CASE WHEN status = 'CANCELLED' THEN 'Cancelado' " +
+            "WHEN status = 'COMPLETED' THEN 'Completado' " +
+            "ELSE 'Pendiente' END AS status, " +
+            "total_amount AS total, DATE(date) AS tx_date, customer_name AS client " +
+            "FROM customer_orders WHERE tenant_id = ? " + blFilter +
+            "ORDER BY created_at DESC LIMIT 5",
+            (rs, rowNum) -> new RecentTransaction(
+                rs.getString("code"), rs.getString("module"),
+                rs.getString("description"), rs.getString("status"),
+                rs.getBigDecimal("total"), rs.getString("tx_date"),
+                rs.getString("client")
+            ),
+            ordersParams.toArray()
+        );
+
         var all = new ArrayList<>(sales);
         all.addAll(purchases);
+        all.addAll(orders);
         all.sort((a, b) -> b.date().compareTo(a.date()));
         return all.size() > 10 ? all.subList(0, 10) : all;
     }
