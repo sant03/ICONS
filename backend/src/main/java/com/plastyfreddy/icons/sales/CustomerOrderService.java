@@ -6,11 +6,14 @@ import com.plastyfreddy.icons.catalog.domain.ProductPriceVariant;
 import com.plastyfreddy.icons.catalog.domain.ProductPriceVariantRepository;
 import com.plastyfreddy.icons.catalog.domain.ProductRepository;
 import com.plastyfreddy.icons.dispatches.domain.DispatchRepository;
+import com.plastyfreddy.icons.notifications.NotificationService;
+import com.plastyfreddy.icons.notifications.domain.NotificationType;
 import com.plastyfreddy.icons.sales.domain.*;
 import com.plastyfreddy.icons.sales.dto.*;
 import com.plastyfreddy.icons.sequence.SequenceService;
 import com.plastyfreddy.icons.shared.businessline.BusinessLineContext;
 import com.plastyfreddy.icons.shared.exception.BusinessException;
+import com.plastyfreddy.icons.shared.security.CurrentUser;
 import com.plastyfreddy.icons.shared.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -32,6 +35,7 @@ public class CustomerOrderService {
     private final ProductRepository productRepository;
     private final SequenceService sequenceService;
     private final DispatchRepository dispatchRepository;
+    private final NotificationService notificationService;
     private final AuditService auditService;
     private final ProductPriceVariantRepository productPriceVariantRepository;
 
@@ -146,6 +150,13 @@ public class CustomerOrderService {
         order.setAmountDue(totalAmount.subtract(amountPaid));
 
         order = orderRepository.save(order);
+
+        notificationService.send(tenantId, CurrentUser.getUserId(),
+            NotificationType.ORDER,
+            "Nuevo pedido " + order.getCode(),
+            "Pedido por $" + order.getTotalAmount().setScale(0, java.math.RoundingMode.HALF_UP).toPlainString() + " de " + order.getCustomerName(),
+            "/orders");
+
         auditService.log("CREATE", "ORDERS", "CustomerOrder", order.getId(),
             "Pedido creado: " + order.getCode() + " - " + order.getCustomerName(), null);
         return toResponse(order);

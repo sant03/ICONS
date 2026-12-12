@@ -45,7 +45,7 @@ export class AvailableCapitalCard {
     const products = this.products();
 
     const allSales = [...todaySales, ...historicalSales]
-      .filter((s) => s.status !== 'Pendiente' && s.status !== 'Reembolsado');
+      .filter((s) => s.status !== 'Reembolsado');
 
     const collectedSales = allSales.reduce((sum, s) => {
       const cost = s.total - (s.profit ?? 0);
@@ -66,13 +66,8 @@ export class AvailableCapitalCard {
       .reduce((sum, o) => sum + (o.totalAmount ?? o.units * 400) - (o.totalProfit ?? 0), 0);
 
     const ordersReceivable = orders
-      .filter(
-        (o) =>
-          o.status !== 'COMPLETED' &&
-          o.status !== 'CANCELLED' &&
-          o.paymentStatus !== 'Pagado',
-      )
-      .reduce((sum, o) => sum + (o.totalAmount ?? o.units * 400), 0);
+      .filter((o) => o.status !== 'CANCELLED')
+      .reduce((sum, o) => sum + (o.amountDue ?? 0), 0);
 
     const accountsReceivable = salesReceivable + ordersReceivable;
 
