@@ -640,11 +640,32 @@ export class ReconciliationView implements OnInit {
     const netProfit = Math.max(0, revenue - costOfGoods);
     const marginPct = revenue > 0 ? ((netProfit / revenue) * 100).toFixed(1) : '0.0';
 
-    const replacementCost = sales.filter(s => s.status !== 'Reembolsado')
+    const productPriceById = new Map<number, number>();
+    for (const p of products) {
+      productPriceById.set(Number(p.id), p.purchasePrice ?? p.unitPrice);
+    }
+
+    const salesReplacementCost = sales.filter(s => s.status !== 'Reembolsado')
       .reduce((sum, s) => {
         const cost = productPriceMap.get(s.product) ?? s.costUnitPrice ?? 0;
         return sum + cost * s.quantity;
       }, 0);
+
+    const ordersReplacementCost = orders
+      .filter(o => o.status !== 'CANCELLED')
+      .reduce((sum, o) => {
+        if (o.items && o.items.length > 0) {
+          return sum + o.items.reduce((s, i) => {
+            const cost = productPriceById.get(i.productId) ?? i.costUnitPrice ?? Math.round(i.unitPrice * 0.6);
+            return s + cost * i.quantity;
+          }, 0);
+        }
+        const amt = o.totalAmount ?? 0;
+        const prof = o.totalProfit ?? 0;
+        return sum + Math.max(0, amt - prof);
+      }, 0);
+
+    const replacementCost = salesReplacementCost + ordersReplacementCost;
 
     const costPct = revenue > 0 ? Math.min(100, (costOfGoods / revenue) * 100) : 0;
     const profitPct = Math.max(0, 100 - costPct);

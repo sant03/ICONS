@@ -14,7 +14,9 @@ import {
   LucideBox,
   LucideCalendar,
   LucideCheckCircle,
+  LucideChevronDown,
   LucideDatabase,
+  LucideDollarSign,
   LucideEdit,
   LucideFileDown,
   LucideFilter,
@@ -22,11 +24,17 @@ import {
   LucideSearch,
   LucideSend,
   LucideShoppingBag,
+  LucideTag,
   LucideTrash2,
+  LucideTrendingUp,
   LucideTruck,
   LucideUser,
   LucideX,
 } from '@lucide/angular';
+
+function localIsoDate(d: Date = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 import { OrderItem, ProductPriceVariant } from '../../core/models/types';
 import { AppStore } from '../../core/state/app-store';
 import { AuthService } from '../../core/auth/auth.service';
@@ -68,7 +76,9 @@ type ModalPaymentStatus = 'Pagado' | 'Pendiente' | 'Abono';
     LucideBox,
     LucideCalendar,
     LucideCheckCircle,
+    LucideChevronDown,
     LucideDatabase,
+    LucideDollarSign,
     LucideEdit,
     LucideFileDown,
     LucideFilter,
@@ -76,7 +86,9 @@ type ModalPaymentStatus = 'Pagado' | 'Pendiente' | 'Abono';
     LucideSearch,
     LucideSend,
     LucideShoppingBag,
+    LucideTag,
     LucideTrash2,
+    LucideTrendingUp,
     LucideTruck,
     LucideUser,
     LucideX,
@@ -172,6 +184,125 @@ export class OrdersView implements OnInit {
     { value: 'COMPLETED', label: 'Completado' },
     { value: 'CANCELLED', label: 'Cancelado' },
   ];
+
+  // ── Date filter state ──
+  protected readonly isDatePickerOpen = signal(false);
+  private static initialLast7() {
+    const today = new Date();
+    const from = new Date(today);
+    from.setDate(from.getDate() - 6);
+    return { from: localIsoDate(from), to: localIsoDate(today) };
+  }
+  private readonly _initRange = OrdersView.initialLast7();
+  protected readonly dateFrom = signal<string | null>(this._initRange.from);
+  protected readonly dateTo = signal<string | null>(this._initRange.to);
+  protected readonly activeDatePreset = signal<string | null>('last7');
+  private readonly todayStr = localIsoDate(new Date());
+  protected readonly todayLabel = new Date().toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' });
+
+  protected readonly hasDateFilter = computed(() => this.dateFrom() !== null || this.dateTo() !== null);
+
+  protected readonly dateFilterLabel = computed(() => {
+    const from = this.dateFrom();
+    const to = this.dateTo();
+    if (!from && !to) return this.todayLabel;
+    const fmt = (d: string) => {
+      const [y, m, day] = d.split('-');
+      return `${day}/${m}/${y}`;
+    };
+    if (from && to) return from === to ? fmt(from) : `${fmt(from)} — ${fmt(to)}`;
+    if (from) return `Desde ${fmt(from)}`;
+    return `Hasta ${fmt(to!)}`;
+  });
+
+  private readonly presetLabels: Record<string, string> = {
+    today: 'Hoy',
+    yesterday: 'Ayer',
+    last7: 'Últimos 7 Días',
+    last30: 'Últimos 30 Días',
+    thisMonth: 'Este Mes',
+    lastMonth: 'Mes Anterior',
+  };
+
+  protected readonly historicalTableLabel = computed(() => {
+    const preset = this.activeDatePreset();
+    if (preset && this.presetLabels[preset]) return `Registros — ${this.presetLabels[preset]}`;
+    if (this.hasDateFilter()) return `Registros — ${this.dateFilterLabel()}`;
+    return 'Todos los Registros Históricos';
+  });
+
+  // ── KPI computeds ──
+  protected readonly todayOrders = computed(() =>
+    this.orders().filter(o => o.date === this.todayStr && o.status !== 'CANCELLED'),
+  );
+
+  protected readonly totalRevenueToday = computed(() =>
+    this.todayOrders().reduce((sum, o) => sum + (o.totalAmount ?? 0), 0),
+  );
+
+  protected readonly totalRevenueFormatted = computed(() =>
+    this.totalRevenueToday().toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
+  );
+
+  protected readonly avgTicket = computed(() => {
+    const today = this.todayOrders();
+    return today.length ? this.totalRevenueToday() / today.length : 0;
+  });
+
+  protected readonly avgTicketFormatted = computed(() =>
+    Math.round(this.avgTicket()).toLocaleString('es-CO'),
+  );
+
+  protected readonly todayPaidTotal = computed(() =>
+    this.todayOrders().filter(o => o.paymentStatus === 'Pagado' || o.status === 'COMPLETED').reduce((sum, o) => sum + (o.totalAmount ?? 0), 0),
+  );
+
+  protected readonly todayPaidFormatted = computed(() =>
+    this.todayPaidTotal().toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
+  );
+
+  // ── Today vs Historical filtering ──
+  private matchesDateRange(o: OrderItem): boolean {
+    const from = this.dateFrom();
+    const to = this.dateTo();
+    if (!from && !to) return true;
+    if (from && o.date < from) return false;
+    if (to && o.date > to) return false;
+    return true;
+  }
+
+  protected readonly filteredTodayOrders = computed(() => {
+    const term = this.searchTerm().toLowerCase();
+    const status = this.filterStatus();
+    return this.orders()
+      .filter(o => o.date === this.todayStr)
+      .filter(o => {
+        const matchesTerm = o.orderNumber.toLowerCase().includes(term) || o.client.toLowerCase().includes(term);
+        const matchesStatus = status === 'all' || o.status === status;
+        return matchesTerm && matchesStatus;
+      });
+  });
+
+  protected readonly filteredHistoricalOrders = computed(() => {
+    const term = this.searchTerm().toLowerCase();
+    const status = this.filterStatus();
+    return this.orders()
+      .filter(o => o.date !== this.todayStr)
+      .filter(o => this.matchesDateRange(o))
+      .filter(o => {
+        const matchesTerm = o.orderNumber.toLowerCase().includes(term) || o.client.toLowerCase().includes(term);
+        const matchesStatus = status === 'all' || o.status === status;
+        return matchesTerm && matchesStatus;
+      });
+  });
+
+  protected readonly sortedTodayOrders = computed(() =>
+    this.sortOrders(this.filteredTodayOrders()),
+  );
+
+  protected readonly sortedHistoricalOrders = computed(() =>
+    this.sortOrders(this.filteredHistoricalOrders()),
+  );
 
   protected readonly formBusinessLineId = signal<number | null>(null);
   protected readonly blOptions = computed<SelectOption[]>(() =>
@@ -476,6 +607,63 @@ export class OrdersView implements OnInit {
   protected selectFilterStatus(value: string): void {
     this.filterStatus.set(value);
     this.closeFilterModal();
+  }
+
+  protected toggleDatePicker(): void {
+    this.isDatePickerOpen.update(v => !v);
+  }
+
+  protected setDatePreset(preset: string): void {
+    const today = new Date();
+    const iso = (d: Date) => localIsoDate(d);
+    switch (preset) {
+      case 'today':
+        this.dateFrom.set(iso(today));
+        this.dateTo.set(iso(today));
+        break;
+      case 'yesterday': {
+        const y = new Date(today);
+        y.setDate(y.getDate() - 1);
+        this.dateFrom.set(iso(y));
+        this.dateTo.set(iso(y));
+        break;
+      }
+      case 'last7': {
+        const d = new Date(today);
+        d.setDate(d.getDate() - 6);
+        this.dateFrom.set(iso(d));
+        this.dateTo.set(iso(today));
+        break;
+      }
+      case 'last30': {
+        const d = new Date(today);
+        d.setDate(d.getDate() - 29);
+        this.dateFrom.set(iso(d));
+        this.dateTo.set(iso(today));
+        break;
+      }
+      case 'thisMonth':
+        this.dateFrom.set(iso(new Date(today.getFullYear(), today.getMonth(), 1)));
+        this.dateTo.set(iso(today));
+        break;
+      case 'lastMonth': {
+        const first = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+        const last = new Date(today.getFullYear(), today.getMonth(), 0);
+        this.dateFrom.set(iso(first));
+        this.dateTo.set(iso(last));
+        break;
+      }
+    }
+    this.activeDatePreset.set(preset);
+    this.isDatePickerOpen.set(false);
+  }
+
+  protected clearDateFilter(): void {
+    const range = OrdersView.initialLast7();
+    this.dateFrom.set(range.from);
+    this.dateTo.set(range.to);
+    this.activeDatePreset.set('last7');
+    this.isDatePickerOpen.set(false);
   }
 
   protected openCreateModal(): void {

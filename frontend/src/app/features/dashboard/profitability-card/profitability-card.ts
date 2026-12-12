@@ -195,8 +195,10 @@ export class ProfitabilityCard {
 
     const products = this.products();
     const productPriceMap = new Map<string, number>();
+    const productPriceById = new Map<number, number>();
     for (const p of products) {
       productPriceMap.set(p.name, p.purchasePrice ?? p.unitPrice);
+      productPriceById.set(Number(p.id), p.purchasePrice ?? p.unitPrice);
     }
     const salesForRestock = filteredSales !== null
       ? (filteredSales ?? [])
@@ -205,12 +207,37 @@ export class ProfitabilityCard {
         : period === 'yesterday'
           ? historicalSales.filter(s => s.date === yesterdayIso)
           : [...todaySales, ...historicalSales];
-    const replacementCost = salesForRestock
+    const salesReplacementCost = salesForRestock
       .filter((s) => s.status !== 'Reembolsado')
       .reduce((sum, s) => {
         const currentCost = productPriceMap.get(s.product) ?? s.costUnitPrice ?? 0;
         return sum + currentCost * s.quantity;
       }, 0);
+
+    const ordersForRestock = filteredOrders !== null
+      ? (filteredOrders ?? [])
+      : period === 'today'
+        ? orders.filter(o => o.date === todayIso)
+        : period === 'yesterday'
+          ? orders.filter(o => o.date === yesterdayIso)
+          : period === 'week'
+            ? orders.filter(o => o.date >= weekAgoIso)
+            : orders.filter(o => o.date >= monthStartIso);
+    const ordersReplacementCost = ordersForRestock
+      .filter(o => o.status !== 'CANCELLED')
+      .reduce((sum, o) => {
+        if (o.items && o.items.length > 0) {
+          return sum + o.items.reduce((s, i) => {
+            const cost = productPriceById.get(i.productId) ?? i.costUnitPrice ?? Math.round(i.unitPrice * 0.6);
+            return s + cost * i.quantity;
+          }, 0);
+        }
+        const amt = o.totalAmount ?? 0;
+        const prof = o.totalProfit ?? 0;
+        return sum + Math.max(0, amt - prof);
+      }, 0);
+
+    const replacementCost = salesReplacementCost + ordersReplacementCost;
 
     const salesForTop = filteredSales !== null
       ? (filteredSales ?? [])
