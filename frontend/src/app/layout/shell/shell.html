@@ -13,10 +13,10 @@
     @if (blService.activeBusinessLine(); as bl) {
       <div class="absolute top-0 right-6 z-30 flex flex-col items-center animate-fade-in lg:hidden" style="pointer-events: none">
         <div
-          class="w-7 h-9 rounded-b-lg shadow-lg flex items-end justify-center pb-1.5 transition-colors duration-300"
+          class="w-6 h-5 rounded-b-md shadow-md flex items-end justify-center pb-1 transition-colors duration-300"
           [style.background-color]="bl.color"
         >
-          <span class="w-2.5 h-2.5 rounded-full bg-white/40 ring-1 ring-white/20"></span>
+          <span class="w-2 h-2 rounded-full bg-white/40 ring-1 ring-white/20"></span>
         </div>
       </div>
     }
