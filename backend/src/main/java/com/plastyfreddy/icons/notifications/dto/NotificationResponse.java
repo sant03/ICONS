@@ -9,5 +9,6 @@ public record NotificationResponse(
     String type,
     boolean read,
     String link,
+    String businessLineName,
     Instant createdAt
 ) {}

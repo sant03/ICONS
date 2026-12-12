@@ -40,6 +40,9 @@ public class Notification {
     @Column(length = 100)
     private String link;
 
+    @Column(name = "business_line_name", length = 100)
+    private String businessLineName;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

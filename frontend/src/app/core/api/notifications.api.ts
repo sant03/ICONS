@@ -10,6 +10,7 @@ export interface NotificationResponse {
   type: string;
   read: boolean;
   link: string | null;
+  businessLineName: string | null;
   createdAt: string;
 }
 

@@ -296,6 +296,7 @@ export interface NotificationItem {
   type: NotificationType;
   read: boolean;
   link?: string;
+  businessLineName?: string | null;
 }
 
 export type DispatchStatus = 'POR_ASIGNAR' | 'ASIGNADO' | 'EN_CAMINO' | 'ENTREGADO' | 'RECHAZADO';

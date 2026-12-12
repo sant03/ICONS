@@ -1,5 +1,6 @@
 package com.plastyfreddy.icons.notifications;
 
+import com.plastyfreddy.icons.businessline.domain.BusinessLineRepository;
 import com.plastyfreddy.icons.notifications.domain.Notification;
 import com.plastyfreddy.icons.notifications.domain.NotificationRepository;
 import com.plastyfreddy.icons.notifications.domain.NotificationType;
@@ -7,6 +8,7 @@ import com.plastyfreddy.icons.notifications.domain.PushSubscription;
 import com.plastyfreddy.icons.notifications.domain.PushSubscriptionRepository;
 import com.plastyfreddy.icons.notifications.dto.NotificationResponse;
 import com.plastyfreddy.icons.notifications.dto.PushSubscriptionRequest;
+import com.plastyfreddy.icons.shared.businessline.BusinessLineContext;
 import com.plastyfreddy.icons.shared.exception.BusinessException;
 import com.plastyfreddy.icons.shared.security.CurrentUser;
 import com.plastyfreddy.icons.shared.tenant.TenantContext;
@@ -27,6 +29,7 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final PushSubscriptionRepository pushSubscriptionRepository;
     private final PushSenderService pushSender;
+    private final BusinessLineRepository businessLineRepository;
 
     @Transactional(readOnly = true)
     public Page<NotificationResponse> list(String filter, Pageable pageable) {
@@ -82,6 +85,14 @@ public class NotificationService {
     @Transactional
     public void send(Long tenantId, Long userId, NotificationType type,
                      String title, String description, String link) {
+        Long blId = BusinessLineContext.get();
+        String blName = null;
+        if (blId != null) {
+            blName = businessLineRepository.findByIdAndTenantIdAndDeletedAtIsNull(blId, tenantId)
+                .map(bl -> bl.getName())
+                .orElse(null);
+        }
+
         Notification notification = Notification.builder()
             .tenantId(tenantId)
             .userId(userId)
@@ -89,6 +100,7 @@ public class NotificationService {
             .description(description)
             .type(type.name().toLowerCase())
             .link(link)
+            .businessLineName(blName)
             .build();
         notificationRepository.save(notification);
 
@@ -126,7 +138,7 @@ public class NotificationService {
     private NotificationResponse toResponse(Notification n) {
         return new NotificationResponse(
             n.getId(), n.getTitle(), n.getDescription(),
-            n.getType(), n.isRead(), n.getLink(), n.getCreatedAt()
+            n.getType(), n.isRead(), n.getLink(), n.getBusinessLineName(), n.getCreatedAt()
         );
     }
 }

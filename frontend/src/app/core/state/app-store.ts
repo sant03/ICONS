@@ -238,6 +238,7 @@ export class AppStore {
       type: (res.type as NotificationType) || 'system',
       read: res.read,
       link: res.link ?? undefined,
+      businessLineName: res.businessLineName,
     };
   }
 

@@ -204,6 +204,11 @@
                 <p class="text-xs font-bold text-[var(--text-primary)] truncate">
                   {{ item.title }}
                 </p>
+                @if (item.businessLineName) {
+                  <span class="shrink-0 px-1.5 py-0.5 rounded-md bg-violet-500/10 text-violet-500 text-[9px] font-bold border border-violet-500/20 leading-none">
+                    {{ item.businessLineName }}
+                  </span>
+                }
               </div>
 
               <p class="text-[11px] text-[var(--text-secondary)] mt-1 line-clamp-2 leading-relaxed">
