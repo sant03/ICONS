@@ -11,7 +11,7 @@
   <div class="flex-1 min-h-0 flex overflow-hidden relative">
     <!-- Active Business Line Flag -->
     @if (blService.activeBusinessLine(); as bl) {
-      <div class="absolute top-0 right-6 z-30 flex flex-col items-center animate-fade-in" style="pointer-events: none">
+      <div class="absolute top-0 right-6 z-30 flex flex-col items-center animate-fade-in lg:hidden" style="pointer-events: none">
         <div
           class="w-7 h-9 rounded-b-lg shadow-lg flex items-end justify-center pb-1.5 transition-colors duration-300"
           [style.background-color]="bl.color"
