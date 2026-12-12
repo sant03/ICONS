@@ -56,7 +56,7 @@ import { ToastItem, ToastNotificationService } from '../../../core/services/toas
     }
   `,
   template: `
-    <div class="fixed bottom-4 right-4 z-[70] flex flex-col-reverse gap-3 w-[380px] max-w-[calc(100vw-2rem)] pointer-events-none">
+    <div class="fixed bottom-4 right-4 z-[70] flex flex-col-reverse gap-3 w-[380px] max-w-[calc(100vw-2rem)] pointer-events-none fab-aware">
       @for (toast of toastService.toasts(); track toast.id) {
         <div
           [class]="
