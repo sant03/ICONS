@@ -7,16 +7,19 @@
 >
   <app-header class="block shrink-0 relative z-40 w-full" />
 
-  <!-- Active Business Line Color Strip -->
-  @if (blService.activeBusinessLine(); as bl) {
-    <div
-      class="shrink-0 h-[3px] w-full transition-colors duration-300"
-      [style.background-color]="bl.color"
-    ></div>
-  }
-
   <!-- Main Workspace with Sidebar & Content Area -->
   <div class="flex-1 min-h-0 flex overflow-hidden relative">
+    <!-- Active Business Line Flag -->
+    @if (blService.activeBusinessLine(); as bl) {
+      <div class="absolute top-0 right-6 z-30 flex flex-col items-center animate-fade-in" style="pointer-events: none">
+        <div
+          class="w-7 h-9 rounded-b-lg shadow-lg flex items-end justify-center pb-1.5 transition-colors duration-300"
+          [style.background-color]="bl.color"
+        >
+          <span class="w-2.5 h-2.5 rounded-full bg-white/40 ring-1 ring-white/20"></span>
+        </div>
+      </div>
+    }
     <!-- Mobile Sidebar Backdrop Overlay -->
     @if (store.sidebarOpen()) {
       <div
