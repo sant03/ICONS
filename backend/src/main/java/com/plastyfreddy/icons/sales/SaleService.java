@@ -49,10 +49,10 @@ public class SaleService {
         } else if (search != null && !search.isBlank()) {
             page = saleRepository.searchByTenantIdAndBusinessLine(tenantId, blId, search.trim(), pageable);
         } else if (customerId != null) {
-            page = saleRepository.findByTenantIdAndCustomerId(tenantId, customerId, pageable);
+            page = saleRepository.findByTenantIdAndBusinessLineAndCustomerId(tenantId, blId, customerId, pageable);
         } else if (paymentStatus != null) {
-            page = saleRepository.findByTenantIdAndPaymentStatus(
-                tenantId, PaymentStatus.valueOf(paymentStatus), pageable);
+            page = saleRepository.findByTenantIdAndBusinessLineAndPaymentStatus(
+                tenantId, blId, PaymentStatus.valueOf(paymentStatus), pageable);
         } else {
             page = saleRepository.findByTenantIdAndBusinessLine(tenantId, blId, pageable);
         }

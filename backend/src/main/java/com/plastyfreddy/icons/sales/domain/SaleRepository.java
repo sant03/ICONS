@@ -33,7 +33,17 @@ public interface SaleRepository extends JpaRepository<Sale, Long> {
 
     Page<Sale> findByTenantIdAndCustomerId(Long tenantId, Long customerId, Pageable pageable);
 
+    @Query("SELECT s FROM Sale s WHERE s.tenantId = :tenantId " +
+           "AND (:blId IS NULL OR s.businessLineId = :blId) " +
+           "AND s.customerId = :customerId ORDER BY s.date DESC, s.createdAt DESC")
+    Page<Sale> findByTenantIdAndBusinessLineAndCustomerId(Long tenantId, Long blId, Long customerId, Pageable pageable);
+
     Page<Sale> findByTenantIdAndPaymentStatus(Long tenantId, PaymentStatus paymentStatus, Pageable pageable);
+
+    @Query("SELECT s FROM Sale s WHERE s.tenantId = :tenantId " +
+           "AND (:blId IS NULL OR s.businessLineId = :blId) " +
+           "AND s.paymentStatus = :paymentStatus ORDER BY s.date DESC, s.createdAt DESC")
+    Page<Sale> findByTenantIdAndBusinessLineAndPaymentStatus(Long tenantId, Long blId, PaymentStatus paymentStatus, Pageable pageable);
 
     @Query("SELECT s FROM Sale s WHERE s.tenantId = :tenantId " +
            "AND s.date BETWEEN :from AND :to ORDER BY s.date DESC, s.createdAt DESC")

@@ -43,11 +43,11 @@ public class CustomerOrderService {
 
         Page<CustomerOrder> page;
         if (from != null && to != null) {
-            page = orderRepository.findByTenantIdAndDateBetween(tenantId, from, to, pageable);
+            page = orderRepository.findByTenantIdAndBusinessLineAndDateBetween(tenantId, blId, from, to, pageable);
         } else if (search != null && !search.isBlank()) {
             page = orderRepository.searchByTenantIdAndBusinessLine(tenantId, blId, search.trim(), pageable);
         } else if (status != null) {
-            page = orderRepository.findByTenantIdAndStatus(tenantId, status, pageable);
+            page = orderRepository.findByTenantIdAndBusinessLineAndStatus(tenantId, blId, status, pageable);
         } else {
             page = orderRepository.findByTenantIdAndBusinessLine(tenantId, blId, pageable);
         }

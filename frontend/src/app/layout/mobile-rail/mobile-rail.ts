@@ -9,7 +9,7 @@ import { MobileRailService } from '../../core/services/mobile-rail.service';
   template: `
     @if (rail.enabled() && rail.items().length > 0) {
       <nav
-        class="fixed bottom-0 inset-x-0 z-50 lg:hidden"
+        class="fixed bottom-0 inset-x-0 z-30 lg:hidden"
         [class.pointer-events-none]="store.sidebarOpen()"
         [class.opacity-0]="store.sidebarOpen()"
         [class.translate-y-full]="store.sidebarOpen()"
