@@ -7,6 +7,14 @@
 >
   <app-header class="block shrink-0 relative z-40 w-full" />
 
+  <!-- Active Business Line Color Strip -->
+  @if (blService.activeBusinessLine(); as bl) {
+    <div
+      class="shrink-0 h-[3px] w-full transition-colors duration-300"
+      [style.background-color]="bl.color"
+    ></div>
+  }
+
   <!-- Main Workspace with Sidebar & Content Area -->
   <div class="flex-1 min-h-0 flex overflow-hidden relative">
     <!-- Mobile Sidebar Backdrop Overlay -->

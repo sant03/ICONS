@@ -1,6 +1,7 @@
 import { Component, DestroyRef, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AppStore } from '../../core/state/app-store';
+import { BusinessLineService } from '../../core/services/business-line.service';
 import { Header } from '../header/header';
 import { Sidebar } from '../sidebar/sidebar';
 import { NewSaleModal } from '../../features/sales/new-sale-modal';
@@ -15,6 +16,7 @@ import { MobileRail } from '../mobile-rail/mobile-rail';
 })
 export class Shell {
   protected readonly store = inject(AppStore);
+  protected readonly blService = inject(BusinessLineService);
   private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
