@@ -203,7 +203,7 @@
       <div class="relative">
         <button
           type="button"
-          title="Filtrar por estado"
+          title="Filtrar por estado de pago"
           (click)="toggleFilterModal()"
           [class]="'relative z-30 p-2 rounded-xl border transition-colors cursor-pointer ' + (isFilterModalOpen() || filterStatus() !== 'all' ? 'bg-cyan-500/10 border-cyan-500 text-cyan-500' : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-primary)] hover:border-cyan-500')"
         >
@@ -216,7 +216,7 @@
             [class.animate-dropdown-in]="!filterModalAnimatingOut()"
             [class.animate-dropdown-out]="filterModalAnimatingOut()"
           >
-            <p class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Filtrar por estado</p>
+            <p class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Filtrar por estado de pago</p>
             @for (opt of filterStatusOptions; track opt.value) {
               <button
                 type="button"

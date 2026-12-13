@@ -153,9 +153,9 @@ export class SalesView implements OnInit {
   protected readonly filterModalAnimatingOut = signal(false);
   protected readonly filterStatusOptions: { value: string; label: string }[] = [
     { value: 'all', label: 'Todos' },
-    { value: 'Completado', label: 'Completado' },
-    { value: 'Pendiente', label: 'Pendiente' },
-    { value: 'Reembolsado', label: 'Reembolsado' },
+    { value: 'Pagado', label: 'Pagado' },
+    { value: 'Parcial', label: 'Abono' },
+    { value: 'Debe', label: 'Debe' },
   ];
   protected readonly editForm = signal<SaleRecord | null>(null);
   protected readonly editVariantId = signal<EditPriceVariantId>('base');
@@ -477,7 +477,7 @@ export class SalesView implements OnInit {
       .filter((s) => s.date === this.todayStr)
       .filter((s) => this.matchesDateRange(s))
       .filter((s) => this.matchesSearch(s, term))
-      .filter((s) => status === 'all' || s.status === status);
+      .filter((s) => status === 'all' || s.paymentStatus === status);
   });
 
   protected readonly filteredHistoricalSales = computed(() => {
@@ -487,7 +487,7 @@ export class SalesView implements OnInit {
       .filter((s) => s.date !== this.todayStr)
       .filter((s) => this.matchesDateRange(s))
       .filter((s) => this.matchesSearch(s, term))
-      .filter((s) => status === 'all' || s.status === status);
+      .filter((s) => status === 'all' || s.paymentStatus === status);
   });
 
   protected readonly sortedTodaySales = computed(() =>
