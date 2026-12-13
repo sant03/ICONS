@@ -1,0 +1,85 @@
+@if (blService.hasBusinessLines()) {
+  @let active = blService.activeBusinessLine();
+  <div class="absolute top-0 right-5 z-50 flex flex-col items-center lg:hidden">
+    <!-- Grab handle: tap or swipe down to open the business line menu -->
+    <button
+      type="button"
+      appSwipeDismiss
+      direction="down"
+      [dismissThreshold]="14"
+      (dismiss)="openMenu()"
+      (click)="toggleMenu()"
+      [attr.aria-expanded]="menuOpen()"
+      [attr.aria-label]="active ? 'Cambiar línea de negocio: ' + active.name : 'Cambiar línea de negocio'"
+      title="Desliza hacia abajo para cambiar de línea de negocio"
+      class="relative -mt-2 flex cursor-grab flex-col items-center p-2 active:cursor-grabbing"
+    >
+      <span
+        class="flex h-6 w-8 items-end justify-center rounded-b-lg pb-1 shadow-md transition-colors duration-300"
+        [style.background-color]="active?.color || '#64748b'"
+      >
+        <span class="h-2 w-2 rounded-full bg-white/40 ring-1 ring-white/20"></span>
+      </span>
+      <span class="mt-0.5 h-0.5 w-3 rounded-full bg-[var(--text-muted)]/40"></span>
+    </button>
+
+    @if (menuOpen()) {
+      <div class="fixed inset-0 z-40 cursor-default" (click)="closeMenu()" aria-hidden="true"></div>
+
+      <div
+        class="absolute right-0 top-full z-50 mt-1 w-[min(88vw,20rem)] rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 shadow-2xl animate-dropdown-in"
+      >
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            Línea de negocio
+          </p>
+          <span class="text-[10px] text-[var(--text-muted)]">Desliza ↓</span>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          @if (allowAll()) {
+            <button
+              type="button"
+              (click)="select(null)"
+              [class]="
+                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ' +
+                (blService.activeBusinessLineId() === null
+                  ? 'border-cyan-500 bg-cyan-500/10 text-[var(--text-primary)]'
+                  : 'border-[var(--border-color)] bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:border-cyan-500/60')
+              "
+            >
+              <svg lucideBuilding2 class="h-3 w-3 text-[var(--text-muted)]"></svg>
+              <span>Todas</span>
+              @if (blService.activeBusinessLineId() === null) {
+                <svg lucideCheck class="h-3 w-3 text-cyan-500"></svg>
+              }
+            </button>
+          }
+
+          @for (line of blService.businessLines(); track line.id) {
+            @let isActive = blService.activeBusinessLineId() === line.id;
+            <button
+              type="button"
+              (click)="select(line.id)"
+              [class]="
+                'inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ' +
+                (isActive
+                  ? 'border-cyan-500 bg-cyan-500/10 text-[var(--text-primary)]'
+                  : 'border-[var(--border-color)] bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:border-cyan-500/60')
+              "
+            >
+              <span
+                class="h-2.5 w-2.5 shrink-0 rounded-full"
+                [style.background-color]="line.color || '#64748b'"
+              ></span>
+              <span class="truncate">{{ line.name }}</span>
+              @if (isActive) {
+                <svg lucideCheck class="h-3 w-3 shrink-0 text-cyan-500"></svg>
+              }
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+}
