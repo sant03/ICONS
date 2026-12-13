@@ -137,8 +137,13 @@
     }
   </div>
 
+  <!-- Click-outside backdrop for the status filter popover -->
+  @if (isFilterModalOpen()) {
+    <div class="fixed inset-0 z-20" (click)="closeFilterModal()"></div>
+  }
+
   <!-- Filter and Search Bar -->
-  <div class="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm flex flex-col lg:flex-row items-center justify-between gap-4 animate-fade-down stagger-2">
+  <div class="relative z-30 p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm flex flex-col lg:flex-row items-center justify-between gap-4 animate-fade-down stagger-2">
     <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
       <!-- Date Picker Button -->
       <button
@@ -193,6 +198,37 @@
       >
         <svg lucideArrowUpDown class="w-3.5 h-3.5 text-cyan-500"></svg>
       </button>
+
+      <!-- Filter Popover -->
+      <div class="relative">
+        <button
+          type="button"
+          title="Filtrar por estado"
+          (click)="toggleFilterModal()"
+          [class]="'relative z-30 p-2 rounded-xl border transition-colors cursor-pointer ' + (isFilterModalOpen() || filterStatus() !== 'all' ? 'bg-cyan-500/10 border-cyan-500 text-cyan-500' : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-primary)] hover:border-cyan-500')"
+        >
+          <svg lucideFilter [class]="'w-3.5 h-3.5 ' + (isFilterModalOpen() || filterStatus() !== 'all' ? 'text-cyan-500' : 'text-[var(--text-muted)]')"></svg>
+        </button>
+
+        @if (isFilterModalOpen()) {
+          <div
+            class="absolute right-0 top-full mt-2 z-50 bg-[var(--bg-card)] opacity-100 border border-[var(--border-color)] rounded-xl shadow-xl p-2 space-y-1 min-w-[180px]"
+            [class.animate-dropdown-in]="!filterModalAnimatingOut()"
+            [class.animate-dropdown-out]="filterModalAnimatingOut()"
+          >
+            <p class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Filtrar por estado</p>
+            @for (opt of filterStatusOptions; track opt.value) {
+              <button
+                type="button"
+                (click)="selectFilterStatus(opt.value)"
+                [class]="'w-full text-left px-3 py-1.5 text-xs rounded-lg cursor-pointer transition-colors ' + (filterStatus() === opt.value ? 'bg-cyan-500/10 text-cyan-500 font-semibold' : 'text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]')"
+              >
+                {{ opt.label }}
+              </button>
+            }
+          </div>
+        }
+      </div>
     </div>
   </div>
 
@@ -250,7 +286,7 @@
       </p>
       <button
         type="button"
-        (click)="searchTerm.set('')"
+        (click)="searchTerm.set(''); filterStatus.set('all')"
         class="mt-5 px-4 py-2 rounded-xl bg-[var(--bg-tertiary)] hover:bg-[var(--border-color)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] flex items-center gap-2 transition-colors cursor-pointer"
       >
         <svg lucideRotateCcw class="w-3.5 h-3.5 text-cyan-500"></svg>

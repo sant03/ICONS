@@ -18,6 +18,7 @@ import {
   LucideDollarSign,
   LucideDownload,
   LucideEdit,
+  LucideFilter,
   LucideFolderPlus,
   LucideLayers,
   LucidePlus,
@@ -78,6 +79,7 @@ function localIsoDate(d: Date = new Date()): string {
     LucideDollarSign,
     LucideDownload,
     LucideEdit,
+    LucideFilter,
     LucideFolderPlus,
     LucideLayers,
     LucidePlus,
@@ -146,6 +148,15 @@ export class SalesView implements OnInit {
   protected readonly selectedSaleIds = signal<string[]>([]);
   protected readonly sortOption = signal<SortOption>('date_desc');
   protected readonly isSortModalOpen = signal(false);
+  protected readonly filterStatus = signal<string>('all');
+  protected readonly isFilterModalOpen = signal(false);
+  protected readonly filterModalAnimatingOut = signal(false);
+  protected readonly filterStatusOptions: { value: string; label: string }[] = [
+    { value: 'all', label: 'Todos' },
+    { value: 'Completado', label: 'Completado' },
+    { value: 'Pendiente', label: 'Pendiente' },
+    { value: 'Reembolsado', label: 'Reembolsado' },
+  ];
   protected readonly editForm = signal<SaleRecord | null>(null);
   protected readonly editVariantId = signal<EditPriceVariantId>('base');
   protected readonly editSelectedCustomVariantLabel = signal<string | null>(null);
@@ -418,6 +429,29 @@ export class SalesView implements OnInit {
     this.isDatePickerOpen.set(false);
   }
 
+  protected toggleFilterModal(): void {
+    if (this.isFilterModalOpen()) {
+      this.closeFilterModal();
+    } else {
+      this.filterModalAnimatingOut.set(false);
+      this.isFilterModalOpen.set(true);
+    }
+  }
+
+  protected closeFilterModal(): void {
+    if (!this.isFilterModalOpen() || this.filterModalAnimatingOut()) return;
+    this.filterModalAnimatingOut.set(true);
+    setTimeout(() => {
+      this.isFilterModalOpen.set(false);
+      this.filterModalAnimatingOut.set(false);
+    }, 180);
+  }
+
+  protected selectFilterStatus(value: string): void {
+    this.filterStatus.set(value);
+    this.closeFilterModal();
+  }
+
   private matchesDateRange(s: SaleRecord): boolean {
     const from = this.dateFrom();
     const to = this.dateTo();
@@ -438,18 +472,22 @@ export class SalesView implements OnInit {
 
   protected readonly filteredTodaySales = computed(() => {
     const term = this.searchTerm().toLowerCase();
+    const status = this.filterStatus();
     return this.allSales()
       .filter((s) => s.date === this.todayStr)
       .filter((s) => this.matchesDateRange(s))
-      .filter((s) => this.matchesSearch(s, term));
+      .filter((s) => this.matchesSearch(s, term))
+      .filter((s) => status === 'all' || s.status === status);
   });
 
   protected readonly filteredHistoricalSales = computed(() => {
     const term = this.searchTerm().toLowerCase();
+    const status = this.filterStatus();
     return this.allSales()
       .filter((s) => s.date !== this.todayStr)
       .filter((s) => this.matchesDateRange(s))
-      .filter((s) => this.matchesSearch(s, term));
+      .filter((s) => this.matchesSearch(s, term))
+      .filter((s) => status === 'all' || s.status === status);
   });
 
   protected readonly sortedTodaySales = computed(() =>
