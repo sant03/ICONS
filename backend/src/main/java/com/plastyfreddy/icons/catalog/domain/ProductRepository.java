@@ -59,6 +59,13 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
            nativeQuery = true)
     int findMaxCodeNumberByPrefix(Long tenantId, String prefix);
 
-    @Query("SELECT p FROM Product p WHERE p.tenantId = :tenantId AND p.deletedAt IS NULL AND p.stock <= p.minStock")
+    /**
+     * Products that need replenishment. Linked unit variants (Und linked to a
+     * Pqt) are excluded: their stock comes from opening packages, so they must
+     * never trigger or inflate automatic purchase orders.
+     */
+    @Query("SELECT p FROM Product p WHERE p.tenantId = :tenantId AND p.deletedAt IS NULL " +
+           "AND p.stock <= p.minStock " +
+           "AND (p.linkedProductId IS NULL OR p.unitsPerPackage IS NOT NULL)")
     List<Product> findLowStockByTenantId(Long tenantId);
 }

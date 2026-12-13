@@ -243,6 +243,15 @@ public class ScheduledOrderExecutionService {
 
     // ── Generación de la orden ────────────────────────────────
 
+    /**
+     * The unit side of a package/unit link (Und linked to a Pqt) is replenished
+     * by opening packages, never by buying it. Entering it in an order would
+     * duplicate cost and stock.
+     */
+    private boolean isLinkedUnitVariant(Product product) {
+        return product.getLinkedProductId() != null && product.getUnitsPerPackage() == null;
+    }
+
     private List<ItemDraft> buildItems(ScheduledOrderRule rule, Long tenantId, PurchaseOrder template) {
         boolean stockDriven = isStockDriven(rule);
 
@@ -254,6 +263,11 @@ public class ScheduledOrderExecutionService {
                     .orElse(null);
                 if (product == null) {
                     continue; // producto eliminado: no se puede volver a comprar
+                }
+                // Las unidades vinculadas a un paquete se reponen abriendo
+                // paquetes, no comprándolas: nunca entran a una orden.
+                if (isLinkedUnitVariant(product)) {
+                    continue;
                 }
                 if (stockDriven && product.getStock() > product.getMinStock()) {
                     continue;
@@ -284,6 +298,9 @@ public class ScheduledOrderExecutionService {
 
         List<ItemDraft> drafts = new ArrayList<>();
         for (Product product : lowStock) {
+            if (isLinkedUnitVariant(product)) {
+                continue;
+            }
             int deficit = Math.max(product.getMinPurchase() - product.getStock(), 1);
             drafts.add(new ItemDraft(
                 product.getId(),

@@ -721,8 +721,18 @@ export class ProductsView implements OnInit, AfterViewInit {
     });
   }
 
+  /**
+   * The unit side of a package/unit link (e.g. "X (Und)" linked to "X (Pqt)")
+   * is not stocked on its own: its units come from opening packages. Counting
+   * it in the inventory report duplicates stock and inflates replenishment
+   * costs, so the report only considers the package side.
+   */
+  private isLinkedUnitVariant(product: ProductCatalogItem): boolean {
+    return product.linkedProductId != null && product.unitsPerPackage == null;
+  }
+
   protected downloadInventoryPdf(): void {
-    const products = this.products();
+    const products = this.products().filter((p) => !this.isLinkedUnitVariant(p));
     if (products.length === 0) return;
 
     const now = new Date();
@@ -876,6 +886,7 @@ export class ProductsView implements OnInit, AfterViewInit {
 
   <div style="margin-top:24px;text-align:center;font-size:9px;color:#9ca3af;border-top:1px dashed #d1d5db;padding-top:10px">
     Documento generado por ICONS · ${now.toLocaleDateString('es-CO')} ${now.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}
+    <div style="margin-top:4px">Las variantes de unidad vinculadas a un paquete no se incluyen: su stock se obtiene abriendo paquetes.</div>
   </div>
 </body></html>`;
 
