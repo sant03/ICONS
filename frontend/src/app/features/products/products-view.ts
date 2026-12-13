@@ -16,6 +16,7 @@ import {
   LucideCheckCircle,
   LucideDollarSign,
   LucideEdit,
+  LucideFileDown,
   LucideFolderPlus,
   LucideImage,
   LucideLink,
@@ -62,6 +63,7 @@ import { SelectOption } from '../../shared/ui/custom-select/custom-select';
     LucideCheckCircle,
     LucideDollarSign,
     LucideEdit,
+    LucideFileDown,
     LucideFolderPlus,
     LucideImage,
     LucideLink,
@@ -717,6 +719,185 @@ export class ProductsView implements OnInit, AfterViewInit {
       },
       error: (err) => this.showToast(err?.error?.detail ?? 'Error al eliminar producto', 'error'),
     });
+  }
+
+  protected downloadInventoryPdf(): void {
+    const products = this.products();
+    if (products.length === 0) return;
+
+    const now = new Date();
+    const dateLabel = now.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const lineName = this.blService.activeBusinessLine()?.name ?? 'Todas las líneas de negocio';
+
+    const groups = new Map<string, ProductCatalogItem[]>();
+    for (const product of products) {
+      const category = product.category?.trim() || 'Sin categoría';
+      const bucket = groups.get(category);
+      if (bucket) bucket.push(product);
+      else groups.set(category, [product]);
+    }
+
+    const knownCategories = this.categoryNames();
+    const orderedCategories = [
+      ...knownCategories.filter((name) => groups.has(name)),
+      ...[...groups.keys()]
+        .filter((name) => !knownCategories.includes(name))
+        .sort((a, b) => a.localeCompare(b)),
+    ];
+
+    const statusLabel = (product: ProductCatalogItem): string =>
+      product.status === 'OUT_OF_STOCK' ? 'Agotado'
+        : product.status === 'LOW_STOCK' ? 'Stock bajo'
+        : 'Disponible';
+
+    const statusColor = (product: ProductCatalogItem): string =>
+      product.status === 'OUT_OF_STOCK' ? '#dc2626'
+        : product.status === 'LOW_STOCK' ? '#d97706'
+        : '#059669';
+
+    const thStyle = 'padding:6px 8px;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#9ca3af;border-bottom:2px solid #e5e7eb;text-align:left';
+    const tdStyle = 'padding:5px 8px;border-bottom:1px solid #e5e7eb;font-size:9px;color:#374151';
+
+    let totalProducts = 0;
+    let productsToReplenish = 0;
+    let totalMissing = 0;
+    let totalReplenishmentCost = 0;
+    let totalInventoryValue = 0;
+
+    const sectionsHtml = orderedCategories.map((category) => {
+      const items = [...(groups.get(category) ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+
+      let categoryMissing = 0;
+      let categoryReplenishmentCost = 0;
+      let categoryInventoryValue = 0;
+
+      const rows = items.map((product) => {
+        const missing = Math.max(0, product.minPurchase - product.stock);
+        const replenishmentCost = missing * product.purchasePrice;
+        const inventoryValue = product.stock * product.purchasePrice;
+
+        categoryMissing += missing;
+        categoryReplenishmentCost += replenishmentCost;
+        categoryInventoryValue += inventoryValue;
+        if (missing > 0) productsToReplenish += 1;
+
+        return `
+          <tr>
+            <td style="${tdStyle};font-family:monospace;font-weight:700;color:#06b6d4">${this.escapeHtml(product.code)}</td>
+            <td style="${tdStyle};font-weight:600;color:#1f2937">${this.escapeHtml(product.name)}</td>
+            <td style="${tdStyle};text-align:center">${this.escapeHtml(product.unit)}</td>
+            <td style="${tdStyle};text-align:right;font-family:monospace;font-weight:700">${product.stock}</td>
+            <td style="${tdStyle};text-align:right;font-family:monospace">${product.minPurchase}</td>
+            <td style="${tdStyle};text-align:right;font-family:monospace">${product.minStock}</td>
+            <td style="${tdStyle};text-align:right;font-family:monospace;font-weight:700;color:${missing > 0 ? '#dc2626' : '#059669'}">${missing}</td>
+            <td style="${tdStyle};text-align:right;font-family:monospace">${this.formatMoney(product.purchasePrice)}</td>
+            <td style="${tdStyle};text-align:right;font-family:monospace;font-weight:700;color:${replenishmentCost > 0 ? '#dc2626' : '#6b7280'}">${this.formatMoney(replenishmentCost)}</td>
+            <td style="${tdStyle};text-align:center;font-weight:700;color:${statusColor(product)}">${statusLabel(product)}</td>
+          </tr>`;
+      }).join('');
+
+      totalProducts += items.length;
+      totalMissing += categoryMissing;
+      totalReplenishmentCost += categoryReplenishmentCost;
+      totalInventoryValue += categoryInventoryValue;
+
+      return `
+        <div style="margin-bottom:16px;page-break-inside:avoid">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+            <div style="font-size:11px;font-weight:700;color:#1f2937">${this.escapeHtml(category)} <span style="font-weight:500;color:#06b6d4;font-size:9px">(${items.length} producto${items.length === 1 ? '' : 's'})</span></div>
+            <div style="font-size:9px;color:#6b7280">Faltante: <strong style="color:#dc2626">${categoryMissing}</strong> · Reposición: <strong style="color:#dc2626">${this.formatMoney(categoryReplenishmentCost)}</strong></div>
+          </div>
+          <table style="width:100%;border-collapse:collapse">
+            <thead><tr>
+              <th style="${thStyle}">Código</th>
+              <th style="${thStyle}">Referencia</th>
+              <th style="${thStyle};text-align:center">Unidad</th>
+              <th style="${thStyle};text-align:right">Stock actual</th>
+              <th style="${thStyle};text-align:right">Mín. compra</th>
+              <th style="${thStyle};text-align:right">Stock mín.</th>
+              <th style="${thStyle};text-align:right">Faltante</th>
+              <th style="${thStyle};text-align:right">Costo unit.</th>
+              <th style="${thStyle};text-align:right">Costo reposición</th>
+              <th style="${thStyle};text-align:center">Estado</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
+    }).join('');
+
+    const html = `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Reporte de Inventario — ${this.escapeHtml(lineName)}</title>
+<style>
+  @page { size: letter landscape; margin: 12mm 10mm; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Segoe UI',system-ui,-apple-system,sans-serif; color:#1f2937; background:#fff; }
+</style>
+</head><body>
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:14px;border-bottom:2px solid #06b6d4;margin-bottom:18px">
+    <div>
+      <div style="font-size:22px;font-weight:800;letter-spacing:-0.5px;color:#06b6d4">ICONS<span style="display:block;font-size:10px;font-weight:500;color:#6b7280;letter-spacing:1px;text-transform:uppercase;margin-top:2px">Sistema de Gestión</span></div>
+    </div>
+    <div style="text-align:right">
+      <h1 style="font-size:14px;font-weight:700;color:#111827;margin-bottom:2px">Reporte de Inventario</h1>
+      <div style="font-size:10px;color:#374151;font-weight:600;margin-top:4px">Línea de negocio: ${this.escapeHtml(lineName)}</div>
+      <div style="font-size:10px;color:#6b7280;font-family:monospace;margin-top:2px">${dateLabel}</div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:10px;margin-bottom:18px">
+    <div style="flex:1;padding:10px 14px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px">
+      <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Total Productos</div>
+      <div style="font-size:18px;font-weight:800;font-family:monospace;color:#06b6d4">${totalProducts}</div>
+      <div style="font-size:9px;color:#6b7280;margin-top:2px">En ${orderedCategories.length} categoría${orderedCategories.length === 1 ? '' : 's'}</div>
+    </div>
+    <div style="flex:1;padding:10px 14px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px">
+      <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Productos a Reponer</div>
+      <div style="font-size:18px;font-weight:800;font-family:monospace;color:#d97706">${productsToReplenish}</div>
+      <div style="font-size:9px;color:#6b7280;margin-top:2px">Por debajo del mínimo de compra</div>
+    </div>
+    <div style="flex:1;padding:10px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px">
+      <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Unidades Faltantes</div>
+      <div style="font-size:18px;font-weight:800;font-family:monospace;color:#dc2626">${totalMissing}</div>
+      <div style="font-size:9px;color:#6b7280;margin-top:2px">Para completar mínimos de compra</div>
+    </div>
+    <div style="flex:1;padding:10px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px">
+      <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Costo de Reposición</div>
+      <div style="font-size:18px;font-weight:800;font-family:monospace;color:#dc2626">${this.formatMoney(totalReplenishmentCost)}</div>
+      <div style="font-size:9px;color:#6b7280;margin-top:2px">Inversión para completar mínimos</div>
+    </div>
+    <div style="flex:1;padding:10px 14px;background:#f0fdfa;border:1px solid #ccfbf1;border-radius:8px">
+      <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:3px">Valor del Inventario</div>
+      <div style="font-size:18px;font-weight:800;font-family:monospace;color:#059669">${this.formatMoney(totalInventoryValue)}</div>
+      <div style="font-size:9px;color:#6b7280;margin-top:2px">Stock actual × costo unitario</div>
+    </div>
+  </div>
+
+  ${sectionsHtml}
+
+  <div style="margin-top:24px;text-align:center;font-size:9px;color:#9ca3af;border-top:1px dashed #d1d5db;padding-top:10px">
+    Documento generado por ICONS · ${now.toLocaleDateString('es-CO')} ${now.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}
+  </div>
+</body></html>`;
+
+    const win = window.open('', '_blank');
+    if (!win) return;
+    win.document.write(html);
+    win.document.close();
+    win.addEventListener('afterprint', () => win.close());
+    setTimeout(() => win.print(), 300);
+  }
+
+  private formatMoney(value: number): string {
+    return `$${Math.round(value).toLocaleString('es-CO')}`;
+  }
+
+  private escapeHtml(value: string): string {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   protected showToast(message: string, type: 'success' | 'error'): void {

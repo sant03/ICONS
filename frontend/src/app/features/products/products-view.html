@@ -19,6 +19,14 @@
           class="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] focus:outline-none focus:border-cyan-500 transition-colors"
         />
       </div>
+      <button
+        type="button"
+        (click)="downloadInventoryPdf()"
+        class="px-4 py-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-500 text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer hover:bg-cyan-500/20"
+      >
+        <svg lucideFileDown class="w-4 h-4"></svg>
+        <span>Descargar PDF</span>
+      </button>
       @if (canCreate()) {
         <button
           type="button"
