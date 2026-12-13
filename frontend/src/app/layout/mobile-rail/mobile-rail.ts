@@ -9,7 +9,7 @@ import { MobileRailService } from '../../core/services/mobile-rail.service';
   template: `
     @if (rail.enabled() && rail.items().length > 0) {
       <nav
-        class="fixed bottom-0 inset-x-0 z-10 lg:hidden"
+        [class]="'fixed inset-x-0 z-10 lg:hidden ' + (hasBottomFooter() ? 'bottom-[5.5rem]' : 'bottom-0')"
         [class.pointer-events-none]="store.sidebarOpen()"
         [class.opacity-0]="store.sidebarOpen()"
         [class.translate-y-full]="store.sidebarOpen()"
@@ -60,6 +60,13 @@ export class MobileRail {
   protected readonly rail = inject(MobileRailService);
 
   private readonly isVisible = computed(() => this.rail.enabled() && this.rail.items().length > 0);
+
+  /**
+   * The reconciliation view renders its own fixed footer with the
+   * "Arqueo de Caja" / "Arqueos" actions. Lift the rail above it so the
+   * footer stays visible and the rail is not hidden underneath it.
+   */
+  protected readonly hasBottomFooter = computed(() => this.store.currentView() === 'reconciliation');
 
   constructor() {
     effect(() => {

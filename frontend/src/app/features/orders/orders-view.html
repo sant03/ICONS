@@ -509,16 +509,6 @@
     </span>
   </div>
 
-  <!-- Floating Action (+) Button -->
-  @if (canCreate()) {
-    <button
-      type="button"
-      (click)="openCreateModal()"
-      class="fixed bottom-6 right-6 w-14 h-14 rounded-full bg-cyan-500 hover:bg-cyan-600 text-white shadow-2xl shadow-cyan-500/50 flex items-center justify-center transition-transform hover:scale-110 active:scale-95 cursor-pointer z-40 border-2 border-white/20 fab-aware"
-    >
-      <svg lucidePlus class="w-7 h-7"></svg>
-    </button>
-  }
 
   <!-- Modal / Mobile Bottom Drawer for creating or editing Order -->
   @if (isModalOpen()) {
@@ -1156,17 +1146,29 @@
     </div>
   }
 
-  <!-- Scroll to Top -->
-  @if (showScrollTop()) {
-    <button
-      type="button"
-      (click)="scrollToTop()"
-      aria-label="Ir arriba"
-      class="sm:hidden fixed bottom-[5.75rem] right-7 w-11 h-11 rounded-2xl bg-[var(--bg-secondary)] text-[var(--text-secondary)] shadow-lg flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer z-40 border border-[var(--border-color)] fab-aware"
-    >
-      <svg lucideArrowUp class="w-5 h-5"></svg>
-    </button>
-  }
+  <!-- Floating actions: scroll-to-top sits above the create (+) button -->
+  <div class="fixed bottom-6 right-6 z-40 flex flex-col items-center gap-3 fab-aware">
+    @if (showScrollTop()) {
+      <button
+        type="button"
+        (click)="scrollToTop()"
+        aria-label="Ir arriba"
+        class="sm:hidden w-11 h-11 rounded-2xl bg-[var(--bg-secondary)] text-[var(--text-secondary)] shadow-lg flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer border border-[var(--border-color)]"
+      >
+        <svg lucideArrowUp class="w-5 h-5"></svg>
+      </button>
+    }
+    @if (canCreate()) {
+      <button
+        type="button"
+        (click)="openCreateModal()"
+        aria-label="Nuevo Pedido"
+        class="w-14 h-14 rounded-full bg-cyan-500 hover:bg-cyan-600 text-white shadow-2xl shadow-cyan-500/50 flex items-center justify-center transition-transform hover:scale-110 active:scale-95 cursor-pointer border-2 border-white/20"
+      >
+        <svg lucidePlus class="w-7 h-7"></svg>
+      </button>
+    }
+  </div>
 
   <!-- Toast Notification -->
   @if (toastOpen()) {
