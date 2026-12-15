@@ -475,7 +475,7 @@ p-datepicker,
   }
   100% {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: none;
   }
 }
 
@@ -484,13 +484,13 @@ p-datepicker,
     transform: translateY(100%);
   }
   100% {
-    transform: translateY(0);
+    transform: none;
   }
 }
 
 @keyframes drawerSlideDown {
   0% {
-    transform: translateY(0);
+    transform: none;
   }
   100% {
     transform: translateY(100%);
@@ -521,14 +521,14 @@ p-datepicker,
   }
   100% {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: none;
   }
 }
 
 @keyframes modalOut {
   0% {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: none;
   }
   100% {
     opacity: 0;
@@ -543,7 +543,7 @@ p-datepicker,
   }
   100% {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: none;
   }
 }
 
