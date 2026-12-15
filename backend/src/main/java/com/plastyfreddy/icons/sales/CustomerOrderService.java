@@ -1,6 +1,8 @@
 package com.plastyfreddy.icons.sales;
 
 import com.plastyfreddy.icons.audit.AuditService;
+import com.plastyfreddy.icons.catalog.StockService;
+import com.plastyfreddy.icons.catalog.domain.MovementType;
 import com.plastyfreddy.icons.catalog.domain.Product;
 import com.plastyfreddy.icons.catalog.domain.ProductPriceVariant;
 import com.plastyfreddy.icons.catalog.domain.ProductPriceVariantRepository;
@@ -38,6 +40,7 @@ public class CustomerOrderService {
     private final NotificationService notificationService;
     private final AuditService auditService;
     private final ProductPriceVariantRepository productPriceVariantRepository;
+    private final StockService stockService;
 
     @Transactional(readOnly = true)
     public Page<CustomerOrderResponse> list(String search, String status,
@@ -125,6 +128,9 @@ public class CustomerOrderService {
                 totalUnits += itemReq.quantity();
                 totalAmount = totalAmount.add(lineTotal);
                 totalCost = totalCost.add(lineCost);
+
+                stockService.adjustStock(product.getId(), MovementType.SALE_OUT,
+                    itemReq.quantity(), "CUSTOMER_ORDER", null, "Pedido " + code);
 
                 if (i > 0) summary.append(", ");
                 summary.append(product.getReference()).append(" × ").append(itemReq.quantity());
@@ -233,6 +239,17 @@ public class CustomerOrderService {
         order.setComments(request.comments());
         if (request.businessLineId() != null) order.setBusinessLineId(request.businessLineId());
 
+        // Direct orders own their stock movements. Orders composed only of linked
+        // sales have no own items and must not touch stock (the sales already did).
+        boolean hasDirectItems = order.getItems() != null && !order.getItems().isEmpty();
+        if (hasDirectItems) {
+            for (CustomerOrderItem oldItem : new java.util.ArrayList<>(order.getItems())) {
+                stockService.adjustStock(oldItem.getProductId(), MovementType.RETURN_IN,
+                    oldItem.getQuantity(), "CUSTOMER_ORDER", order.getId(),
+                    "Devolución por edición de pedido " + order.getCode());
+            }
+        }
+
         order.getItems().clear();
         int totalUnits = 0;
         BigDecimal totalAmount = BigDecimal.ZERO;
@@ -272,6 +289,13 @@ public class CustomerOrderService {
                 totalAmount = totalAmount.add(lineTotal);
                 totalCost = totalCost.add(lineCost);
 
+                // Only deduct stock for direct orders (not sales-linked aggregates).
+                if (hasDirectItems || order.getSales() == null || order.getSales().isEmpty()) {
+                    stockService.adjustStock(product.getId(), MovementType.SALE_OUT,
+                        itemReq.quantity(), "CUSTOMER_ORDER", order.getId(),
+                        "Pedido " + order.getCode() + " (edición)");
+                }
+
                 if (i > 0) summary.append(", ");
                 summary.append(product.getReference()).append(" × ").append(itemReq.quantity());
             }
@@ -310,6 +334,15 @@ public class CustomerOrderService {
 
         if (dispatchRepository.existsByTenantIdAndOrderId(tenantId, id)) {
             throw new BusinessException("No se puede eliminar un pedido que ya tiene despacho asignado");
+        }
+
+        // Only direct orders own stock; sales-linked aggregates do not.
+        if (order.getItems() != null && !order.getItems().isEmpty()) {
+            for (CustomerOrderItem item : order.getItems()) {
+                stockService.adjustStock(item.getProductId(), MovementType.RETURN_IN,
+                    item.getQuantity(), "CUSTOMER_ORDER", order.getId(),
+                    "Devolución por eliminación de pedido " + order.getCode());
+            }
         }
 
         orderRepository.delete(order);
