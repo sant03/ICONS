@@ -49,6 +49,12 @@ public class StockService {
         }
     }
 
+    @Transactional(readOnly = true)
+    public boolean hasMovements(Long tenantId, String referenceType, Long referenceId, MovementType type) {
+        return movementRepository.existsByTenantIdAndReferenceTypeAndReferenceIdAndType(
+            tenantId, referenceType, referenceId, type);
+    }
+
     private void adjustBlStock(Product product, Long blId, MovementType type, int quantity,
                                Long tenantId, String referenceType, Long referenceId, String notes) {
         ProductStock ps = productStockRepository.findForUpdate(product.getId(), blId)

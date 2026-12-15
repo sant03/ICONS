@@ -12,4 +12,7 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, Lo
 
     @Query("SELECT COALESCE(SUM(m.quantity), 0) FROM StockMovement m WHERE m.tenantId = :tenantId AND m.productId = :productId AND m.type = :type")
     int sumQuantityByType(Long tenantId, Long productId, MovementType type);
+
+    boolean existsByTenantIdAndReferenceTypeAndReferenceIdAndType(
+        Long tenantId, String referenceType, Long referenceId, MovementType type);
 }

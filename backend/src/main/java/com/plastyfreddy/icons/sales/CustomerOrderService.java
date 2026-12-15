@@ -129,9 +129,6 @@ public class CustomerOrderService {
                 totalAmount = totalAmount.add(lineTotal);
                 totalCost = totalCost.add(lineCost);
 
-                stockService.adjustStock(product.getId(), MovementType.SALE_OUT,
-                    itemReq.quantity(), "CUSTOMER_ORDER", null, "Pedido " + code);
-
                 if (i > 0) summary.append(", ");
                 summary.append(product.getReference()).append(" × ").append(itemReq.quantity());
             }
@@ -156,6 +153,12 @@ public class CustomerOrderService {
         order.setAmountDue(totalAmount.subtract(amountPaid));
 
         order = orderRepository.save(order);
+
+        // Deduct stock after save so movements reference the real order id.
+        for (CustomerOrderItem item : order.getItems()) {
+            stockService.adjustStock(item.getProductId(), MovementType.SALE_OUT,
+                item.getQuantity(), "CUSTOMER_ORDER", order.getId(), "Pedido " + code);
+        }
 
         notificationService.send(tenantId, CurrentUser.getUserId(),
             NotificationType.ORDER,
@@ -243,7 +246,10 @@ public class CustomerOrderService {
         // sales have no own items and must not touch stock (the sales already did).
         boolean hasDirectItems = order.getItems() != null && !order.getItems().isEmpty();
         boolean isSalesAggregate = !hasDirectItems && order.getSales() != null && !order.getSales().isEmpty();
-        if (hasDirectItems) {
+        // Backward compat: orders created before stock-deduction fix never deducted.
+        boolean hadDeduction = hasDirectItems && stockService.hasMovements(
+            tenantId, "CUSTOMER_ORDER", order.getId(), MovementType.SALE_OUT);
+        if (hadDeduction) {
             for (CustomerOrderItem oldItem : new java.util.ArrayList<>(order.getItems())) {
                 stockService.adjustStock(oldItem.getProductId(), MovementType.RETURN_IN,
                     oldItem.getQuantity(), "CUSTOMER_ORDER", order.getId(),
@@ -292,6 +298,7 @@ public class CustomerOrderService {
 
                 // Deduct stock for direct orders only; sales-linked aggregates must
                 // not touch stock because their linked sales already did.
+                // Also deduct when an old pre-fix order is edited (no prior deduction).
                 if (!isSalesAggregate) {
                     stockService.adjustStock(product.getId(), MovementType.SALE_OUT,
                         itemReq.quantity(), "CUSTOMER_ORDER", order.getId(),
@@ -339,7 +346,11 @@ public class CustomerOrderService {
         }
 
         // Only direct orders own stock; sales-linked aggregates do not.
-        if (order.getItems() != null && !order.getItems().isEmpty()) {
+        // Backward compat: pre-fix orders never deducted stock, so don't return it.
+        boolean hasDirectItems = order.getItems() != null && !order.getItems().isEmpty();
+        boolean hadDeduction = hasDirectItems && stockService.hasMovements(
+            tenantId, "CUSTOMER_ORDER", order.getId(), MovementType.SALE_OUT);
+        if (hadDeduction) {
             for (CustomerOrderItem item : order.getItems()) {
                 stockService.adjustStock(item.getProductId(), MovementType.RETURN_IN,
                     item.getQuantity(), "CUSTOMER_ORDER", order.getId(),
