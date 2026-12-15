@@ -21,7 +21,7 @@
             type="button"
             (click)="select(null)"
             [class]="
-              'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold leading-none transition-all cursor-pointer ' +
+              'inline-flex shrink-0 items-center gap-1 rounded-full border p-[5px] text-[10px] font-semibold leading-none transition-all cursor-pointer ' +
               (blService.activeBusinessLineId() === null
                 ? 'border-cyan-500 bg-cyan-500/10 text-[var(--text-primary)]'
                 : 'border-[var(--border-color)] bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:border-cyan-500/60')
@@ -41,7 +41,7 @@
             type="button"
             (click)="select(line.id)"
             [class]="
-              'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold leading-none transition-all cursor-pointer ' +
+              'inline-flex shrink-0 items-center gap-1 rounded-full border p-[5px] text-[10px] font-semibold leading-none transition-all cursor-pointer ' +
               (isActive
                 ? 'border-cyan-500 bg-cyan-500/10 text-[var(--text-primary)]'
                 : 'border-[var(--border-color)] bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:border-cyan-500/60')
@@ -70,16 +70,16 @@
         [attr.aria-expanded]="railOpen()"
         [attr.aria-label]="active ? 'Cambiar línea de negocio: ' + active.name : 'Cambiar línea de negocio'"
         title="Desliza hacia abajo para mostrar u ocultar las líneas de negocio"
-        class="pointer-events-auto ml-auto mr-4 flex w-6 items-start justify-center p-0 cursor-grab active:cursor-grabbing"
+        class="pointer-events-auto ml-auto mr-4 flex w-[20px] items-start justify-center p-0 cursor-grab active:cursor-grabbing"
         [style.height.px]="tabHeight + stretch()"
         [style.transition]="dragging() ? 'none' : 'height 180ms ease-out'"
         [style.touch-action]="'none'"
       >
         <span
-          class="flex h-full w-4 items-end justify-center rounded-b-[5px] pb-1 shadow-md transition-colors duration-300"
+          class="flex h-full w-[20px] items-center justify-center rounded-b-[5px] shadow-md transition-colors duration-300"
           [style.background-color]="active?.color || '#64748b'"
         >
-          <span class="h-1 w-1 rounded-full bg-white/45 ring-1 ring-white/20"></span>
+          <span class="h-2 w-2 rounded-full bg-white/45 ring-1 ring-white/20"></span>
         </span>
       </button>
     </div>
