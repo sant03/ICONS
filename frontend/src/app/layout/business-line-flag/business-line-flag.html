@@ -1,6 +1,6 @@
 @if (blService.hasBusinessLines()) {
   @let active = blService.activeBusinessLine();
-  <div class="pointer-events-none absolute inset-x-0 top-0 z-50 lg:hidden">
+  <div class="pointer-events-none absolute inset-x-0 top-0 z-[35] lg:hidden">
     <!-- Moving rail + tongue. The rail lives above the tongue and slides down from under the header. -->
     <div
       class="relative w-full transition-transform duration-300 ease-out"
@@ -70,16 +70,16 @@
         [attr.aria-expanded]="railOpen()"
         [attr.aria-label]="active ? 'Cambiar línea de negocio: ' + active.name : 'Cambiar línea de negocio'"
         title="Desliza hacia abajo para mostrar u ocultar las líneas de negocio"
-        class="pointer-events-auto ml-auto mr-5 flex w-10 items-start justify-center p-0 cursor-grab active:cursor-grabbing"
+        class="pointer-events-auto ml-auto mr-5 flex w-8 items-start justify-center p-0 cursor-grab active:cursor-grabbing"
         [style.height.px]="tabHeight + stretch()"
         [style.transition]="dragging() ? 'none' : 'height 180ms ease-out'"
         [style.touch-action]="'none'"
       >
         <span
-          class="flex h-full w-8 items-end justify-center rounded-b-lg pb-1 shadow-md transition-colors duration-300"
+          class="flex h-full w-6 items-end justify-center rounded-b-md pb-1 shadow-md transition-colors duration-300"
           [style.background-color]="active?.color || '#64748b'"
         >
-          <span class="h-2 w-2 rounded-full bg-white/40 ring-1 ring-white/20"></span>
+          <span class="h-1.5 w-1.5 rounded-full bg-white/45 ring-1 ring-white/20"></span>
         </span>
       </button>
     </div>
