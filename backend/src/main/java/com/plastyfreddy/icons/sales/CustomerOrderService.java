@@ -242,6 +242,7 @@ public class CustomerOrderService {
         // Direct orders own their stock movements. Orders composed only of linked
         // sales have no own items and must not touch stock (the sales already did).
         boolean hasDirectItems = order.getItems() != null && !order.getItems().isEmpty();
+        boolean isSalesAggregate = !hasDirectItems && order.getSales() != null && !order.getSales().isEmpty();
         if (hasDirectItems) {
             for (CustomerOrderItem oldItem : new java.util.ArrayList<>(order.getItems())) {
                 stockService.adjustStock(oldItem.getProductId(), MovementType.RETURN_IN,
@@ -289,8 +290,9 @@ public class CustomerOrderService {
                 totalAmount = totalAmount.add(lineTotal);
                 totalCost = totalCost.add(lineCost);
 
-                // Only deduct stock for direct orders (not sales-linked aggregates).
-                if (hasDirectItems || order.getSales() == null || order.getSales().isEmpty()) {
+                // Deduct stock for direct orders only; sales-linked aggregates must
+                // not touch stock because their linked sales already did.
+                if (!isSalesAggregate) {
                     stockService.adjustStock(product.getId(), MovementType.SALE_OUT,
                         itemReq.quantity(), "CUSTOMER_ORDER", order.getId(),
                         "Pedido " + order.getCode() + " (edición)");
