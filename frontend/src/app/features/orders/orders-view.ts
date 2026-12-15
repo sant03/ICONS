@@ -325,11 +325,12 @@ export class OrdersView implements OnInit {
   /** Original quantities per product when editing (allows re-saving the same order). */
   protected readonly originalOrderQtyByProduct = signal<Record<number, number>>({});
 
-  protected readonly productOptions = computed(() =>
-    this.apiProducts()
-      .filter((p) => !p.blocked && p.stock > 0)
-      .map((p) => ({ value: p.id, label: `${p.reference} / ${p.code} ($${p.salePrice.toLocaleString()})` })),
-  );
+  protected readonly productOptions = computed(() => {
+    const originals = this.originalOrderQtyByProduct();
+    return this.apiProducts()
+      .filter((p) => !p.blocked && (p.stock > 0 || (originals[p.id] ?? 0) > 0))
+      .map((p) => ({ value: p.id, label: `${p.reference} / ${p.code} ($${p.salePrice.toLocaleString()})` }));
+  });
 
   protected readonly modalSelectedProduct = computed(() => {
     const id = this.modalSelectedProductId();
@@ -759,7 +760,9 @@ export class OrdersView implements OnInit {
   }
 
   protected setModalItemQty(value: number): void {
-    this.modalItemQty.set(Math.max(1, value));
+    const max = this.modalSelectedProduct() ? this.modalSelectedAvailableStock() : Number.MAX_SAFE_INTEGER;
+    const next = Math.max(1, Number.isFinite(value) ? value : 1);
+    this.modalItemQty.set(max > 0 ? Math.min(next, max) : next);
   }
 
   protected handleModalSelectProduct(prodId: number | null): void {
