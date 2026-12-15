@@ -322,6 +322,8 @@ export class OrdersView implements OnInit {
   protected readonly modalItemUnitPrice = signal(0);
   protected readonly modalItemVariantLabel = signal('Precio Base');
   protected readonly modalOrderLineItems = signal<OrderLineItem[]>([]);
+  /** Original quantities per product when editing (allows re-saving the same order). */
+  protected readonly originalOrderQtyByProduct = signal<Record<number, number>>({});
 
   protected readonly productOptions = computed(() =>
     this.apiProducts()
@@ -358,6 +360,17 @@ export class OrdersView implements OnInit {
   protected readonly modalPreviewMargin = computed(() => {
     const total = this.modalPreviewTotal();
     return total > 0 ? (this.modalPreviewProfit() / total) * 100 : 0;
+  });
+
+  /** Available stock for the selected product, accounting for qty already in the order. */
+  protected readonly modalSelectedAvailableStock = computed(() => {
+    const prod = this.modalSelectedProduct();
+    if (!prod) return 0;
+    const inCart = this.modalOrderLineItems()
+      .filter((i) => i.productId === prod.id)
+      .reduce((sum, i) => sum + i.quantity, 0);
+    const original = this.originalOrderQtyByProduct()[prod.id] ?? 0;
+    return Math.max(0, prod.stock + original - inCart);
   });
 
   protected readonly modalComputedTotalUnits = computed(() =>
@@ -481,6 +494,23 @@ export class OrdersView implements OnInit {
     });
   }
 
+  private getOrderStockIssue(): string | null {
+    const totals = new Map<number, { name: string; qty: number }>();
+    for (const item of this.modalOrderLineItems()) {
+      const prev = totals.get(item.productId);
+      totals.set(item.productId, { name: item.name, qty: (prev?.qty ?? 0) + item.quantity });
+    }
+    for (const [productId, info] of totals) {
+      const prod = this.apiProducts().find((p) => p.id === productId);
+      if (!prod) continue;
+      const original = this.originalOrderQtyByProduct()[productId] ?? 0;
+      const available = Math.max(0, prod.stock + original);
+      if (info.qty > available) {
+        return `Stock insuficiente para "${info.name}". Disponible: ${available}, solicitado: ${info.qty}`;
+      }
+    }
+    return null;
+  }
   protected handleCreateOrderSubmit(): void {
     if (!this.modalClientName().trim()) {
       this.showToast('Selecciona un cliente', 'error');
@@ -492,6 +522,11 @@ export class OrdersView implements OnInit {
     }
     if (this.modalDistinctProductCount() < 3) {
       this.showToast('Se necesitan mínimo 3 productos distintos para crear un pedido', 'error');
+      return;
+    }
+    const stockIssue = this.getOrderStockIssue();
+    if (stockIssue) {
+      this.showToast(stockIssue, 'error');
       return;
     }
     if (this.submitting()) return;
@@ -680,6 +715,7 @@ export class OrdersView implements OnInit {
     this.modalItemUnitPrice.set(0);
     this.modalItemVariantLabel.set('Precio Base');
     this.modalOrderLineItems.set([]);
+    this.originalOrderQtyByProduct.set({});
     this.formBusinessLineId.set(this.blService.activeBusinessLineId());
     this.orderModalAnimatingOut.set(false);
     this.isModalOpen.set(true);
@@ -774,6 +810,22 @@ export class OrdersView implements OnInit {
       return;
     }
 
+    const inCart = this.modalOrderLineItems()
+      .filter((i) => i.productId === prod.id)
+      .reduce((sum, i) => sum + i.quantity, 0);
+    const original = this.originalOrderQtyByProduct()[prod.id] ?? 0;
+    const available = Math.max(0, prod.stock + original - inCart);
+    if (qty > available) {
+      this.showToast(
+        available <= 0
+          ? `Sin stock disponible para "${prod.reference}"`
+          : `Stock insuficiente para "${prod.reference}". Disponible: ${available}`,
+        'error',
+      );
+      this.modalItemQty.set(Math.max(1, available));
+      return;
+    }
+
     const basePrice = prod.salePrice;
     const costPrice = prod.purchasePrice ?? Math.round(basePrice * 0.6);
     const appliedPrice = this.modalItemUnitPrice() >= 0 ? this.modalItemUnitPrice() : basePrice;
@@ -849,23 +901,25 @@ export class OrdersView implements OnInit {
     this.modalItemQty.set(1);
     this.modalItemUnitPrice.set(0);
     this.modalItemVariantLabel.set('Precio Base');
-    this.modalOrderLineItems.set(
-      (order.items ?? []).map((i) => {
-        const meta = this.getOrderItemProfitInfo(i);
-        return {
-          productId: i.productId,
-          name: i.productName,
-          code: i.productCode ?? '',
-          quantity: i.quantity,
-          unitPrice: i.unitPrice,
-          baseUnitPrice: meta.baseUnitPrice,
-          costUnitPrice: meta.costUnitPrice,
-          priceVariantLabel: i.priceVariantLabel ?? meta.priceVariantLabel ?? 'Precio Base',
-          profit: meta.profit,
-          profitMargin: meta.profitMargin,
-        };
-      }),
-    );
+    const lineItems = (order.items ?? []).map((i) => {
+      const meta = this.getOrderItemProfitInfo(i);
+      return {
+        productId: i.productId,
+        name: i.productName,
+        code: i.productCode ?? '',
+        quantity: i.quantity,
+        unitPrice: i.unitPrice,
+        baseUnitPrice: meta.baseUnitPrice,
+        costUnitPrice: meta.costUnitPrice,
+        priceVariantLabel: i.priceVariantLabel ?? meta.priceVariantLabel ?? 'Precio Base',
+        profit: meta.profit,
+        profitMargin: meta.profitMargin,
+      };
+    });
+    this.modalOrderLineItems.set(lineItems);
+    const originals: Record<number, number> = {};
+    for (const item of lineItems) originals[item.productId] = (originals[item.productId] ?? 0) + item.quantity;
+    this.originalOrderQtyByProduct.set(originals);
     this.formBusinessLineId.set(this.blService.activeBusinessLineId());
     this.detailAnimatingOut.set(false);
     this.selectedOrder.set(null);

@@ -739,10 +739,11 @@
                     <input
                       type="number"
                       min="1"
+                      [max]="modalSelectedProduct() ? modalSelectedAvailableStock() : null"
                       name="modalItemQty"
                       [ngModel]="modalItemQty()"
                       (ngModelChange)="setModalItemQty(+$event)"
-                      title="Cantidad"
+                      [title]="modalSelectedProduct() ? 'Disponible: ' + modalSelectedAvailableStock() : 'Cantidad'"
                       class="w-16 sm:w-20 px-2.5 py-2 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] font-mono font-bold focus:outline-none focus:border-cyan-500"
                     />
                     <input
@@ -766,6 +767,15 @@
                 </div>
 
                 @if (modalSelectedProduct()) {
+                  <div class="flex items-center justify-between px-3 py-1.5 rounded-xl bg-[var(--bg-tertiary)]/60 border border-[var(--border-color)] text-[11px] gap-2">
+                    <span class="text-[var(--text-muted)] truncate">Stock disponible</span>
+                    <span
+                      [class]="
+                        'font-mono font-bold shrink-0 ' +
+                        (modalSelectedAvailableStock() > 0 ? 'text-emerald-500' : 'text-rose-500')
+                      "
+                    >{{ modalSelectedAvailableStock() }} {{ modalSelectedProduct()!.unit || 'und' }}</span>
+                  </div>
                   <!-- Live Preview of Line Item Profitability -->
                   <div class="flex items-center justify-between px-3 py-1.5 rounded-xl bg-[var(--bg-tertiary)]/60 border border-[var(--border-color)] text-[11px] gap-2">
                     <span class="text-[var(--text-muted)] truncate">
