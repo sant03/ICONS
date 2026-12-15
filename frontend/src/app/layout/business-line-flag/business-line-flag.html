@@ -1,6 +1,6 @@
 @if (blService.hasBusinessLines()) {
   @let active = blService.activeBusinessLine();
-  <div class="pointer-events-none absolute inset-x-0 top-0 z-30 lg:hidden">
+  <div class="pointer-events-none absolute inset-x-0 top-0 z-50 lg:hidden">
     <!-- Moving rail + tongue. The rail lives above the tongue and slides down from under the header. -->
     <div
       class="relative w-full transition-transform duration-300 ease-out"
@@ -8,11 +8,11 @@
     >
       <!-- Full-width business line rail -->
       <div
-        class="pointer-events-auto absolute inset-x-0 bottom-full flex h-16 items-center gap-2 overflow-x-auto border-b border-[var(--border-color)] bg-[var(--bg-card)] px-4 shadow-md"
+        class="pointer-events-auto absolute inset-x-0 bottom-full flex h-10 items-center gap-2 overflow-x-auto overflow-y-hidden border-b border-[var(--border-color)] bg-[var(--bg-card)] px-4 shadow-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         [attr.inert]="railOpen() ? null : ''"
         [attr.aria-hidden]="!railOpen()"
       >
-        <span class="shrink-0 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+        <span class="shrink-0 text-[9px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
           Líneas
         </span>
 

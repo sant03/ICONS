@@ -143,7 +143,7 @@
   }
 
   <!-- Filter and Search Bar -->
-  <div class="relative z-30 p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm flex flex-col lg:flex-row items-center justify-between gap-4 animate-fade-down stagger-2">
+  <div class="relative z-20 p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm flex flex-col lg:flex-row items-center justify-between gap-4 animate-fade-down stagger-2">
     <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
       <!-- Date Picker Button -->
       <button
@@ -205,14 +205,14 @@
           type="button"
           title="Filtrar por estado de pago"
           (click)="toggleFilterModal()"
-          [class]="'relative z-30 p-2 rounded-xl border transition-colors cursor-pointer ' + (isFilterModalOpen() || filterStatus() !== 'all' ? 'bg-cyan-500/10 border-cyan-500 text-cyan-500' : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-primary)] hover:border-cyan-500')"
+          [class]="'relative z-20 p-2 rounded-xl border transition-colors cursor-pointer ' + (isFilterModalOpen() || filterStatus() !== 'all' ? 'bg-cyan-500/10 border-cyan-500 text-cyan-500' : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-primary)] hover:border-cyan-500')"
         >
           <svg lucideFilter [class]="'w-3.5 h-3.5 ' + (isFilterModalOpen() || filterStatus() !== 'all' ? 'text-cyan-500' : 'text-[var(--text-muted)]')"></svg>
         </button>
 
         @if (isFilterModalOpen()) {
           <div
-            class="absolute right-0 top-full mt-2 z-50 bg-[var(--bg-card)] opacity-100 border border-[var(--border-color)] rounded-xl shadow-xl p-2 space-y-1 min-w-[180px]"
+            class="absolute right-0 top-full mt-2 z-30 bg-[var(--bg-card)] opacity-100 border border-[var(--border-color)] rounded-xl shadow-xl p-2 space-y-1 min-w-[180px]"
             [class.animate-dropdown-in]="!filterModalAnimatingOut()"
             [class.animate-dropdown-out]="filterModalAnimatingOut()"
           >
