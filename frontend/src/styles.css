@@ -936,6 +936,15 @@ app-notifications-sidebar > aside {
   animation: railActive 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
+/* Business line tongue: slide down on first mount (not a pop). */
+@keyframes tongueSlideIn {
+  from { transform: translateY(-100%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.animate-tongue-in {
+  animation: tongueSlideIn 0.32s var(--ease-out-smooth) both;
+}
+
 /* Shift floating action buttons up when the mobile rail is visible.
    Uses the CSS `translate` property (not `transform`) so it composes
    with Tailwind's scale/rotate transforms without overriding them. */

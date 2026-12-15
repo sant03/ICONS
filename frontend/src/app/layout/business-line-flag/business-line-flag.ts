@@ -8,7 +8,7 @@ import { BusinessLineService } from '../../core/services/business-line.service';
 /** Height of the pull-down rail in px (must match the template rail height). */
 const RAIL_HEIGHT = 40;
 /** Base height of the tab/tongue in px. */
-const TAB_HEIGHT = 20;
+const TAB_HEIGHT = 30;
 /** Maximum extra px the tongue can stretch while dragging. */
 const MAX_STRETCH = 8;
 /** Stretch needed (in px) to open/close the rail on release. */

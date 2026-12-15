@@ -70,16 +70,16 @@
         [attr.aria-expanded]="railOpen()"
         [attr.aria-label]="active ? 'Cambiar línea de negocio: ' + active.name : 'Cambiar línea de negocio'"
         title="Desliza hacia abajo para mostrar u ocultar las líneas de negocio"
-        class="pointer-events-auto ml-auto mr-[26px] flex w-[20px] items-start justify-center p-0 cursor-grab active:cursor-grabbing"
+        class="animate-tongue-in pointer-events-auto ml-auto mr-[34px] flex w-[25px] items-start justify-center p-0 cursor-grab active:cursor-grabbing"
         [style.height.px]="tabHeight + stretch()"
         [style.transition]="dragging() ? 'none' : 'height 180ms ease-out'"
         [style.touch-action]="'none'"
       >
         <span
-          class="flex h-full w-[20px] items-center justify-center rounded-b-[5px] shadow-md transition-colors duration-300"
+          class="flex h-full w-[25px] items-center justify-center rounded-b-[6px] shadow-md transition-colors duration-300"
           [style.background-color]="active?.color || '#64748b'"
         >
-          <span class="h-2 w-2 rounded-full bg-white/45 ring-1 ring-white/20"></span>
+          <span class="h-[15px] w-[15px] rounded-full bg-white/45 ring-1 ring-white/20"></span>
         </span>
       </button>
     </div>
