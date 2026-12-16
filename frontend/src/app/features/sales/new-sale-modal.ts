@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, effect, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CustomDatePickerComponent } from '../../shared/ui/custom-datepicker/custom-datepicker';
@@ -57,7 +57,9 @@ type PriceVariantId = 'base' | 'discount10' | 'wholesale15' | 'special15' | 'cus
   ],
   templateUrl: './new-sale-modal.html',
 })
-export class NewSaleModal implements OnInit {
+export class NewSaleModal implements OnInit, OnDestroy {
+  private blSwitchLocked = false;
+  ngOnDestroy(): void { if (this.blSwitchLocked) { this.blService.unlockSwitching(); this.blSwitchLocked = false; } }
   protected readonly store = inject(AppStore);
   private readonly salesApi = inject(SalesApi);
   private readonly productsApi = inject(ProductsApi);
@@ -141,6 +143,10 @@ export class NewSaleModal implements OnInit {
   constructor() {
     effect(() => {
       const open = this.store.isNewSaleModalOpen();
+      if (open && !this.blSwitchLocked) {
+        this.blService.lockSwitching();
+        this.blSwitchLocked = true;
+      }
       if (open) {
         if (this.closeTimer) {
           clearTimeout(this.closeTimer);
@@ -155,7 +161,11 @@ export class NewSaleModal implements OnInit {
         this.closeTimer = setTimeout(() => {
           this.isVisible.set(false);
           this.isAnimatingOut.set(false);
+          if (this.blSwitchLocked) { this.blService.unlockSwitching(); this.blSwitchLocked = false; }
         }, 220);
+      } else if (!open && this.blSwitchLocked && !this.isVisible()) {
+        this.blService.unlockSwitching();
+        this.blSwitchLocked = false;
       }
     });
   }

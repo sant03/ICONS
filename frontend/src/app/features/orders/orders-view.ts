@@ -1,4 +1,4 @@
-import { Component, computed, effect, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -95,7 +95,9 @@ type ModalPaymentStatus = 'Pagado' | 'Pendiente' | 'Abono';
   ],
   templateUrl: './orders-view.html',
 })
-export class OrdersView implements OnInit {
+export class OrdersView implements OnInit, OnDestroy {
+  private orderModalBlLocked = false;
+  ngOnDestroy(): void { if (this.orderModalBlLocked) { this.blService.unlockSwitching(); this.orderModalBlLocked = false; } }
   protected readonly store = inject(AppStore);
   private readonly auth = inject(AuthService);
   private readonly api = inject(OrdersApi);
@@ -703,6 +705,7 @@ export class OrdersView implements OnInit {
   }
 
   protected openCreateModal(): void {
+    if (!this.orderModalBlLocked) { this.blService.lockSwitching(); this.orderModalBlLocked = true; }
     this.isEditMode.set(false);
     this.editingOrderId.set(null);
     this.modalClientName.set('');
@@ -730,6 +733,7 @@ export class OrdersView implements OnInit {
       this.isEditMode.set(false);
       this.editingOrderId.set(null);
       this.orderModalAnimatingOut.set(false);
+      if (this.orderModalBlLocked) { this.blService.unlockSwitching(); this.orderModalBlLocked = false; }
     }, 220);
   }
 
@@ -892,6 +896,7 @@ export class OrdersView implements OnInit {
   }
 
   protected openEditModal(order: OrderItem): void {
+    if (!this.orderModalBlLocked) { this.blService.lockSwitching(); this.orderModalBlLocked = true; }
     this.isEditMode.set(true);
     this.editingOrderId.set(Number(order.id));
     this.modalClientName.set(order.client);

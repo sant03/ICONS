@@ -69,8 +69,11 @@
         (touchcancel)="onTouchCancel()"
         [attr.aria-expanded]="railOpen()"
         [attr.aria-label]="active ? 'Cambiar línea de negocio: ' + active.name : 'Cambiar línea de negocio'"
-        title="Desliza hacia abajo para mostrar u ocultar las líneas de negocio"
-        class="animate-tongue-in pointer-events-auto ml-auto mr-[34px] flex w-[25px] items-start justify-center p-0 cursor-grab active:cursor-grabbing"
+        [attr.title]="blService.switchingLocked() ? 'No puedes cambiar la línea de negocio mientras hay una acción en curso' : 'Desliza hacia abajo para mostrar u ocultar las líneas de negocio'"
+        [class]="
+          'animate-tongue-in pointer-events-auto ml-auto mr-[34px] flex w-[25px] items-start justify-center p-0 ' +
+          (blService.switchingLocked() ? 'cursor-not-allowed opacity-60' : 'cursor-grab active:cursor-grabbing')
+        "
         [style.height.px]="tabHeight + stretch()"
         [style.transition]="dragging() ? 'none' : 'height 180ms ease-out'"
         [style.touch-action]="'none'"

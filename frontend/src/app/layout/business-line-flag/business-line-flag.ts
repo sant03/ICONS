@@ -61,10 +61,12 @@ export class BusinessLineFlag {
   }
 
   protected toggleRail(): void {
+    if (!this.railOpen() && this.blService.switchingLocked()) return;
     this.railOpen.update((v) => !v);
   }
 
   protected select(id: number | null): void {
+    if (this.blService.switchingLocked()) return;
     this.blService.setActive(id);
     this.railOpen.set(false);
   }

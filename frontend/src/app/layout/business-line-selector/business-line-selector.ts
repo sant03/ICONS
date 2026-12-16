@@ -37,6 +37,7 @@ export class BusinessLineSelector {
   }
 
   protected toggle(): void {
+    if (this.blService.switchingLocked()) return;
     this.dropdownOpen.update((v) => !v);
   }
 
@@ -45,6 +46,7 @@ export class BusinessLineSelector {
   }
 
   protected select(id: number | null): void {
+    if (this.blService.switchingLocked()) return;
     this.blService.setActive(id);
     this.close();
   }

@@ -1,4 +1,4 @@
-import { Component, computed, effect, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -94,7 +94,8 @@ function localIsoDate(d: Date = new Date()): string {
   ],
   templateUrl: './sales-view.html',
 })
-export class SalesView implements OnInit {
+export class SalesView implements OnInit, OnDestroy {
+  private blSwitchLockCount = 0;
   protected readonly store = inject(AppStore);
   private readonly api = inject(SalesApi);
   private readonly ordersApi = inject(OrdersApi);
@@ -278,6 +279,10 @@ export class SalesView implements OnInit {
       this.loadProducts();
     });
   }
+
+  private lockBlSwitch(): void { if (this.blSwitchLockCount++ === 0) this.blService.lockSwitching(); }
+  private unlockBlSwitch(): void { if (this.blSwitchLockCount > 0 && --this.blSwitchLockCount === 0) this.blService.unlockSwitching(); }
+  ngOnDestroy(): void { while (this.blSwitchLockCount > 0) this.unlockBlSwitch(); }
 
   ngOnInit(): void {
     const q = this.route.snapshot.queryParamMap.get('search');
@@ -609,6 +614,10 @@ export class SalesView implements OnInit {
   }
 
   protected openGroupModal(): void {
+    if (!this.groupModalBlLocked) {
+      this.blService.lockSwitching();
+      this.groupModalBlLocked = true;
+    }
     const selected = this.selectedSales();
     if (selected.length === 0) {
       this.isGroupAlertVisible.set(true);
@@ -626,6 +635,11 @@ export class SalesView implements OnInit {
     }
     this.groupClient.set(selected[0].client);
     this.isGroupModalOpen.set(true);
+  }
+
+  protected closeGroupModal(): void {
+    this.isGroupModalOpen.set(false);
+    if (this.groupModalBlLocked) { this.blService.unlockSwitching(); this.groupModalBlLocked = false; }
   }
 
   protected dismissGroupAlert(): void {
@@ -687,6 +701,7 @@ export class SalesView implements OnInit {
       next: () => {
         this.selectedSaleIds.set([]);
         this.isGroupModalOpen.set(false);
+        if (this.groupModalBlLocked) { this.blService.unlockSwitching(); this.groupModalBlLocked = false; }
         this.showToast('Pedido creado. Las ventas asociadas fueron eliminadas.', 'success');
         this.store.navigate('orders');
       },
@@ -696,7 +711,14 @@ export class SalesView implements OnInit {
     });
   }
 
+  private editModalBlLocked = false;
+  private groupModalBlLocked = false;
+
   protected openEditModal(sale: SaleRecord): void {
+    if (!this.editModalBlLocked) {
+      this.blService.lockSwitching();
+      this.editModalBlLocked = true;
+    }
     this.editModalAnimatingOut.set(false);
     const metrics = this.getSaleMetrics(sale);
     const prod = this.products().find((p) => p.reference === sale.product);
@@ -744,6 +766,10 @@ export class SalesView implements OnInit {
     setTimeout(() => {
       this.editForm.set(null);
       this.editModalAnimatingOut.set(false);
+      if (this.editModalBlLocked) {
+        this.blService.unlockSwitching();
+        this.editModalBlLocked = false;
+      }
     }, 220);
   }
 

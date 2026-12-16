@@ -3,7 +3,14 @@
     <button
       type="button"
       (click)="toggle()"
-      class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--bg-tertiary)] hover:bg-[var(--border-color)] border border-[var(--border-color)] text-xs font-medium text-[var(--text-primary)] transition-all cursor-pointer"
+      [disabled]="blService.switchingLocked()"
+      [title]="blService.switchingLocked() ? 'No puedes cambiar la línea de negocio mientras hay una acción en curso' : 'Cambiar línea de negocio'"
+      [class]="
+        'flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--border-color)] text-xs font-medium transition-all ' +
+        (blService.switchingLocked()
+          ? 'bg-[var(--bg-tertiary)] text-[var(--text-muted)] opacity-60 cursor-not-allowed'
+          : 'bg-[var(--bg-tertiary)] hover:bg-[var(--border-color)] text-[var(--text-primary)] cursor-pointer')
+      "
     >
       @if (blService.activeBusinessLine(); as bl) {
         <span

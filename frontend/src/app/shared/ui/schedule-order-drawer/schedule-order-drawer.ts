@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, OnDestroy, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   LucideAlertTriangle,
@@ -85,7 +85,8 @@ interface TemplateOption {
   ],
   templateUrl: './schedule-order-drawer.html',
 })
-export class ScheduleOrderDrawer {
+export class ScheduleOrderDrawer implements OnDestroy {
+  private switchLocked = false;
   protected readonly store = inject(AppStore);
   private readonly rulesApi = inject(ScheduledOrderRulesApi);
   private readonly suppliersApi = inject(SuppliersApi);
@@ -112,7 +113,15 @@ export class ScheduleOrderDrawer {
 
   constructor() {
     effect(() => {
-      if (this.store.isScheduleDrawerOpen()) {
+      const open = this.store.isScheduleDrawerOpen();
+      if (open && !this.switchLocked) {
+        this.blService.lockSwitching();
+        this.switchLocked = true;
+      } else if (!open && this.switchLocked) {
+        this.blService.unlockSwitching();
+        this.switchLocked = false;
+      }
+      if (open) {
         untracked(() => {
           this.syncFromContext();
           this.loadRules();
@@ -127,6 +136,13 @@ export class ScheduleOrderDrawer {
         });
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    if (this.switchLocked) {
+      this.blService.unlockSwitching();
+      this.switchLocked = false;
+    }
   }
 
   protected readonly WEEK_DAYS = WEEK_DAYS;

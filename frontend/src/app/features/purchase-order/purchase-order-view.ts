@@ -4,6 +4,7 @@ import {
   computed,
   ElementRef,
   inject,
+  OnDestroy,
   OnInit,
   signal,
   viewChild,
@@ -102,7 +103,7 @@ interface CatalogProduct {
   ],
   templateUrl: './purchase-order-view.html',
 })
-export class PurchaseOrderView implements OnInit, AfterViewInit {
+export class PurchaseOrderView implements OnInit, AfterViewInit, OnDestroy {
   protected readonly store = inject(AppStore);
   private readonly auth = inject(AuthService);
   private readonly api = inject(PurchaseOrdersApi);
@@ -112,6 +113,7 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
   private readonly financialOverview = inject(FinancialOverviewService);
   private readonly route = inject(ActivatedRoute);
   protected readonly blService = inject(BusinessLineService);
+  private businessLineLocked = false;
 
   protected readonly viewScroll = viewChild<ElementRef<HTMLElement>>('viewScroll');
   protected readonly showScrollTop = signal(false);
@@ -250,6 +252,10 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
+    if (!this.businessLineLocked) {
+      this.blService.lockSwitching();
+      this.businessLineLocked = true;
+    }
     this.suppliersApi.list({ size: 500 }).subscribe({
       next: (page) => this.apiSuppliers.set(page.content),
       error: (err) => this.showToast(err?.error?.detail ?? 'Error al cargar proveedores', 'error'),
@@ -286,6 +292,13 @@ export class PurchaseOrderView implements OnInit, AfterViewInit {
     const editId = idParam ? parseInt(idParam, 10) : NaN;
     if (editId && !isNaN(editId)) {
       this.loadOrderForEdit(editId);
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.businessLineLocked) {
+      this.blService.unlockSwitching();
+      this.businessLineLocked = false;
     }
   }
 
