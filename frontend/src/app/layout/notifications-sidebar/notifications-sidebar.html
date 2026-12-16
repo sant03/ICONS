@@ -11,12 +11,14 @@
 <aside
   appSwipeDismiss
   direction="right"
+  [enabled]="store.notificationsOpen()"
   (dismiss)="store.closeNotifications()"
+  [attr.aria-hidden]="!store.notificationsOpen()"
   [class]="
-    'fixed inset-y-0 right-0 z-50 w-full sm:w-[420px] bg-[var(--bg-secondary)] border-l border-[var(--border-color)] flex flex-col justify-between shadow-2xl transition-transform duration-350 ease-[cubic-bezier(0.34,1.56,0.64,1)] ' +
+    'fixed inset-y-0 right-0 z-50 w-full sm:w-[420px] bg-[var(--bg-secondary)] border-l border-[var(--border-color)] flex flex-col justify-between shadow-2xl transition-transform duration-350 ' +
     (store.notificationsOpen()
-      ? 'translate-x-0'
-      : 'translate-x-full')
+      ? 'translate-x-0 pointer-events-auto ease-[cubic-bezier(0.34,1.56,0.64,1)]'
+      : 'translate-x-full pointer-events-none ease-out')
   "
   aria-label="Panel de Notificaciones"
 >

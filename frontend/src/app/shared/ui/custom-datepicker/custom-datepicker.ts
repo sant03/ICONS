@@ -31,6 +31,7 @@ export class CustomDatePickerComponent implements ControlValueAccessor {
   @Input() hourFormat: '12' | '24' = '24';
   @Input() disabled: boolean = false;
   @Input() inputClass: string = '';
+  @Input() maxDate: Date | null = null;
 
   @Output() valueChange = new EventEmitter<string>();
 

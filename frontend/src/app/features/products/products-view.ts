@@ -41,6 +41,9 @@ import { ProductsApi, ProductResponse, CategoriesApi, CategoryResponse } from '.
 import { DataCacheService } from '../../core/services/data-cache.service';
 import { BusinessLineService } from '../../core/services/business-line.service';
 import { SelectOption } from '../../shared/ui/custom-select/custom-select';
+import { SortPopoverComponent, SortPopoverOption } from '../../shared/ui/sort-popover/sort-popover';
+
+type ProductSortOption = 'default' | 'alpha_asc' | 'alpha_desc' | 'price_desc' | 'price_asc' | 'stock_desc' | 'stock_asc';
 
 @Component({
   selector: 'app-products-view',
@@ -50,6 +53,7 @@ import { SelectOption } from '../../shared/ui/custom-select/custom-select';
     CustomSelectComponent,
     SwipeDismissDirective,
     UploadPhotoModalComponent,
+    SortPopoverComponent,
     StorageUrlPipe,
     LucideAlertCircle,
     LucideAlertTriangle,
@@ -278,10 +282,21 @@ export class ProductsView implements OnInit, AfterViewInit {
     };
   }
 
+  protected readonly sortOption = signal<ProductSortOption>('default');
+  protected readonly sortOptions: readonly SortPopoverOption<ProductSortOption>[] = [
+    { value: 'default', label: 'Por defecto' },
+    { value: 'alpha_asc', label: 'Nombre A-Z' },
+    { value: 'alpha_desc', label: 'Nombre Z-A' },
+    { value: 'price_desc', label: 'Mayor precio' },
+    { value: 'price_asc', label: 'Menor precio' },
+    { value: 'stock_desc', label: 'Mayor stock' },
+    { value: 'stock_asc', label: 'Menor stock' },
+  ];
+
   protected readonly filteredProducts = computed(() => {
     const term = this.searchTerm().trim().toLowerCase();
     const category = this.selectedCategory();
-    return this.products().filter((p) => {
+    const filtered = this.products().filter((p) => {
       const matchesTerm =
         !term ||
         p.name.toLowerCase().includes(term) ||
@@ -294,6 +309,26 @@ export class ProductsView implements OnInit, AfterViewInit {
         (filter === 'low_stock' && p.status === 'LOW_STOCK') ||
         (filter === 'out_of_stock' && p.status === 'OUT_OF_STOCK');
       return matchesTerm && matchesCategory && matchesStock;
+    });
+    const sort = this.sortOption();
+    if (sort === 'default') return filtered;
+    return [...filtered].sort((a, b) => {
+      switch (sort) {
+        case 'alpha_asc':
+          return a.name.localeCompare(b.name);
+        case 'alpha_desc':
+          return b.name.localeCompare(a.name);
+        case 'price_desc':
+          return b.unitPrice - a.unitPrice;
+        case 'price_asc':
+          return a.unitPrice - b.unitPrice;
+        case 'stock_desc':
+          return b.stock - a.stock;
+        case 'stock_asc':
+          return a.stock - b.stock;
+        default:
+          return 0;
+      }
     });
   });
 

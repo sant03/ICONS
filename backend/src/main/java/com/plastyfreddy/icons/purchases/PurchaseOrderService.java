@@ -120,6 +120,7 @@ public class PurchaseOrderService {
         order.setTotalProducts(totalProducts);
 
         order = orderRepository.save(order);
+        notifyOrderCreated(tenantId, order);
         auditService.log("CREATE", "PURCHASE_ORDERS", "PurchaseOrder", order.getId(),
             "Orden de compra creada: " + order.getCode(), null);
         return toResponse(order);
@@ -240,6 +241,7 @@ public class PurchaseOrderService {
         }
 
         order.setStatus(PurchaseOrderStatus.USADA);
+        notifyRestock(tenantId, order);
         auditService.log("RESTOCK", "PURCHASE_ORDERS", "PurchaseOrder", order.getId(),
             "Orden de compra repuesta al stock: " + order.getCode(), null);
         return toResponse(order);
@@ -270,6 +272,40 @@ public class PurchaseOrderService {
         auditService.log("DELETE", "PURCHASE_ORDERS", "PurchaseOrder", order.getId(),
             "Orden de compra eliminada: " + order.getCode(), null);
         orderRepository.delete(order);
+    }
+
+    private void notifyOrderCreated(Long tenantId, PurchaseOrder order) {
+        List<User> recipients = userRepository.findByTenantIdAndRoleNameIn(
+            tenantId, List.of(MANAGER_ROLE, ADMIN_ROLE));
+        if (recipients.isEmpty()) {
+            log.warn("No hay usuarios Administrativo/Gerencial para notificar la orden {} (tenant {}).",
+                order.getCode(), tenantId);
+            return;
+        }
+        String supplier = order.getSupplierName() != null && !order.getSupplierName().isBlank()
+            ? order.getSupplierName() : "proveedor sin definir";
+        String title = "Nueva orden de compra " + order.getCode();
+        String description = "Orden por $"
+            + order.getTotal().setScale(0, java.math.RoundingMode.HALF_UP).toPlainString()
+            + " para " + supplier + ".";
+        String link = "/purchase-order-detail/" + order.getId();
+        for (User recipient : recipients) {
+            notificationService.send(tenantId, recipient.getId(), NotificationType.ORDER,
+                title, description, link);
+        }
+    }
+
+    private void notifyRestock(Long tenantId, PurchaseOrder order) {
+        List<User> recipients = userRepository.findByTenantIdAndRoleNameIn(
+            tenantId, List.of(MANAGER_ROLE, ADMIN_ROLE));
+        if (recipients.isEmpty()) return;
+        String title = "Productos reabastecidos";
+        String description = "Se reabastecieron los productos de la orden " + order.getCode() + ".";
+        String link = "/purchase-order-detail/" + order.getId();
+        for (User recipient : recipients) {
+            notificationService.send(tenantId, recipient.getId(), NotificationType.STOCK,
+                title, description, link);
+        }
     }
 
     /**

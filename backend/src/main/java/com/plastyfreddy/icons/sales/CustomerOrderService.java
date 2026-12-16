@@ -17,7 +17,10 @@ import com.plastyfreddy.icons.shared.businessline.BusinessLineContext;
 import com.plastyfreddy.icons.shared.exception.BusinessException;
 import com.plastyfreddy.icons.shared.security.CurrentUser;
 import com.plastyfreddy.icons.shared.tenant.TenantContext;
+import com.plastyfreddy.icons.auth.domain.User;
+import com.plastyfreddy.icons.auth.domain.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -30,7 +33,11 @@ import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class CustomerOrderService {
+
+    private static final String MANAGER_ROLE = "gerencial";
+    private static final String ADMIN_ROLE = "administrativo";
 
     private final CustomerOrderRepository orderRepository;
     private final SaleRepository saleRepository;
@@ -41,6 +48,7 @@ public class CustomerOrderService {
     private final AuditService auditService;
     private final ProductPriceVariantRepository productPriceVariantRepository;
     private final StockService stockService;
+    private final UserRepository userRepository;
 
     @Transactional(readOnly = true)
     public Page<CustomerOrderResponse> list(String search, String status,
@@ -72,6 +80,9 @@ public class CustomerOrderService {
     @Transactional
     public CustomerOrderResponse create(CreateOrderRequest request) {
         Long tenantId = TenantContext.require();
+        if (request.date() != null && request.date().isAfter(LocalDate.now())) {
+            throw new BusinessException("No es posible registrar pedidos con una fecha futura");
+        }
         String code = sequenceService.nextCode("CUSTOMER_ORDER");
 
         String paymentStatus = (request.paymentStatus() != null && !request.paymentStatus().isBlank())
@@ -160,11 +171,7 @@ public class CustomerOrderService {
                 item.getQuantity(), "CUSTOMER_ORDER", order.getId(), "Pedido " + code);
         }
 
-        notificationService.send(tenantId, CurrentUser.getUserId(),
-            NotificationType.ORDER,
-            "Nuevo pedido " + order.getCode(),
-            "Pedido por $" + order.getTotalAmount().setScale(0, java.math.RoundingMode.HALF_UP).toPlainString() + " de " + order.getCustomerName(),
-            "/orders");
+        notifyOrderCreated(tenantId, order);
 
         auditService.log("CREATE", "ORDERS", "CustomerOrder", order.getId(),
             "Pedido creado: " + order.getCode() + " - " + order.getCustomerName(), null);
@@ -233,6 +240,9 @@ public class CustomerOrderService {
 
         if (dispatchRepository.existsByTenantIdAndOrderId(tenantId, id)) {
             throw new BusinessException("No se puede editar un pedido que ya tiene despacho asignado");
+        }
+        if (request.date() != null && request.date().isAfter(LocalDate.now())) {
+            throw new BusinessException("No es posible registrar pedidos con una fecha futura");
         }
 
         order.setCustomerId(request.customerId());
@@ -441,6 +451,25 @@ public class CustomerOrderService {
         if (name.isBlank()) return null;
         if ("cliente varios".equalsIgnoreCase(name)) return null;
         return "NAME:" + name.toLowerCase();
+    }
+
+    private void notifyOrderCreated(Long tenantId, CustomerOrder order) {
+        List<User> recipients = userRepository.findByTenantIdAndRoleNameIn(
+            tenantId, List.of(MANAGER_ROLE, ADMIN_ROLE));
+        if (recipients.isEmpty()) {
+            log.warn("No hay usuarios Administrativo/Gerencial para notificar el pedido {} (tenant {}).",
+                order.getCode(), tenantId);
+            return;
+        }
+        String title = "Nuevo pedido " + order.getCode();
+        String description = "Pedido por $"
+            + order.getTotalAmount().setScale(0, java.math.RoundingMode.HALF_UP).toPlainString()
+            + " de " + order.getCustomerName();
+        String link = "/orders";
+        for (User recipient : recipients) {
+            notificationService.send(tenantId, recipient.getId(), NotificationType.ORDER,
+                title, description, link);
+        }
     }
 
     private CustomerOrderResponse toResponse(CustomerOrder o) {

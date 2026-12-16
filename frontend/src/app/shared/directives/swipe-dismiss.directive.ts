@@ -4,6 +4,7 @@ import {
   OnDestroy,
   OnInit,
   booleanAttribute,
+  effect,
   inject,
   input,
   numberAttribute,
@@ -50,6 +51,17 @@ export class SwipeDismissDirective implements OnInit, OnDestroy {
   private isDismissing = false;
   private canStartDown = false;
   private hasAppliedTransform = false;
+  private cleanupTimer: ReturnType<typeof setTimeout> | null = null;
+  private snapBackTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    effect(() => {
+      if (this.enabled()) {
+        this.clearTimers();
+        this.resetStyles();
+      }
+    });
+  }
 
   private readonly onTouchStartBound = (e: TouchEvent) => this.handleTouchStart(e);
   private readonly onTouchMoveBound = (e: TouchEvent) => this.handleTouchMove(e);
@@ -70,7 +82,19 @@ export class SwipeDismissDirective implements OnInit, OnDestroy {
     target.removeEventListener('touchmove', this.onTouchMoveBound);
     target.removeEventListener('touchend', this.onTouchEndBound);
     target.removeEventListener('touchcancel', this.onTouchCancelBound);
+    this.clearTimers();
     this.resetStyles();
+  }
+
+  private clearTimers(): void {
+    if (this.cleanupTimer) {
+      clearTimeout(this.cleanupTimer);
+      this.cleanupTimer = null;
+    }
+    if (this.snapBackTimer) {
+      clearTimeout(this.snapBackTimer);
+      this.snapBackTimer = null;
+    }
   }
 
   private handleTouchStart(e: TouchEvent): void {
@@ -90,6 +114,7 @@ export class SwipeDismissDirective implements OnInit, OnDestroy {
       return;
     }
 
+    this.clearTimers();
     const touch = e.touches[0];
     this.startX = touch.clientX;
     this.startY = touch.clientY;
@@ -172,16 +197,19 @@ export class SwipeDismissDirective implements OnInit, OnDestroy {
 
       if (dir === 'down') {
         const translateY = Math.max(0, deltaY);
+        host.style.animation = 'none';
         host.style.transform = `translateY(${translateY}px)`;
         host.style.transition = 'none';
         this.hasAppliedTransform = true;
       } else if (dir === 'left') {
         const translateX = Math.min(0, deltaX);
+        host.style.animation = 'none';
         host.style.transform = `translateX(${translateX}px)`;
         host.style.transition = 'none';
         this.hasAppliedTransform = true;
       } else if (dir === 'right') {
         const translateX = Math.max(0, deltaX);
+        host.style.animation = 'none';
         host.style.transform = `translateX(${translateX}px)`;
         host.style.transition = 'none';
         this.hasAppliedTransform = true;
@@ -220,30 +248,52 @@ export class SwipeDismissDirective implements OnInit, OnDestroy {
     this.isDismissing = false;
 
     if (shouldDismiss) {
-      this.resetStyles();
+      const host = this.el.nativeElement;
+      const targetTransform =
+        dir === 'left'
+          ? 'translateX(-100%)'
+          : dir === 'right'
+            ? 'translateX(100%)'
+            : 'translateY(100%)';
+
+      // Slide cleanly from the user's current dragged offset to off-screen without snapping back to 0.
+      host.style.animation = 'none';
+      host.style.transition = 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)';
+      host.style.transform = targetTransform;
+      this.hasAppliedTransform = true;
+
       this.dismiss.emit();
+
+      this.cleanupTimer = setTimeout(() => {
+        this.cleanupTimer = null;
+        if (!this.isDismissing && !this.isTracking) {
+          this.resetStyles();
+        }
+      }, 240);
     } else if (this.hasAppliedTransform) {
       const host = this.el.nativeElement;
       host.style.transition = 'transform 0.2s cubic-bezier(0.25, 1, 0.5, 1)';
       host.style.transform = '';
-      setTimeout(() => {
+      this.snapBackTimer = setTimeout(() => {
+        this.snapBackTimer = null;
         if (!this.isDismissing) {
-          host.style.transition = '';
+          this.resetStyles();
         }
-      }, 200);
-      this.hasAppliedTransform = false;
+      }, 210);
     }
   }
 
   private handleTouchCancel(): void {
     this.isTracking = false;
     this.isDismissing = false;
+    this.clearTimers();
     this.resetStyles();
   }
 
   private resetStyles(): void {
     if (this.hasAppliedTransform) {
       const host = this.el.nativeElement;
+      host.style.animation = '';
       host.style.transform = '';
       host.style.transition = '';
       this.hasAppliedTransform = false;

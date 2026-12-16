@@ -201,6 +201,7 @@ export class OrdersView implements OnInit, OnDestroy {
   protected readonly activeDatePreset = signal<string | null>('last7');
   private readonly todayStr = localIsoDate(new Date());
   protected readonly todayLabel = new Date().toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' });
+  protected readonly today = new Date();
 
   protected readonly hasDateFilter = computed(() => this.dateFrom() !== null || this.dateTo() !== null);
 
@@ -555,7 +556,7 @@ export class OrdersView implements OnInit, OnDestroy {
       amountPaid,
       comments: this.modalComments().trim() || undefined,
       itemsSummary,
-      businessLineId: this.blService.activeBusinessLineId() ?? undefined,
+      businessLineId: this.formBusinessLineId() ?? undefined,
       items: lineItems.map((i) => ({
         productId: i.productId,
         quantity: i.quantity,
@@ -968,7 +969,7 @@ export class OrdersView implements OnInit, OnDestroy {
       paymentStatus: editPaymentStatus,
       amountPaid: editAmountPaid,
       comments: this.modalComments().trim() || undefined,
-      businessLineId: this.blService.activeBusinessLineId() ?? undefined,
+      businessLineId: this.formBusinessLineId() ?? undefined,
       items: lineItems.map((i) => ({
         productId: i.productId,
         quantity: i.quantity,

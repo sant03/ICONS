@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, computed, effect, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import {
   LucideChevronLeft,
   LucideChevronRight,
@@ -60,6 +60,7 @@ export class Sidebar implements AfterViewInit {
   protected readonly isAnimatingOut = signal(false);
   protected readonly isAnimatingIn = signal(false);
   private animTimeout: ReturnType<typeof setTimeout> | null = null;
+  private dismissedBySwipe = false;
 
   private readonly hasPendingPOs = signal(false);
   private readonly hasPendingDispatches = signal(false);
@@ -67,22 +68,32 @@ export class Sidebar implements AfterViewInit {
   constructor() {
     effect(() => {
       const open = this.store.sidebarOpen();
+      const visible = untracked(() => this.isVisibleOnMobile());
       if (open) {
         if (this.animTimeout) clearTimeout(this.animTimeout);
+        this.dismissedBySwipe = false;
         this.isAnimatingOut.set(false);
         this.isAnimatingIn.set(true);
         this.isVisibleOnMobile.set(true);
         this.animTimeout = setTimeout(() => {
           this.isAnimatingIn.set(false);
         }, 420);
-      } else if (this.isVisibleOnMobile()) {
+      } else if (visible) {
         this.isAnimatingIn.set(false);
-        this.isAnimatingOut.set(true);
         if (this.animTimeout) clearTimeout(this.animTimeout);
-        this.animTimeout = setTimeout(() => {
-          this.isVisibleOnMobile.set(false);
+        if (this.dismissedBySwipe) {
+          this.dismissedBySwipe = false;
           this.isAnimatingOut.set(false);
-        }, 280);
+          this.animTimeout = setTimeout(() => {
+            this.isVisibleOnMobile.set(false);
+          }, 210);
+        } else {
+          this.isAnimatingOut.set(true);
+          this.animTimeout = setTimeout(() => {
+            this.isVisibleOnMobile.set(false);
+            this.isAnimatingOut.set(false);
+          }, 280);
+        }
       }
     });
 
@@ -90,6 +101,11 @@ export class Sidebar implements AfterViewInit {
       this.blService.activeBusinessLineId();
       this.loadBadgeCounts();
     });
+  }
+
+  protected onSwipeDismiss(): void {
+    this.dismissedBySwipe = true;
+    this.store.closeSidebar();
   }
 
   ngAfterViewInit(): void {

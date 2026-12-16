@@ -15,7 +15,6 @@ import {
 } from '@lucide/angular';
 import { AuthService } from '../../core/auth/auth.service';
 import { PurchaseOrdersApi, PurchaseOrderResponse, ProductsApi, ProductResponse } from '../../core/api';
-import { DataCacheService } from '../../core/services/data-cache.service';
 
 interface RestockItemRow {
   productId: number;
@@ -49,7 +48,6 @@ export class PurchaseOrderRestockView implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly ordersApi = inject(PurchaseOrdersApi);
   private readonly productsApi = inject(ProductsApi);
-  private readonly dataCache = inject(DataCacheService);
 
   protected readonly canRestock = computed(() =>
     this.auth.currentUser()?.permissions?.includes('PURCHASE_ORDERS_RESTOCK') ?? false
@@ -113,18 +111,14 @@ export class PurchaseOrderRestockView implements OnInit {
       error: () => this.loading.set(false),
     });
 
-    this.dataCache.getProducts().subscribe({
+    this.productsApi.list({ size: 500 }).subscribe({
       next: (page) => this.products.set(page.content),
       error: () => this.products.set([]),
     });
   }
 
-  protected findCatalogProduct(itemName: string): ProductResponse | undefined {
-    const normalized = itemName.trim().toLowerCase();
-    return this.products().find((p) => {
-      const ref = p.reference.trim().toLowerCase();
-      return ref === normalized || ref.includes(normalized) || normalized.includes(ref);
-    });
+  protected findCatalogProduct(productId: number): ProductResponse | undefined {
+    return this.products().find((p) => p.id === productId);
   }
 
   protected handleToggleInclude(idx: number): void {

@@ -564,138 +564,6 @@
     </div>
   </div>
 
-  <!-- ALL PRODUCTS BOTTOM DRAWER (MOBILE) BACKDROP -->
-  @if (isAllProductsDrawerOpen()) {
-    <div
-      class="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs md:hidden transition-opacity duration-300 animate-fade-in"
-      (click)="closeAllProductsDrawer()"
-      aria-hidden="true"
-    ></div>
-  }
-
-  <!-- ALL PRODUCTS BOTTOM DRAWER (MOBILE) -->
-  <div
-    appSwipeDismiss
-    direction="down"
-    (dismiss)="closeAllProductsDrawer()"
-    [class]="
-      'fixed inset-x-0 bottom-0 top-16 z-50 flex flex-col overflow-hidden bg-[var(--bg-primary)] rounded-t-3xl shadow-2xl border-t border-[var(--border-color)] md:hidden ' +
-      (isAllProductsDrawerReady() ? 'transition-transform duration-300 ease-out ' : '') +
-      (isAllProductsDrawerOpen()
-        ? 'translate-y-0 pointer-events-auto'
-        : 'translate-y-full pointer-events-none' + (isAllProductsDrawerReady() ? '' : ' hidden'))
-    "
-  >
-    <div class="shrink-0 px-5 pt-3.5 pb-3 border-b border-[var(--border-color)] bg-[var(--bg-card)] rounded-t-3xl flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-full bg-cyan-500/10 text-cyan-500 flex items-center justify-center font-bold text-xs">
-          <svg lucidePackage class="w-4 h-4"></svg>
-        </div>
-        <div>
-          <h3 class="text-xs font-bold text-[var(--text-primary)]">Todos los Productos</h3>
-          <p class="text-[10px] text-[var(--text-muted)]">Catalogo disponible para orden</p>
-        </div>
-      </div>
-      <button
-        type="button"
-        (click)="closeAllProductsDrawer()"
-        class="p-2 rounded-xl bg-[var(--bg-tertiary)] hover:bg-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-        aria-label="Cerrar lista de productos"
-      >
-        <svg lucideX class="w-4 h-4"></svg>
-      </button>
-    </div>
-
-    <div class="flex-1 overflow-y-auto p-4 space-y-4">
-      <p class="text-xs text-[var(--text-muted)]">Toca cualquier producto para agregarlo a la orden de compra:</p>
-
-      <!-- Drawer Filters -->
-      <div class="flex flex-wrap items-center gap-2">
-        <div class="relative flex-1 min-w-[120px]">
-          <svg lucideSearch class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-[var(--text-muted)]"></svg>
-          <input
-            name="drawerSearch"
-            type="text"
-            [ngModel]="poSearch()"
-            (ngModelChange)="poSearch.set($event)"
-            placeholder="Buscar producto..."
-            class="w-full pl-7 pr-2 py-1.5 text-xs rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] text-[var(--text-primary)] focus:outline-none focus:border-cyan-500"
-          />
-        </div>
-        <div class="w-28">
-          <app-select
-            name="drawerCategory"
-            [options]="categoryOptions()"
-            [ngModel]="poCategory()"
-            (ngModelChange)="poCategory.set($event)"
-            placeholder="Categoría"
-            triggerClass="!py-1.5 !px-3"
-          />
-        </div>
-        <div class="w-28">
-          <app-select
-            name="drawerStock"
-            [options]="stockStatusOptions"
-            [ngModel]="poStockStatus()"
-            (ngModelChange)="poStockStatus.set($event)"
-            placeholder="Stock"
-            triggerClass="!py-1.5 !px-3"
-          />
-        </div>
-      </div>
-
-      @if (isLoadingProducts()) {
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 animate-fade-in">
-          @for (i of [1,2,3,4,5,6]; track i) {
-            <div class="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] text-center space-y-2 animate-pulse">
-              <div class="w-10 h-10 rounded-xl bg-[var(--bg-tertiary)] mx-auto"></div>
-              <div class="w-20 h-3 rounded bg-[var(--bg-tertiary)] mx-auto"></div>
-              <div class="w-12 h-3 rounded bg-[var(--bg-tertiary)] mx-auto"></div>
-            </div>
-          }
-        </div>
-      } @else if (availableProducts().length === 0) {
-        <div class="py-12 px-4 text-center flex flex-col items-center justify-center animate-fade-up">
-          <div class="w-32 h-24 mb-3 flex items-center justify-center">
-            <img src="/illustrations/undraw_no_data.svg" alt="Sin productos" class="max-w-full max-h-full object-contain" />
-          </div>
-          <p class="text-xs font-bold text-[var(--text-primary)]">No hay productos disponibles</p>
-          <p class="text-[11px] text-[var(--text-muted)] mt-1">Registra productos para agregarlos a la orden.</p>
-        </div>
-      } @else {
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          @for (p of availableProducts(); track p.id) {
-            <button
-              type="button"
-              (click)="addProductToPO(p)"
-              class="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] hover:border-cyan-500 shadow-xs text-center space-y-2 transition-all cursor-pointer active:scale-95 group"
-            >
-              <div
-                class="w-10 h-10 rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-muted)] group-hover:text-cyan-500 mx-auto flex items-center justify-center transition-colors"
-              >
-                <svg lucidePackage class="w-5 h-5"></svg>
-              </div>
-              <p class="font-bold text-xs text-[var(--text-primary)] truncate">{{ p.name }}</p>
-              <p class="text-xs font-mono font-bold text-cyan-500">${{ p.price }}</p>
-              <span
-                [class]="
-                  'inline-block px-2 py-0.5 text-[9px] font-mono font-bold rounded-full ' +
-                  (p.stock === 0
-                    ? 'bg-rose-500/10 text-rose-500'
-                    : p.stock < 5
-                      ? 'bg-amber-500/10 text-amber-500'
-                      : 'bg-emerald-500/10 text-emerald-500')
-                "
-              >
-                {{ p.stockText }}
-              </span>
-            </button>
-          }
-        </div>
-      }
-    </div>
-  </div>
-
   <!-- Capital Exceeded Warning -->
   @if (exceedsCapital()) {
     <!-- Mobile: full-width bottom bar -->
@@ -741,6 +609,14 @@
 <app-available-capital-dialog
   [isOpen]="isCapitalDialogOpen()"
   (closed)="isCapitalDialogOpen.set(false)"
+/>
+<app-product-picker-drawer
+  #poProductPicker
+  [products]="apiProducts()"
+  [hideTrigger]="true"
+  [allowOutOfStock]="true"
+  priceField="purchase"
+  (productSelected)="onPickerProductSelected($event)"
 />
 
 @if (showScrollTop()) {

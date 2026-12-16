@@ -16,7 +16,10 @@ import com.plastyfreddy.icons.shared.businessline.BusinessLineContext;
 import com.plastyfreddy.icons.shared.exception.BusinessException;
 import com.plastyfreddy.icons.shared.security.CurrentUser;
 import com.plastyfreddy.icons.shared.tenant.TenantContext;
+import com.plastyfreddy.icons.auth.domain.User;
+import com.plastyfreddy.icons.auth.domain.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -24,10 +27,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class SaleService {
+
+    private static final String MANAGER_ROLE = "gerencial";
+    private static final String ADMIN_ROLE = "administrativo";
 
     private final SaleRepository saleRepository;
     private final ProductRepository productRepository;
@@ -36,6 +44,7 @@ public class SaleService {
     private final NotificationService notificationService;
     private final AuditService auditService;
     private final ProductPriceVariantRepository productPriceVariantRepository;
+    private final UserRepository userRepository;
 
     @Transactional(readOnly = true)
     public Page<SaleResponse> list(String search, Long customerId, String paymentStatus,
@@ -70,6 +79,9 @@ public class SaleService {
     @Transactional
     public SaleResponse create(CreateSaleRequest request) {
         Long tenantId = TenantContext.require();
+        if (request.date() != null && request.date().isAfter(LocalDate.now())) {
+            throw new BusinessException("No es posible registrar ventas con una fecha futura");
+        }
         String code = sequenceService.nextCode("SALE");
 
         Sale sale = Sale.builder()
@@ -138,11 +150,7 @@ public class SaleService {
 
         sale = saleRepository.save(sale);
 
-        notificationService.send(tenantId, CurrentUser.getUserId(),
-            NotificationType.ORDER,
-            "Nueva venta " + code,
-            "Venta por $" + sale.getTotal().setScale(0, java.math.RoundingMode.HALF_UP).toPlainString() + " a " + sale.getCustomerName(),
-            "/sales");
+        notifySaleCreated(tenantId, sale);
 
         auditService.log("CREATE", "SALES", "Sale", sale.getId(),
             "Venta registrada: " + sale.getCode() + " - " + sale.getCustomerName(), null);
@@ -191,6 +199,9 @@ public class SaleService {
             sale.setCustomerId(request.customerId());
         }
         if (request.date() != null) {
+            if (request.date().isAfter(LocalDate.now())) {
+                throw new BusinessException("No es posible registrar ventas con una fecha futura");
+            }
             sale.setDate(request.date());
         }
         if (request.notes() != null) {
@@ -327,6 +338,25 @@ public class SaleService {
             .filter(v -> v.getLabel() != null && v.getLabel().equalsIgnoreCase(label))
             .findFirst()
             .orElseThrow(() -> new BusinessException("La variante de precio '" + label + "' no existe para el producto seleccionado"));
+    }
+
+    private void notifySaleCreated(Long tenantId, Sale sale) {
+        List<User> recipients = userRepository.findByTenantIdAndRoleNameIn(
+            tenantId, List.of(MANAGER_ROLE, ADMIN_ROLE));
+        if (recipients.isEmpty()) {
+            log.warn("No hay usuarios Administrativo/Gerencial para notificar la venta {} (tenant {}).",
+                sale.getCode(), tenantId);
+            return;
+        }
+        String title = "Nueva venta " + sale.getCode();
+        String description = "Venta por $"
+            + sale.getTotal().setScale(0, java.math.RoundingMode.HALF_UP).toPlainString()
+            + " a " + sale.getCustomerName();
+        String link = "/sales";
+        for (User recipient : recipients) {
+            notificationService.send(tenantId, recipient.getId(), NotificationType.ORDER,
+                title, description, link);
+        }
     }
 
     private SaleResponse toResponse(Sale s) {

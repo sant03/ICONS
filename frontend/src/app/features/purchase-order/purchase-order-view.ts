@@ -33,8 +33,8 @@ import {
 import { CustomSelectComponent, SelectOption } from '../../shared/ui/custom-select/custom-select';
 import { CustomDatePickerComponent } from '../../shared/ui/custom-datepicker/custom-datepicker';
 import { AvailableCapitalDialog } from '../../shared/ui/available-capital-dialog/available-capital-dialog';
+import { ProductPickerDrawerComponent } from '../../shared/ui/product-picker-drawer/product-picker-drawer';
 import { ScheduleOrderDrawer } from '../../shared/ui/schedule-order-drawer/schedule-order-drawer';
-import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
 import { AppStore } from '../../core/state/app-store';
 import { AuthService } from '../../core/auth/auth.service';
 import {
@@ -44,7 +44,7 @@ import {
 } from '../../core/services/financial-overview.service';
 import { PurchaseOrdersApi, CreatePurchaseOrderRequest } from '../../core/api/purchase-orders.api';
 import { SuppliersApi, SupplierResponse } from '../../core/api/suppliers.api';
-import { ProductsApi } from '../../core/api/products.api';
+import { ProductResponse, ProductsApi } from '../../core/api/products.api';
 import { DataCacheService } from '../../core/services/data-cache.service';
 import { BusinessLineService } from '../../core/services/business-line.service';
 
@@ -81,8 +81,8 @@ interface CatalogProduct {
     CustomSelectComponent,
     CustomDatePickerComponent,
     AvailableCapitalDialog,
+    ProductPickerDrawerComponent,
     ScheduleOrderDrawer,
-    SwipeDismissDirective,
     LucideAlertCircle,
     LucideArrowLeft,
     LucideCheckCircle,
@@ -147,6 +147,7 @@ export class PurchaseOrderView implements OnInit, AfterViewInit, OnDestroy {
 
   private readonly apiSuppliers = signal<SupplierResponse[]>([]);
   protected readonly supplierOptions = computed(() => this.apiSuppliers().map((s) => s.name));
+  protected readonly apiProducts = signal<ProductResponse[]>([]);
   protected readonly allProducts = signal<CatalogProduct[]>([]);
   protected readonly isLoadingProducts = signal(true);
 
@@ -204,11 +205,9 @@ export class PurchaseOrderView implements OnInit, AfterViewInit, OnDestroy {
   });
 
   protected readonly productsContainer = viewChild<ElementRef<HTMLDivElement>>('productsContainer');
+  protected readonly poProductPicker = viewChild<ProductPickerDrawerComponent>('poProductPicker');
   protected readonly canScrollLeft = signal(false);
   protected readonly canScrollRight = signal(true);
-
-  protected readonly isAllProductsDrawerOpen = signal(false);
-  protected readonly isAllProductsDrawerReady = signal(false);
 
   protected readonly isDragging = signal(false);
   protected readonly isOverDropZone = signal(false);
@@ -262,8 +261,12 @@ export class PurchaseOrderView implements OnInit, AfterViewInit, OnDestroy {
     });
     this.dataCache.getProducts().subscribe({
       next: (page) => {
+        this.apiProducts.set(page.content);
+        const linkedUnitIds = new Set(
+          page.content.filter((p) => p.linkedProductId != null).map((p) => p.linkedProductId!),
+        );
         this.allProducts.set(
-          page.content.filter((p) => !p.blocked).map((p) => ({
+          page.content.filter((p) => !p.blocked && !linkedUnitIds.has(p.id)).map((p) => ({
             id: String(p.id),
             code: p.code,
             name: p.reference,
@@ -368,12 +371,14 @@ export class PurchaseOrderView implements OnInit, AfterViewInit, OnDestroy {
   }
 
   protected openAllProductsDrawer(): void {
-    this.isAllProductsDrawerReady.set(true);
-    this.isAllProductsDrawerOpen.set(true);
+    this.poProductPicker()?.open();
   }
 
-  protected closeAllProductsDrawer(): void {
-    this.isAllProductsDrawerOpen.set(false);
+  protected onPickerProductSelected(productId: number): void {
+    const found = this.allProducts().find((p) => p.id === String(productId));
+    if (found) {
+      this.addProductToPO(found);
+    }
   }
 
   protected clearFilters(): void {
@@ -489,7 +494,7 @@ export class PurchaseOrderView implements OnInit, AfterViewInit, OnDestroy {
       madeBy: this.madeBy().trim(),
       area: this.department() || undefined,
       paymentMethod: this.paymentMethod() || undefined,
-      businessLineId: this.blService.activeBusinessLineId() ?? undefined,
+      businessLineId: this.formBusinessLineId() ?? undefined,
       items: this.lineItems().map((item) => ({
         productId: item.productId,
         quantity: item.quantity,

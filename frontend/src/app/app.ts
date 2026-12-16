@@ -1,4 +1,4 @@
-import { Component, effect, inject } from '@angular/core';
+import { Component, effect, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { LucideLayoutGrid } from '@lucide/angular';
 import { AppStore } from './core/state/app-store';
@@ -8,8 +8,13 @@ import { AuthService } from './core/auth/auth.service';
   selector: 'app-root',
   imports: [RouterOutlet, LucideLayoutGrid],
   template: `
-    @if (auth.booting()) {
-      <div class="fixed inset-0 z-[9999] min-h-full w-full bg-[var(--bg-primary)] flex flex-col items-center justify-center p-4 relative overflow-hidden">
+    @if (splashState() !== 'hidden') {
+      <div
+        class="fixed inset-0 z-[9999] bg-[var(--bg-primary)] flex flex-col items-center justify-center p-4 overflow-hidden transition-all duration-500"
+        [class.opacity-0]="splashState() === 'fade-out'"
+        [class.scale-95]="splashState() === 'fade-out'"
+        [class.pointer-events-none]="splashState() === 'fade-out'"
+      >
         <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-gradient-to-b from-cyan-500/10 via-sky-500/5 to-transparent blur-3xl pointer-events-none"></div>
 
         <div class="z-10 flex flex-col items-center gap-8 animate-scale-in">
@@ -35,7 +40,7 @@ import { AuthService } from './core/auth/auth.service';
               </div>
             </div>
             <div class="text-center space-y-1">
-              <p class="text-sm font-semibold text-[var(--text-primary)]">Conectando con el servidor</p>
+              <p class="text-sm font-semibold text-[var(--text-primary)]">Estamos preparando todo</p>
               <p class="text-xs text-[var(--text-muted)]">Verificando sesión...</p>
             </div>
             <div class="flex gap-1.5">
@@ -53,6 +58,8 @@ import { AuthService } from './core/auth/auth.service';
 export class App {
   private readonly store = inject(AppStore);
   protected readonly auth = inject(AuthService);
+  protected readonly splashState = signal<'hidden' | 'visible' | 'fade-out'>('hidden');
+  private fadeTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     effect(() => {
@@ -61,6 +68,23 @@ export class App {
         root.classList.add('dark');
       } else {
         root.classList.remove('dark');
+      }
+    });
+
+    effect(() => {
+      const booting = this.auth.booting();
+      if (this.fadeTimer) {
+        clearTimeout(this.fadeTimer);
+        this.fadeTimer = null;
+      }
+      if (booting) {
+        this.splashState.set('visible');
+      } else if (this.splashState() === 'visible') {
+        this.splashState.set('fade-out');
+        this.fadeTimer = setTimeout(() => {
+          this.splashState.set('hidden');
+          this.fadeTimer = null;
+        }, 500);
       }
     });
   }

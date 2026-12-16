@@ -26,6 +26,9 @@ import { SuppliersApi, SupplierResponse } from '../../core/api';
 import { UploadPhotoModalComponent } from '../../shared/ui/upload-photo-modal/upload-photo-modal';
 import { StorageUrlPipe } from '../../shared/pipes/resolve-storage-url.pipe';
 import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
+import { SortPopoverComponent, SortPopoverOption } from '../../shared/ui/sort-popover/sort-popover';
+
+type SupplierSortOption = 'default' | 'recent' | 'oldest' | 'alpha_asc' | 'alpha_desc' | 'code_asc';
 
 @Component({
   selector: 'app-suppliers-view',
@@ -33,6 +36,7 @@ import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.dir
     FormsModule,
     SwipeDismissDirective,
     UploadPhotoModalComponent,
+    SortPopoverComponent,
     StorageUrlPipe,
     LucideAlertTriangle,
     LucideBuilding,
@@ -86,17 +90,45 @@ export class SuppliersView implements OnInit {
   protected readonly errorMessage = signal('');
   protected readonly selectedId = signal('');
   protected readonly searchTerm = signal('');
+  protected readonly sortOption = signal<SupplierSortOption>('default');
+  protected readonly sortOptions: readonly SortPopoverOption<SupplierSortOption>[] = [
+    { value: 'default', label: 'Por defecto' },
+    { value: 'recent', label: 'Más recientes' },
+    { value: 'oldest', label: 'Más antiguos' },
+    { value: 'alpha_asc', label: 'Nombre A-Z' },
+    { value: 'alpha_desc', label: 'Nombre Z-A' },
+    { value: 'code_asc', label: 'Código A-Z' },
+  ];
 
   protected readonly filteredSuppliers = computed(() => {
     const list = this.suppliers();
     const term = this.searchTerm().toLowerCase().trim();
-    if (!term) return list;
-    return list.filter(
-      (s) =>
-        s.name.toLowerCase().includes(term) ||
-        s.code.toLowerCase().includes(term) ||
-        s.phone.includes(term),
-    );
+    const filtered = !term
+      ? list
+      : list.filter(
+          (s) =>
+            s.name.toLowerCase().includes(term) ||
+            s.code.toLowerCase().includes(term) ||
+            s.phone.includes(term),
+        );
+    const sort = this.sortOption();
+    if (sort === 'default') return filtered;
+    return [...filtered].sort((a, b) => {
+      switch (sort) {
+        case 'alpha_asc':
+          return a.name.localeCompare(b.name);
+        case 'alpha_desc':
+          return b.name.localeCompare(a.name);
+        case 'code_asc':
+          return a.code.localeCompare(b.code);
+        case 'recent':
+          return Number(b.id) - Number(a.id);
+        case 'oldest':
+          return Number(a.id) - Number(b.id);
+        default:
+          return 0;
+      }
+    });
   });
 
   protected readonly selected = computed<Supplier | null>(

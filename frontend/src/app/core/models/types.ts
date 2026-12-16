@@ -54,6 +54,7 @@ export interface SaleRecord {
   id: string;
   backendId?: number;
   client: string;
+  productId?: number;
   product: string;
   quantity: number;
   /** Unit price of the record; `total` is always `quantity * unitPrice`. */

@@ -25,6 +25,9 @@ import {
 } from '../../core/services/financial-overview.service';
 import { AvailableCapitalDialog } from '../../shared/ui/available-capital-dialog/available-capital-dialog';
 import { ScheduleOrderDrawer } from '../../shared/ui/schedule-order-drawer/schedule-order-drawer';
+import { SortPopoverComponent, SortPopoverOption } from '../../shared/ui/sort-popover/sort-popover';
+
+type PurchaseOrderSortOption = 'date_desc' | 'date_asc' | 'supplier_asc' | 'supplier_desc' | 'amount_desc' | 'amount_asc';
 
 @Component({
   selector: 'app-purchase-orders-view',
@@ -32,6 +35,7 @@ import { ScheduleOrderDrawer } from '../../shared/ui/schedule-order-drawer/sched
     FormsModule,
     AvailableCapitalDialog,
     ScheduleOrderDrawer,
+    SortPopoverComponent,
     LucideAlertCircle,
     LucideCalendar,
     LucideCheckCircle,
@@ -151,13 +155,41 @@ export class PurchaseOrdersView implements OnInit {
     };
   }
 
+  protected readonly sortOption = signal<PurchaseOrderSortOption>('date_desc');
+  protected readonly sortOptions: readonly SortPopoverOption<PurchaseOrderSortOption>[] = [
+    { value: 'date_desc', label: 'Más recientes' },
+    { value: 'date_asc', label: 'Más antiguos' },
+    { value: 'supplier_asc', label: 'Proveedor A-Z' },
+    { value: 'supplier_desc', label: 'Proveedor Z-A' },
+    { value: 'amount_desc', label: 'Mayor total' },
+    { value: 'amount_asc', label: 'Menor total' },
+  ];
+
   protected readonly filteredOrders = computed(() => {
     const query = this.searchTerm().trim().toLowerCase();
-    if (!query) return this.purchaseOrders();
-    return this.purchaseOrders().filter(
-      (po) =>
-        po.id.toLowerCase().includes(query) || po.supplier.toLowerCase().includes(query),
-    );
+    const list = !query
+      ? this.purchaseOrders()
+      : this.purchaseOrders().filter(
+          (po) =>
+            po.id.toLowerCase().includes(query) || po.supplier.toLowerCase().includes(query),
+        );
+    const sort = this.sortOption();
+    return [...list].sort((a, b) => {
+      switch (sort) {
+        case 'date_asc':
+          return a.date.localeCompare(b.date) || Number(a.orderNo) - Number(b.orderNo);
+        case 'supplier_asc':
+          return a.supplier.localeCompare(b.supplier);
+        case 'supplier_desc':
+          return b.supplier.localeCompare(a.supplier);
+        case 'amount_desc':
+          return b.total - a.total;
+        case 'amount_asc':
+          return a.total - b.total;
+        default:
+          return b.date.localeCompare(a.date) || Number(b.orderNo) - Number(a.orderNo);
+      }
+    });
   });
 
   protected readonly availableCount = computed(

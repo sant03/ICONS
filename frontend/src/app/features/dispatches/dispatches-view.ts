@@ -26,6 +26,7 @@ import { DispatchStatus } from '../../core/models/types';
 import { AppStore } from '../../core/state/app-store';
 import { AuthService } from '../../core/auth/auth.service';
 import { CustomSelectComponent } from '../../shared/ui/custom-select/custom-select';
+import { SortPopoverComponent, SortPopoverOption } from '../../shared/ui/sort-popover/sort-popover';
 import { DispatchesApi, DispatchResponse } from '../../core/api/dispatches.api';
 import { DriversApi, DeliveryDriverResponse } from '../../core/api/drivers.api';
 import { OrdersApi, CustomerOrderResponse, CustomersApi, CustomerResponse, UsersApi, UserResponse } from '../../core/api';
@@ -75,6 +76,7 @@ const QUICK_REJECTION_REASONS = [
 
 type StatusFilter = 'ALL' | DispatchStatus;
 type RoleView = 'dispatcher' | 'delivery';
+type DispatchSortOption = 'date_desc' | 'date_asc' | 'priority' | 'alpha_asc' | 'alpha_desc' | 'amount_desc' | 'amount_asc';
 
 function localIsoDate(d: Date = new Date()): string {
   const year = d.getFullYear();
@@ -88,6 +90,7 @@ function localIsoDate(d: Date = new Date()): string {
   imports: [
     FormsModule,
     CustomSelectComponent,
+    SortPopoverComponent,
     LucideAlertTriangle,
     LucideArrowRightLeft,
     LucideBike,
@@ -295,10 +298,21 @@ export class DispatchesView implements OnInit {
     this.dispatches().filter((d) => d.status === 'ENTREGADO').length,
   );
 
+  protected readonly sortOption = signal<DispatchSortOption>('date_desc');
+  protected readonly sortOptions: readonly SortPopoverOption<DispatchSortOption>[] = [
+    { value: 'date_desc', label: 'Más recientes' },
+    { value: 'date_asc', label: 'Más antiguos' },
+    { value: 'priority', label: 'Urgentes primero' },
+    { value: 'alpha_asc', label: 'Cliente A-Z' },
+    { value: 'alpha_desc', label: 'Cliente Z-A' },
+    { value: 'amount_desc', label: 'Mayor monto' },
+    { value: 'amount_asc', label: 'Menor monto' },
+  ];
+
   protected readonly filteredDispatches = computed(() => {
     const filter = this.statusFilter();
     const q = this.searchTerm().toLowerCase();
-    return this.dispatches().filter((d) => {
+    const filtered = this.dispatches().filter((d) => {
       if (filter !== 'ALL' && d.status !== filter) return false;
       return (
         d.code.toLowerCase().includes(q) ||
@@ -307,6 +321,25 @@ export class DispatchesView implements OnInit {
         d.address.toLowerCase().includes(q) ||
         (d.driverName ?? '').toLowerCase().includes(q)
       );
+    });
+    const sort = this.sortOption();
+    return [...filtered].sort((a, b) => {
+      switch (sort) {
+        case 'date_asc':
+          return (a.scheduledDate || '').localeCompare(b.scheduledDate || '') || (a.createdAt || '').localeCompare(b.createdAt || '');
+        case 'priority':
+          return (b.priority === 'URGENTE' ? 1 : 0) - (a.priority === 'URGENTE' ? 1 : 0) || (b.scheduledDate || '').localeCompare(a.scheduledDate || '');
+        case 'alpha_asc':
+          return a.client.localeCompare(b.client);
+        case 'alpha_desc':
+          return b.client.localeCompare(a.client);
+        case 'amount_desc':
+          return b.totalAmount - a.totalAmount;
+        case 'amount_asc':
+          return a.totalAmount - b.totalAmount;
+        default:
+          return (b.scheduledDate || '').localeCompare(a.scheduledDate || '') || (b.createdAt || '').localeCompare(a.createdAt || '');
+      }
     });
   });
 

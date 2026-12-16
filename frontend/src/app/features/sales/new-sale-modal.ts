@@ -68,6 +68,8 @@ export class NewSaleModal implements OnInit, OnDestroy {
   private readonly toastNotification = inject(ToastNotificationService);
   protected readonly blService = inject(BusinessLineService);
 
+  protected readonly today = new Date();
+
   protected readonly isVisible = signal(false);
   protected readonly isAnimatingOut = signal(false);
   protected readonly submitting = signal(false);
@@ -299,7 +301,7 @@ export class NewSaleModal implements OnInit, OnDestroy {
         quantity: this.quantity(),
         ...(selectedRealVariantLabel ? { priceVariantLabel: selectedRealVariantLabel } : {}),
       }],
-      businessLineId: this.blService.activeBusinessLineId() ?? undefined,
+      businessLineId: this.formBusinessLineId() ?? undefined,
     };
 
     this.salesApi.create(request).pipe(

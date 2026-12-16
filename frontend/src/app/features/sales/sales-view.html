@@ -190,14 +190,14 @@
           class="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] focus:outline-none focus:border-cyan-500 transition-colors"
         />
       </div>
-      <button
-        type="button"
-        title="Ordenar"
-        (click)="isSortModalOpen.set(true)"
-        class="p-2 rounded-xl bg-[var(--bg-tertiary)] hover:bg-[var(--border-color)] border border-[var(--border-color)] text-[var(--text-primary)] cursor-pointer"
-      >
-        <svg lucideArrowUpDown class="w-3.5 h-3.5 text-cyan-500"></svg>
-      </button>
+      <app-sort-popover
+        #sortPopover
+        [options]="sortOptions"
+        [value]="sortOption()"
+        defaultValue="date_desc"
+        (valueChange)="sortOption.set($any($event))"
+        (opened)="closeFilterModal()"
+      />
 
       <!-- Filter Popover -->
       <div class="relative">
@@ -1009,6 +1009,7 @@
                   name="editDate"
                   [ngModel]="form.date"
                   (ngModelChange)="patchEditForm({ date: $event })"
+                  [maxDate]="today"
                 />
               </div>
               <div>
@@ -1323,127 +1324,6 @@
               Aplicar
             </button>
           </div>
-        </div>
-      </div>
-    </div>
-  }
-
-  <!-- MODAL: ORDENAR POR -->
-  @if (isSortModalOpen()) {
-    <div class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div
-        class="bg-[var(--bg-card)] rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-[var(--border-color)] animate-in fade-in zoom-in-95"
-      >
-        <div class="flex items-center justify-between pb-4 border-b border-[var(--border-color)]">
-          <div class="flex items-center gap-2">
-            <svg lucideArrowUpDown class="w-5 h-5 text-cyan-500"></svg>
-            <h3 class="text-lg font-bold text-[var(--text-primary)]">Ordenar Por</h3>
-          </div>
-          <button
-            type="button"
-            title="Cerrar"
-            (click)="isSortModalOpen.set(false)"
-            class="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-          >
-            <svg lucideX class="w-5 h-5"></svg>
-          </button>
-        </div>
-
-        <div class="mt-4 space-y-4 text-xs">
-          <div>
-            <span class="font-bold text-[var(--text-primary)] block mb-2">Fecha</span>
-            <label class="flex items-center gap-2 py-1 cursor-pointer font-medium text-[var(--text-secondary)]">
-              <input
-                type="radio"
-                name="sortOption"
-                value="date_desc"
-                class="text-cyan-500"
-                [checked]="sortOption() === 'date_desc'"
-                (change)="sortOption.set('date_desc')"
-              />
-              Más recientes primero
-            </label>
-            <label class="flex items-center gap-2 py-1 cursor-pointer font-medium text-[var(--text-secondary)]">
-              <input
-                type="radio"
-                name="sortOption"
-                value="date_asc"
-                class="text-cyan-500"
-                [checked]="sortOption() === 'date_asc'"
-                (change)="sortOption.set('date_asc')"
-              />
-              Más antiguos primero
-            </label>
-          </div>
-
-          <div>
-            <span class="font-bold text-[var(--text-primary)] block mb-2">Orden alfabético</span>
-            <label class="flex items-center gap-2 py-1 cursor-pointer font-medium text-[var(--text-secondary)]">
-              <input
-                type="radio"
-                name="sortOption"
-                value="alpha_asc"
-                class="text-cyan-500"
-                [checked]="sortOption() === 'alpha_asc'"
-                (change)="sortOption.set('alpha_asc')"
-              />
-              a - z
-            </label>
-            <label class="flex items-center gap-2 py-1 cursor-pointer font-medium text-[var(--text-secondary)]">
-              <input
-                type="radio"
-                name="sortOption"
-                value="alpha_desc"
-                class="text-cyan-500"
-                [checked]="sortOption() === 'alpha_desc'"
-                (change)="sortOption.set('alpha_desc')"
-              />
-              z - a
-            </label>
-          </div>
-
-          <div>
-            <span class="font-bold text-[var(--text-primary)] block mb-2">Cantidad / Total</span>
-            <label class="flex items-center gap-2 py-1 cursor-pointer font-medium text-[var(--text-secondary)]">
-              <input
-                type="radio"
-                name="sortOption"
-                value="amount_desc"
-                class="text-cyan-500"
-                [checked]="sortOption() === 'amount_desc'"
-                (change)="sortOption.set('amount_desc')"
-              />
-              Mayor a menor
-            </label>
-            <label class="flex items-center gap-2 py-1 cursor-pointer font-medium text-[var(--text-secondary)]">
-              <input
-                type="radio"
-                name="sortOption"
-                value="amount_asc"
-                class="text-cyan-500"
-                [checked]="sortOption() === 'amount_asc'"
-                (change)="sortOption.set('amount_asc')"
-              />
-              Menor a mayor
-            </label>
-          </div>
-        </div>
-
-        <div class="mt-6 pt-4 border-t border-[var(--border-color)] flex items-center justify-end gap-3">
-          <button
-            type="button"
-            (click)="isSortModalOpen.set(false)"
-            class="px-5 py-2.5 rounded-xl border border-[var(--border-color)] text-[var(--text-secondary)] font-bold text-xs cursor-pointer"
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            (click)="isSortModalOpen.set(false)"
-            class="px-6 py-2.5 rounded-xl bg-cyan-500 text-white font-bold text-xs shadow-md cursor-pointer"
-          >
-            Listo
-          </button>
         </div>
       </div>
     </div>

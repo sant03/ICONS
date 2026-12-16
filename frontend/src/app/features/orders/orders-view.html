@@ -584,6 +584,7 @@
                     placeholder="Fecha del pedido"
                     [ngModel]="modalOrderDate()"
                     (ngModelChange)="modalOrderDate.set($event)"
+                    [maxDate]="today"
                   />
                 </div>
               </div>

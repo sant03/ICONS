@@ -167,7 +167,7 @@
         <!-- Mobile cards -->
         <div class="md:hidden divide-y divide-[var(--border-color)]">
           @for (row of restockRows(); track $index; let idx = $index) {
-            @let catalogProd = findCatalogProduct(row.name);
+            @let catalogProd = findCatalogProduct(row.productId);
             @let isExact = row.included && row.receivedQty === row.requestedQty;
             @let isPartial = row.included && row.receivedQty > 0 && row.receivedQty < row.requestedQty;
             @let isExcess = row.included && row.receivedQty > row.requestedQty;
@@ -263,7 +263,7 @@
             </thead>
             <tbody class="divide-y divide-[var(--border-color)] text-xs">
               @for (row of restockRows(); track $index; let idx = $index) {
-                @let catalogProd = findCatalogProduct(row.name);
+                @let catalogProd = findCatalogProduct(row.productId);
                 @let isExact = row.included && row.receivedQty === row.requestedQty;
                 @let isPartial = row.included && row.receivedQty > 0 && row.receivedQty < row.requestedQty;
                 @let isExcess = row.included && row.receivedQty > row.requestedQty;

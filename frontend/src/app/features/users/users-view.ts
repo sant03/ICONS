@@ -31,8 +31,10 @@ import { UsersApi, UserResponse } from '../../core/api';
 import { UploadPhotoModalComponent, FILTER_OPTIONS } from '../../shared/ui/upload-photo-modal/upload-photo-modal';
 import { StorageUrlPipe } from '../../shared/pipes/resolve-storage-url.pipe';
 import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
+import { SortPopoverComponent, SortPopoverOption } from '../../shared/ui/sort-popover/sort-popover';
 
 type GroupFilter = 'Todos' | StaffGroup;
+type StaffSortOption = 'default' | 'alpha_asc' | 'alpha_desc' | 'date_desc' | 'date_asc' | 'role_asc';
 type ActionPopup = 'restrict' | 'unrestrict' | 'suspend' | 'unsuspend' | 'deactivate' | 'self-suspend' | null;
 
 /**
@@ -51,6 +53,7 @@ type ActionPopup = 'restrict' | 'unrestrict' | 'suspend' | 'unsuspend' | 'deacti
     ScrollRevealDirective,
     SwipeDismissDirective,
     UploadPhotoModalComponent,
+    SortPopoverComponent,
     StorageUrlPipe,
     LucideAlertCircle,
     LucideAlertTriangle,
@@ -213,12 +216,22 @@ export class UsersView implements OnInit {
     };
   }
 
+  protected readonly sortOption = signal<StaffSortOption>('default');
+  protected readonly sortOptions: readonly SortPopoverOption<StaffSortOption>[] = [
+    { value: 'default', label: 'Por defecto' },
+    { value: 'alpha_asc', label: 'Nombre A-Z' },
+    { value: 'alpha_desc', label: 'Nombre Z-A' },
+    { value: 'date_desc', label: 'Más recientes' },
+    { value: 'date_asc', label: 'Más antiguos' },
+    { value: 'role_asc', label: 'Rol A-Z' },
+  ];
+
   protected readonly visibleStaff = computed(() => {
     const list = this.staff();
     const filter = this.activeFilter();
     const term = this.searchTerm().trim().toLowerCase();
 
-    return list.filter((m) => {
+    const filtered = list.filter((m) => {
       const matchesFilter = filter === 'Todos' || m.group === filter;
       if (!matchesFilter) return false;
       if (!term) return true;
@@ -230,6 +243,25 @@ export class UsersView implements OnInit {
         (m.role && m.role.toLowerCase().includes(term)) ||
         (m.phone && m.phone.includes(term))
       );
+    });
+
+    const sort = this.sortOption();
+    if (sort === 'default') return filtered;
+    return [...filtered].sort((a, b) => {
+      switch (sort) {
+        case 'alpha_asc':
+          return a.fullName.localeCompare(b.fullName);
+        case 'alpha_desc':
+          return b.fullName.localeCompare(a.fullName);
+        case 'date_desc':
+          return (b.memberSince || '').localeCompare(a.memberSince || '') || Number(b.idNumber) - Number(a.idNumber);
+        case 'date_asc':
+          return (a.memberSince || '').localeCompare(b.memberSince || '') || Number(a.idNumber) - Number(b.idNumber);
+        case 'role_asc':
+          return a.role.localeCompare(b.role) || a.fullName.localeCompare(b.fullName);
+        default:
+          return 0;
+      }
     });
   });
 

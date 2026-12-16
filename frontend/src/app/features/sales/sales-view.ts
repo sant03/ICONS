@@ -5,10 +5,10 @@ import { FormsModule } from '@angular/forms';
 import { SelectOption } from '../../shared/ui/custom-select/custom-select';
 import { CustomDatePickerComponent } from '../../shared/ui/custom-datepicker/custom-datepicker';
 import { SwipeDismissDirective } from '../../shared/directives/swipe-dismiss.directive';
+import { SortPopoverComponent, SortPopoverOption } from '../../shared/ui/sort-popover/sort-popover';
 import {
   LucideAlertCircle,
   LucideArrowDownRight,
-  LucideArrowUpDown,
   LucideArrowUp,
   LucideArrowUpRight,
   LucideCalendar,
@@ -67,9 +67,9 @@ function localIsoDate(d: Date = new Date()): string {
     CustomDatePickerComponent,
     ClientPickerDrawerComponent,
     ProductPickerDrawerComponent,
+    SortPopoverComponent,
     LucideAlertCircle,
     LucideArrowDownRight,
-    LucideArrowUpDown,
     LucideArrowUp,
     LucideArrowUpRight,
     LucideCalendar,
@@ -133,6 +133,7 @@ export class SalesView implements OnInit, OnDestroy {
   protected readonly searchByClient = signal(true);
   protected readonly searchByCode = signal(false);
   protected readonly todayLabel = new Date().toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' });
+  protected readonly today = new Date();
 
   protected readonly isDatePickerOpen = signal(false);
   private static initialLast7() {
@@ -148,7 +149,15 @@ export class SalesView implements OnInit, OnDestroy {
 
   protected readonly selectedSaleIds = signal<string[]>([]);
   protected readonly sortOption = signal<SortOption>('date_desc');
-  protected readonly isSortModalOpen = signal(false);
+  protected readonly sortPopover = viewChild<SortPopoverComponent>('sortPopover');
+  protected readonly sortOptions: readonly SortPopoverOption<SortOption>[] = [
+    { value: 'date_desc', label: 'Más recientes' },
+    { value: 'date_asc', label: 'Más antiguos' },
+    { value: 'alpha_asc', label: 'Cliente A-Z' },
+    { value: 'alpha_desc', label: 'Cliente Z-A' },
+    { value: 'amount_desc', label: 'Mayor monto' },
+    { value: 'amount_asc', label: 'Menor monto' },
+  ];
   protected readonly filterStatus = signal<string>('all');
   protected readonly isFilterModalOpen = signal(false);
   protected readonly filterModalAnimatingOut = signal(false);
@@ -227,7 +236,9 @@ export class SalesView implements OnInit, OnDestroy {
   protected readonly editSelectedProduct = computed(() => {
     const form = this.editForm();
     if (!form) return undefined;
-    return this.products().find((p) => p.reference === form.product);
+    return form.productId != null
+      ? this.products().find((p) => p.id === form.productId)
+      : this.products().find((p) => p.reference === form.product);
   });
 
   protected readonly editBasePrice = computed(
@@ -327,6 +338,7 @@ export class SalesView implements OnInit, OnDestroy {
       id: s.code ?? String(s.id),
       backendId: s.id,
       client: s.customerName,
+      productId: firstItem?.productId,
       product: firstItem?.productName ?? '(varios)',
       quantity: firstItem?.quantity ?? s.items.reduce((sum, i) => sum + i.quantity, 0),
       unitPrice: firstItem?.unitPrice ?? 0,
@@ -438,6 +450,7 @@ export class SalesView implements OnInit, OnDestroy {
     if (this.isFilterModalOpen()) {
       this.closeFilterModal();
     } else {
+      this.sortPopover()?.close();
       this.filterModalAnimatingOut.set(false);
       this.isFilterModalOpen.set(true);
     }
@@ -721,7 +734,9 @@ export class SalesView implements OnInit, OnDestroy {
     }
     this.editModalAnimatingOut.set(false);
     const metrics = this.getSaleMetrics(sale);
-    const prod = this.products().find((p) => p.reference === sale.product);
+    const prod = sale.productId != null
+      ? this.products().find((p) => p.id === sale.productId)
+      : this.products().find((p) => p.reference === sale.product);
     const base = metrics.basePrice;
     const price = metrics.unitPrice;
 
@@ -891,7 +906,7 @@ export class SalesView implements OnInit, OnDestroy {
     if (!current) return;
     const product = this.products().find((p) => p.reference === productName);
     if (!product) {
-      this.patchEditForm({ product: productName });
+      this.patchEditForm({ product: productName, productId: undefined });
       return;
     }
 
@@ -921,6 +936,7 @@ export class SalesView implements OnInit, OnDestroy {
     this.editSelectedCustomVariantLabel.set(null);
     this.editForm.set({
       ...current,
+      productId: product.id,
       product: product.reference,
       unitPrice,
       baseUnitPrice: unitPrice,
@@ -969,7 +985,9 @@ export class SalesView implements OnInit, OnDestroy {
     };
 
     const customer = this.customers().find((c) => c.name === updatedForm.client);
-    const selectedProduct = this.products().find((p) => p.reference === updatedForm.product);
+    const selectedProduct = updatedForm.productId != null
+      ? this.products().find((p) => p.id === updatedForm.productId)
+      : this.products().find((p) => p.reference === updatedForm.product);
     const selectedRealVariant = (selectedProduct?.priceVariants ?? []).find((v: any) => v.label === variantLabel);
     const payload = {
       customerId: customer?.id,
@@ -977,7 +995,7 @@ export class SalesView implements OnInit, OnDestroy {
       date: updatedForm.date,
       amountPaid: updatedForm.amountPaid ?? 0,
       notes: updatedForm.notes ?? '',
-      businessLineId: this.blService.activeBusinessLineId() ?? undefined,
+      businessLineId: this.formBusinessLineId() ?? undefined,
       ...(selectedProduct ? {
         items: [{
           productId: selectedProduct.id,
@@ -1057,7 +1075,9 @@ export class SalesView implements OnInit, OnDestroy {
     variantLabel: string;
   } {
     const meta = this.store.getSalePriceMeta(item.code ?? item.id);
-    const prod = this.products().find((p) => p.reference === item.product);
+    const prod = item.productId != null
+      ? this.products().find((p) => p.id === item.productId)
+      : this.products().find((p) => p.reference === item.product);
     const fallbackUnitPrice =
       item.unitPrice || (item.quantity > 0 ? Math.round(item.total / item.quantity) : item.total);
     const unitPrice = meta?.unitPrice ?? fallbackUnitPrice;

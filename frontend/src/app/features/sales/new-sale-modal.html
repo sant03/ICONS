@@ -69,6 +69,7 @@
               name="saleDate"
               [ngModel]="saleDate()"
               (ngModelChange)="saleDate.set($event)"
+              [maxDate]="today"
             />
           </div>
 

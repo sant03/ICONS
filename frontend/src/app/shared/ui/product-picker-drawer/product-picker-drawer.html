@@ -1,16 +1,18 @@
-<!-- Mobile trigger button -->
-<button
-  type="button"
-  (click)="open()"
-  class="w-full px-3.5 py-2.5 text-xs rounded-xl bg-[var(--bg-tertiary)] text-left border border-[var(--border-color)] flex items-center justify-between gap-2 transition-colors hover:border-cyan-500/50 cursor-pointer"
->
-  @if (selectedProductLabel()) {
-    <span class="text-[var(--text-primary)] font-semibold truncate">{{ selectedProductLabel() }}</span>
-  } @else {
-    <span class="text-[var(--text-muted)]">Seleccionar producto...</span>
-  }
-  <svg lucideBox class="w-4 h-4 text-cyan-500 shrink-0"></svg>
-</button>
+@if (!hideTrigger()) {
+  <!-- Mobile trigger button -->
+  <button
+    type="button"
+    (click)="open()"
+    class="w-full px-3.5 py-2.5 text-xs rounded-xl bg-[var(--bg-tertiary)] text-left border border-[var(--border-color)] flex items-center justify-between gap-2 transition-colors hover:border-cyan-500/50 cursor-pointer"
+  >
+    @if (selectedProductLabel()) {
+      <span class="text-[var(--text-primary)] font-semibold truncate">{{ selectedProductLabel() }}</span>
+    } @else {
+      <span class="text-[var(--text-muted)]">Seleccionar producto...</span>
+    }
+    <svg lucideBox class="w-4 h-4 text-cyan-500 shrink-0"></svg>
+  </button>
+}
 
 <!-- Bottom drawer (mobile) / centered dialog (desktop) -->
 @if (isOpen()) {
@@ -66,29 +68,55 @@
       <!-- Category chips -->
       @if (categories().length > 1) {
         <div class="px-5 pb-3 shrink-0">
-          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          <div class="relative flex items-center gap-1.5">
             <button
               type="button"
-              (click)="selectedCategory.set(null)"
-              [class]="'px-3 py-1.5 rounded-full text-[11px] font-bold border whitespace-nowrap transition-all cursor-pointer shrink-0 ' +
-                (selectedCategory() === null
-                  ? 'bg-cyan-500/15 border-cyan-500/50 text-cyan-500'
-                  : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-muted)] hover:border-[var(--text-muted)]')"
+              (click)="scrollCategories('left')"
+              [disabled]="!canScrollCatLeft()"
+              aria-label="Categorías anteriores"
+              class="hidden sm:flex w-7 h-7 rounded-full bg-[var(--bg-tertiary)] border border-[var(--border-color)] text-[var(--text-primary)] hover:text-cyan-500 hover:border-cyan-500/50 disabled:opacity-35 disabled:hover:text-[var(--text-primary)] disabled:hover:border-[var(--border-color)] disabled:cursor-not-allowed items-center justify-center shrink-0 transition-all cursor-pointer"
             >
-              Todas
+              <svg lucideChevronLeft class="w-4 h-4"></svg>
             </button>
-            @for (cat of categories(); track cat) {
+
+            <div
+              #catScrollContainer
+              (scroll)="checkCategoryScroll()"
+              class="flex-1 min-w-0 flex gap-2 overflow-x-auto no-scrollbar py-0.5 scroll-smooth"
+            >
               <button
                 type="button"
-                (click)="toggleCategory(cat)"
+                (click)="selectedCategory.set(null)"
                 [class]="'px-3 py-1.5 rounded-full text-[11px] font-bold border whitespace-nowrap transition-all cursor-pointer shrink-0 ' +
-                  (selectedCategory() === cat
+                  (selectedCategory() === null
                     ? 'bg-cyan-500/15 border-cyan-500/50 text-cyan-500'
                     : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-muted)] hover:border-[var(--text-muted)]')"
               >
-                {{ cat }}
+                Todas
               </button>
-            }
+              @for (cat of categories(); track cat) {
+                <button
+                  type="button"
+                  (click)="toggleCategory(cat)"
+                  [class]="'px-3 py-1.5 rounded-full text-[11px] font-bold border whitespace-nowrap transition-all cursor-pointer shrink-0 ' +
+                    (selectedCategory() === cat
+                      ? 'bg-cyan-500/15 border-cyan-500/50 text-cyan-500'
+                      : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-muted)] hover:border-[var(--text-muted)]')"
+                >
+                  {{ cat }}
+                </button>
+              }
+            </div>
+
+            <button
+              type="button"
+              (click)="scrollCategories('right')"
+              [disabled]="!canScrollCatRight()"
+              aria-label="Más categorías"
+              class="hidden sm:flex w-7 h-7 rounded-full bg-[var(--bg-tertiary)] border border-[var(--border-color)] text-[var(--text-primary)] hover:text-cyan-500 hover:border-cyan-500/50 disabled:opacity-35 disabled:hover:text-[var(--text-primary)] disabled:hover:border-[var(--border-color)] disabled:cursor-not-allowed items-center justify-center shrink-0 transition-all cursor-pointer"
+            >
+              <svg lucideChevronRight class="w-4 h-4"></svg>
+            </button>
           </div>
         </div>
       }
@@ -129,8 +157,15 @@
 
               <!-- Price + Stock -->
               <div class="text-right shrink-0">
-                <p class="text-sm font-mono font-bold text-cyan-500">${{ product.salePrice | number:'1.0-0' }}</p>
-                <p class="text-[10px] font-mono text-[var(--text-muted)]">Stock: {{ product.stock }}</p>
+                <p class="text-sm font-mono font-bold text-cyan-500">
+                  ${{ (priceField() === 'purchase' ? product.purchasePrice : product.salePrice) | number:'1.0-0' }}
+                </p>
+                <p
+                  class="text-[10px] font-mono"
+                  [class]="product.stock === 0 ? 'text-rose-500 font-bold' : 'text-[var(--text-muted)]'"
+                >
+                  Stock: {{ product.stock }}
+                </p>
               </div>
             </button>
           } @empty {

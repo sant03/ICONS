@@ -110,7 +110,7 @@
   </div>
 
   <!-- Stock filter chips -->
-  <div class="shrink-0 flex flex-col sm:flex-row items-center justify-between gap-3 px-1 animate-fade-down stagger-2">
+  <div class="relative z-30 shrink-0 flex flex-wrap items-center justify-between gap-3 px-1 animate-fade-down stagger-2">
     <div class="flex items-center gap-1.5 flex-wrap">
       <button
         type="button"
@@ -133,11 +133,19 @@
         [class]="'px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ' + (stockFilter() === 'out_of_stock' ? 'bg-red-500/15 border-red-500/40 text-red-500' : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-secondary)] hover:border-red-500/30')"
       >Agotados</button>
     </div>
-    @if (!isLoading()) {
-      <span class="text-[10px] font-mono font-semibold uppercase text-[var(--text-muted)]">
-        Total de productos: {{ filteredProducts().length }}
-      </span>
-    }
+    <div class="flex items-center gap-2 ml-auto">
+      @if (!isLoading()) {
+        <span class="text-[10px] font-mono font-semibold uppercase text-[var(--text-muted)]">
+          Total de productos: {{ filteredProducts().length }}
+        </span>
+      }
+      <app-sort-popover
+        [options]="sortOptions"
+        [value]="sortOption()"
+        defaultValue="default"
+        (valueChange)="sortOption.set($any($event))"
+      />
+    </div>
   </div>
 
   <!-- Product grid + detail -->
