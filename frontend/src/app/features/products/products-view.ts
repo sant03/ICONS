@@ -341,7 +341,10 @@ export class ProductsView implements OnInit, AfterViewInit {
     }
     return this.categories()
       .filter((cat) => cat !== this.allCategory && groups.has(cat))
-      .map((cat) => ({ category: cat, products: groups.get(cat) ?? [] }));
+      .map((cat) => ({
+        category: cat,
+        products: [...(groups.get(cat) ?? [])].sort((a, b) => a.unitPrice - b.unitPrice),
+      }));
   });
 
   protected readonly selectedProduct = computed<ProductCatalogItem | null>(() => {
@@ -810,7 +813,7 @@ export class ProductsView implements OnInit, AfterViewInit {
     let totalInventoryValue = 0;
 
     const sectionsHtml = orderedCategories.map((category) => {
-      const items = [...(groups.get(category) ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+      const items = [...(groups.get(category) ?? [])].sort((a, b) => a.unitPrice - b.unitPrice);
 
       let categoryMissing = 0;
       let categoryReplenishmentCost = 0;
