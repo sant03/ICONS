@@ -32,6 +32,15 @@ interface ManualItem {
   content: string;
 }
 
+interface VideoCard {
+  youtubeId: string;
+  badge: string;
+  title: string;
+  description: string;
+  /** Shown on the thumbnail, e.g. "2:38". */
+  duration?: string;
+}
+
 @Component({
   selector: 'app-user-manual-view',
   imports: [
@@ -58,6 +67,24 @@ interface ManualItem {
 export class UserManualView {
   protected readonly searchQuery = signal('');
   protected readonly expandedSections = signal<Set<string>>(new Set());
+
+  protected readonly videos: VideoCard[] = [
+    {
+      youtubeId: 'D4tdKwugYj4',
+      badge: 'Presentación',
+      title: 'Conoce ICONS en 2 minutos',
+      description:
+        'Un recorrido rápido por todo lo que puedes hacer con ICONS: inventario, ventas, pedidos, compras, despachos y cierre de caja.',
+      duration: '2:38',
+    },
+    {
+      youtubeId: 'wosJ1D7pRd4',
+      badge: 'Video Tutorial',
+      title: 'Aprende a usar ICONS',
+      description:
+        'Mira este video tutorial completo para aprender a utilizar todas las funcionalidades del sistema ICONS paso a paso.',
+    },
+  ];
 
   protected readonly sections: ManualSection[] = [
     {
