@@ -262,20 +262,25 @@ export class PurchaseOrderView implements OnInit, AfterViewInit, OnDestroy {
     this.dataCache.getProducts().subscribe({
       next: (page) => {
         this.apiProducts.set(page.content);
-        const linkedUnitIds = new Set(
-          page.content.filter((p) => p.linkedProductId != null).map((p) => p.linkedProductId!),
-        );
         this.allProducts.set(
-          page.content.filter((p) => !p.blocked && !linkedUnitIds.has(p.id)).map((p) => ({
-            id: String(p.id),
-            code: p.code,
-            name: p.reference,
-            category: p.categoryName,
-            stockText: p.stock === 0 ? 'AGOTADO' : p.stock <= p.minStock ? `SOLO ${p.stock}` : `STOCK: ${p.stock}`,
-            stock: p.stock,
-            minStock: p.minStock,
-            price: p.purchasePrice,
-          })),
+          page.content
+            .filter((p) => {
+              // Solo se excluye la variante unidad vinculada al paquete: esa
+              // se repone abriendo paquetes. El paquete sí debe poder agregarse
+              // a la orden de compra, igual que una unidad solitaria.
+              const isLinkedUnitVariant = p.linkedProductId != null && p.unitsPerPackage == null;
+              return !p.blocked && !isLinkedUnitVariant;
+            })
+            .map((p) => ({
+              id: String(p.id),
+              code: p.code,
+              name: p.reference,
+              category: p.categoryName,
+              stockText: p.stock === 0 ? 'AGOTADO' : p.stock <= p.minStock ? `SOLO ${p.stock}` : `STOCK: ${p.stock}`,
+              stock: p.stock,
+              minStock: p.minStock,
+              price: p.purchasePrice,
+            })),
         );
         this.isLoadingProducts.set(false);
       },
