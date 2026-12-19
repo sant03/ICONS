@@ -293,6 +293,25 @@ export class ProductsView implements OnInit, AfterViewInit {
     { value: 'stock_asc', label: 'Menor stock' },
   ];
 
+  private compareProducts(a: ProductCatalogItem, b: ProductCatalogItem, sort: ProductSortOption): number {
+    switch (sort) {
+      case 'alpha_asc':
+        return a.name.localeCompare(b.name) || a.code.localeCompare(b.code);
+      case 'alpha_desc':
+        return b.name.localeCompare(a.name) || b.code.localeCompare(a.code);
+      case 'price_desc':
+        return b.unitPrice - a.unitPrice || a.name.localeCompare(b.name);
+      case 'price_asc':
+        return a.unitPrice - b.unitPrice || a.name.localeCompare(b.name);
+      case 'stock_desc':
+        return b.stock - a.stock || a.name.localeCompare(b.name);
+      case 'stock_asc':
+        return a.stock - b.stock || a.name.localeCompare(b.name);
+      default:
+        return 0;
+    }
+  }
+
   protected readonly filteredProducts = computed(() => {
     const term = this.searchTerm().trim().toLowerCase();
     const category = this.selectedCategory();
@@ -312,27 +331,16 @@ export class ProductsView implements OnInit, AfterViewInit {
     });
     const sort = this.sortOption();
     if (sort === 'default') return filtered;
-    return [...filtered].sort((a, b) => {
-      switch (sort) {
-        case 'alpha_asc':
-          return a.name.localeCompare(b.name);
-        case 'alpha_desc':
-          return b.name.localeCompare(a.name);
-        case 'price_desc':
-          return b.unitPrice - a.unitPrice;
-        case 'price_asc':
-          return a.unitPrice - b.unitPrice;
-        case 'stock_desc':
-          return b.stock - a.stock;
-        case 'stock_asc':
-          return a.stock - b.stock;
-        default:
-          return 0;
-      }
-    });
+    return [...filtered].sort((a, b) => this.compareProducts(a, b, sort));
   });
 
   protected readonly groupedProducts = computed(() => {
+    const sort = this.sortOption();
+    // Se mantiene la agrupación por categorías; el criterio elegido se aplica
+    // a los productos dentro de cada categoría. "Por defecto" conserva el
+    // orden por precio ascendente que ya tenían los grupos.
+    const effectiveSort: ProductSortOption = sort === 'default' ? 'price_asc' : sort;
+
     const groups = new Map<string, ProductCatalogItem[]>();
     for (const product of this.filteredProducts()) {
       const bucket = groups.get(product.category);
@@ -343,7 +351,7 @@ export class ProductsView implements OnInit, AfterViewInit {
       .filter((cat) => cat !== this.allCategory && groups.has(cat))
       .map((cat) => ({
         category: cat,
-        products: [...(groups.get(cat) ?? [])].sort((a, b) => a.unitPrice - b.unitPrice),
+        products: [...(groups.get(cat) ?? [])].sort((a, b) => this.compareProducts(a, b, effectiveSort)),
       }));
   });
 
