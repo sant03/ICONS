@@ -265,7 +265,7 @@
                         </span>
                       } @else {
                         <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-500 border border-amber-500/30">
-                          Debe {{ formatMoney(row.amountDue || row.amount) }}
+                          Debe {{ formatMoney(row.amountDue) }}
                         </span>
                       }
                     </td>
@@ -318,7 +318,7 @@
                     </span>
                   } @else {
                     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-500 border border-amber-500/30">
-                      Debe {{ formatMoney(row.amountDue || row.amount) }}
+                      Debe {{ formatMoney(row.amountDue) }}
                     </span>
                   }
                 </div>

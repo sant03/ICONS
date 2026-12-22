@@ -250,7 +250,7 @@ export class ReconciliationView implements OnInit {
     this.periodRows().filter(r => r.source === 'Pedido' && r.isPaid).reduce((sum, r) => sum + r.amount, 0)
   );
   protected readonly pendingTotal = computed(() =>
-    this.periodRows().filter(r => !r.isPaid).reduce((sum, r) => sum + r.amount, 0)
+    this.periodRows().filter(r => !r.isPaid).reduce((sum, r) => sum + r.amountDue, 0)
   );
   protected readonly expectedTotal = computed(() => this.salesTotal() + this.ordersPaidTotal());
 
