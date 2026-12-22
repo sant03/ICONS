@@ -36,8 +36,8 @@ public class PushSenderService {
             String payload = objectMapper.writeValueAsString(Map.of(
                 "title", title,
                 "body", body,
-                "icon", "/favicon.ico",
-                "badge", "/favicon.ico",
+                "icon", "/icons/icon-192.png",
+                "badge", "/icons/icon-192.png",
                 "notificationType", type,
                 "data", Map.of("url", link != null ? "/#" + link : "/")
             ));

@@ -9,8 +9,8 @@ self.addEventListener('push', (event) => {
   const payload = event.data.json();
   const options = {
     body: payload.body,
-    icon: payload.icon || '/favicon.ico',
-    badge: payload.badge || '/favicon.ico',
+    icon: payload.icon || '/icons/icon-192.png',
+    badge: payload.badge || '/icons/icon-192.png',
     data: payload.data || {},
     vibrate: [100, 50, 100],
     tag: 'icons-' + Date.now(),
