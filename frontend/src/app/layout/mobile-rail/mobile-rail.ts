@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { AppStore } from '../../core/state/app-store';
 import { MobileRailService } from '../../core/services/mobile-rail.service';
@@ -8,12 +8,16 @@ import { MobileRailService } from '../../core/services/mobile-rail.service';
   imports: [LucideDynamicIcon],
   template: `
     @if (rail.enabled() && rail.items().length > 0) {
+      @let isHidden = store.sidebarOpen() || rail.scrollHidden();
       <nav
-        [class]="'fixed inset-x-0 z-10 lg:hidden ' + (hasBottomFooter() ? 'bottom-[5.5rem]' : 'bottom-0')"
-        [class.pointer-events-none]="store.sidebarOpen()"
-        [class.opacity-0]="store.sidebarOpen()"
-        [class.translate-y-full]="store.sidebarOpen()"
-        style="transition: opacity 200ms, transform 200ms"
+        [class]="
+          'fixed inset-x-0 z-10 lg:hidden transition-all duration-200 ease-out ' +
+          (hasBottomFooter() ? 'bottom-[5.5rem]' : 'bottom-0') +
+          (isHidden
+            ? ' pointer-events-none opacity-0 ' +
+              (hasBottomFooter() ? 'translate-y-[calc(100%+6rem)]' : 'translate-y-full')
+            : ' opacity-100 translate-y-0')
+        "
       >
         <!-- Glassmorphic rail -->
         <div class="mx-3 mb-3 px-1 py-1.5 rounded-2xl bg-[var(--bg-card)]/85 backdrop-blur-xl border border-[var(--border-color)] shadow-[0_-4px_24px_rgba(0,0,0,0.12)] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.4)]">
@@ -58,6 +62,7 @@ import { MobileRailService } from '../../core/services/mobile-rail.service';
 export class MobileRail {
   protected readonly store = inject(AppStore);
   protected readonly rail = inject(MobileRailService);
+  private readonly destroyRef = inject(DestroyRef);
 
   private readonly isVisible = computed(() => this.rail.enabled() && this.rail.items().length > 0);
 
@@ -71,6 +76,9 @@ export class MobileRail {
   constructor() {
     effect(() => {
       document.documentElement.classList.toggle('mobile-rail-active', this.isVisible());
+    });
+    this.destroyRef.onDestroy(() => {
+      document.documentElement.classList.remove('mobile-rail-active');
     });
   }
 }

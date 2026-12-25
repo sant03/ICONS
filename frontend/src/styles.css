@@ -945,13 +945,64 @@ app-notifications-sidebar > aside {
   animation: tongueSlideIn 0.32s var(--ease-out-smooth) both;
 }
 
-/* Shift floating action buttons up when the mobile rail is visible.
-   Uses the CSS `translate` property (not `transform`) so it composes
-   with Tailwind's scale/rotate transforms without overriding them. */
+/* Shift floating action buttons up when the mobile rail is visible,
+   ensure scrollable views reserve bottom clearance for the rail/footer,
+   and hide non-critical floating controls (FABs / scroll-top) on downward scroll.
+   Uses CSS `translate` so it composes with Tailwind's scale transforms. */
 @media (max-width: 1023px) {
+  .fab-aware {
+    transition: translate 220ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease;
+  }
+
   .mobile-rail-active .fab-aware {
     translate: 0 -4.5rem;
-    transition: translate 200ms ease;
+  }
+
+  html.mobile-scroll-hidden .fab-aware {
+    translate: 0 0;
+  }
+
+  html.mobile-scroll-hidden .scroll-hide-aware {
+    translate: 0 8rem !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transition: translate 220ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease !important;
+  }
+
+  /* Dynamic bottom clearance when the mobile rail is active */
+  html.mobile-rail-active app-clients-view > div,
+  html.mobile-rail-active app-suppliers-view > div,
+  html.mobile-rail-active app-orders-view > div,
+  html.mobile-rail-active app-products-view > div,
+  html.mobile-rail-active app-users-view > div,
+  html.mobile-rail-active app-purchase-order-restock-view > div,
+  html.mobile-rail-active app-settings-view > div > div:nth-child(2) {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  html.mobile-rail-active app-dashboard .md\:overflow-y-auto,
+  html.mobile-rail-active app-sales-view .md\:overflow-y-auto,
+  html.mobile-rail-active app-dispatches-view .md\:overflow-y-auto,
+  html.mobile-rail-active app-purchase-orders-view .md\:overflow-y-auto,
+  html.mobile-rail-active app-purchase-order-view .md\:overflow-y-auto,
+  html.mobile-rail-active app-purchase-order-detail-view .md\:overflow-y-auto,
+  html.mobile-rail-active app-profile .md\:overflow-y-auto,
+  html.mobile-rail-active app-user-manual-view .md\:overflow-y-auto {
+    padding-bottom: calc(6.25rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  html.mobile-rail-active app-reconciliation-view > div > div:nth-child(2) {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+@media (max-width: 767px) {
+  app-reconciliation-view > div > div:nth-child(2) {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  html.mobile-rail-active app-reconciliation-view > div > div:nth-child(2) {
+    padding-bottom: calc(10.5rem + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 
