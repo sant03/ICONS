@@ -1019,7 +1019,7 @@ app-notifications-sidebar > aside {
   }
 
   html.mobile-rail-active app-reconciliation-view .reconciliation-scroll {
-    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 
