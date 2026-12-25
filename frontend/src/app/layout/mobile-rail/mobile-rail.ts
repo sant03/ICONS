@@ -11,13 +11,11 @@ import { MobileRailService } from '../../core/services/mobile-rail.service';
       @let isHidden = store.sidebarOpen() || rail.scrollHidden();
       <nav
         [class]="
-          'fixed inset-x-0 z-10 lg:hidden transition-all duration-200 ease-out ' +
-          (hasBottomFooter() ? 'bottom-[5.5rem]' : 'bottom-0') +
-          (isHidden
-            ? ' pointer-events-none opacity-0 ' +
-              (hasBottomFooter() ? 'translate-y-[calc(100%+6rem)]' : 'translate-y-full')
-            : ' opacity-100 translate-y-0')
+          'mobile-rail-nav fixed inset-x-0 z-10 lg:hidden ' +
+          (hasBottomFooter() ? 'bottom-[5.5rem]' : 'bottom-0')
         "
+        [class.mobile-rail-hidden]="isHidden && !hasBottomFooter()"
+        [class.mobile-rail-hidden-lifted]="isHidden && hasBottomFooter()"
       >
         <!-- Glassmorphic rail -->
         <div class="mx-3 mb-3 px-1 py-1.5 rounded-2xl bg-[var(--bg-card)]/85 backdrop-blur-xl border border-[var(--border-color)] shadow-[0_-4px_24px_rgba(0,0,0,0.12)] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.4)]">
