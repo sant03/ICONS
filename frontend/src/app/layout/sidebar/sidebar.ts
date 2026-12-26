@@ -3,6 +3,7 @@ import {
   LucideChevronLeft,
   LucideChevronRight,
   LucideDynamicIcon,
+  LucideFactory,
   LucideFileText,
   LucideHandshake,
   LucideHome,
@@ -134,6 +135,9 @@ export class Sidebar implements AfterViewInit {
     { id: 'purchase-orders', label: 'Orden de Compra', icon: LucideFileText, highlight: this.hasPendingPOs() },
     { id: 'clients', label: 'Clientes / Proveedores', icon: LucideHandshake },
     { id: 'dispatches', label: 'Despachos', icon: LucideTruck, highlight: this.hasPendingDispatches() },
+    ...(this.blService.activeBusinessLine()?.productionEnabled
+      ? [{ id: 'production' as ViewMode, label: 'Producción', icon: LucideFactory }]
+      : []),
     { id: 'settings', label: 'Ajustes', icon: LucideSettings },
   ]);
 }

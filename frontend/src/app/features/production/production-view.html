@@ -1,0 +1,565 @@
+<div class="p-4 lg:p-6 space-y-5 max-w-7xl mx-auto">
+  <!-- Header -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-bold text-[var(--text-primary)] tracking-tight">Producción</h1>
+      <p class="text-xs text-[var(--text-muted)] mt-0.5">
+        Registro diario de producción y consumo de materiales ·
+        {{ blService.activeBusinessLine()?.name || 'Sin línea activa' }}
+      </p>
+    </div>
+    @if (enabled()) {
+      <button
+        type="button"
+        (click)="refresh()"
+        class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--border-color)] text-[var(--text-secondary)] hover:text-cyan-500 hover:border-cyan-500/40 transition-colors cursor-pointer"
+      >
+        Actualizar
+      </button>
+    }
+  </div>
+
+  @if (!enabled()) {
+    <div class="p-6 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] text-center space-y-2">
+      <p class="text-sm font-semibold text-[var(--text-primary)]">Módulo no habilitado</p>
+      <p class="text-xs text-[var(--text-muted)]">
+        Activa «Producción» en Ajustes → Líneas de Negocio para esta línea.
+      </p>
+    </div>
+  } @else {
+    <!-- Alerts -->
+    @if (error()) {
+      <div class="px-4 py-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-400">
+        {{ error() }}
+      </div>
+    }
+    @if (success()) {
+      <div class="px-4 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-400">
+        {{ success() }}
+      </div>
+    }
+
+    <!-- Tabs -->
+    <div class="flex items-center gap-1.5 border-b border-[var(--border-color)] pb-2 overflow-x-auto no-scrollbar">
+      @for (t of [
+        { id: 'runs', label: 'Producción de hoy' },
+        { id: 'materials', label: 'Materiales' },
+        { id: 'recipes', label: 'Recetas y metas' },
+        { id: 'history', label: 'Historial' }
+      ]; track t.id) {
+        <button
+          type="button"
+          (click)="setTab($any(t.id))"
+          [class]="'px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ' +
+            (tab() === t.id
+              ? 'bg-cyan-500/15 text-cyan-500 border border-cyan-500/30'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent')"
+        >
+          {{ t.label }}
+        </button>
+      }
+    </div>
+
+    <!-- ============================== PRODUCTION OF TODAY ============================== -->
+    @if (tab() === 'runs') {
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-[var(--text-primary)]">Registrar tanda de producción</h2>
+            <span class="text-[10px] text-[var(--text-muted)]">Confirmación manual</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1">
+              <label class="block text-[11px] font-bold text-[var(--text-primary)]">Fecha</label>
+              <input
+                type="date"
+                [ngModel]="runDate()"
+                (ngModelChange)="runDate.set($event)"
+                [max]="today"
+                class="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-color)] rounded-xl text-xs text-[var(--text-primary)] focus:outline-none focus:border-cyan-500"
+              />
+              <span class="text-[10px] text-[var(--text-muted)]">Hoy o hasta 7 días atrás (fecha pasada: Gerencial/Administrativo)</span>
+            </div>
+            <div class="space-y-1">
+              <label class="block text-[11px] font-bold text-[var(--text-primary)]">Comentario (opcional)</label>
+              <input
+                type="text"
+                [ngModel]="runComment()"
+                (ngModelChange)="runComment.set($event)"
+                placeholder="Ej: Tanda de la mañana"
+                class="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-color)] rounded-xl text-xs text-[var(--text-primary)] focus:outline-none focus:border-cyan-500"
+              />
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-[var(--text-primary)]">Productos producidos</span>
+              <button
+                type="button"
+                (click)="addRunRow()"
+                class="flex items-center gap-1 text-[11px] font-bold text-cyan-500 hover:text-cyan-400 cursor-pointer"
+              >
+                <svg lucidePlus class="w-3.5 h-3.5"></svg>
+                Agregar producto
+              </button>
+            </div>
+
+            @for (row of runRows(); track $index) {
+              <div class="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)]">
+                <select
+                  [ngModel]="row.productId"
+                  (ngModelChange)="row.productId = $event"
+                  class="flex-1 min-w-0 px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl text-xs text-[var(--text-primary)] focus:outline-none focus:border-cyan-500"
+                >
+                  <option [ngValue]="null">Seleccionar producto...</option>
+                  @for (p of products(); track p.id) {
+                    <option [ngValue]="p.id">{{ p.reference }}</option>
+                  }
+                </select>
+                <div class="flex items-center gap-1 shrink-0">
+                  <input
+                    type="number"
+                    min="0"
+                    [ngModel]="row.quantity"
+                    (ngModelChange)="row.quantity = $event"
+                    placeholder="Cant."
+                    class="w-24 px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl text-xs text-[var(--text-primary)] focus:outline-none focus:border-cyan-500"
+                  />
+                  @if (runRows().length > 1) {
+                    <button
+                      type="button"
+                      (click)="removeRunRow($index)"
+                      class="p-2 rounded-lg text-[var(--text-muted)] hover:text-rose-500 cursor-pointer"
+                    >
+                      <svg lucideX class="w-3.5 h-3.5"></svg>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+
+            <button
+              type="button"
+              (click)="submitRun()"
+              [disabled]="busy()"
+              class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 disabled:opacity-50 text-white text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-2"
+            >
+              <svg lucideCheck class="w-4 h-4"></svg>
+              {{ busy() ? 'Registrando...' : 'Confirmar producción' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Help / quick summary -->
+        <div class="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-3">
+          <h2 class="text-sm font-bold text-[var(--text-primary)]">Materiales y stock actual</h2>
+          <p class="text-[11px] text-[var(--text-muted)]">
+            Al registrar producción se suma el stock del producto en esta línea y se descuentan automáticamente los
+            materiales definidos en su receta. Si falta algún material, la operación se rechaza completa.
+          </p>
+          @if (materials().length === 0) {
+            <p class="text-xs text-[var(--text-muted)] italic">Aún no hay materiales configurados.</p>
+          } @else {
+            <div class="space-y-2">
+              @for (m of materials(); track m.id) {
+                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--bg-tertiary)]">
+                  <span class="text-xs font-semibold text-[var(--text-primary)] truncate">{{ m.reference }}</span>
+                  <span class="text-xs font-bold" [class.text-rose-400]="m.stock <= m.minStock" [class.text-cyan-500]="m.stock > m.minStock">
+                    {{ m.stock }} {{ m.unit }}
+                  </span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- ============================== MATERIALS ============================== -->
+    @if (tab() === 'materials') {
+      <div class="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-[var(--text-primary)]">Materiales de producción</h2>
+            <p class="text-[11px] text-[var(--text-muted)]">No aparecen en ventas ni en el catálogo general.</p>
+          </div>
+          <button
+            type="button"
+            (click)="openMatForm()"
+            class="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs font-bold cursor-pointer"
+          >
+            <svg lucidePlus class="w-3.5 h-3.5"></svg>
+            Nuevo material
+          </button>
+        </div>
+
+        <!-- Material form -->
+        @if (matFormOpen()) {
+          <div class="p-4 rounded-xl bg-[var(--bg-tertiary)] border border-cyan-500/30 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-cyan-500">
+                {{ matEditingId() != null ? 'Editar material' : 'Nuevo material' }}
+              </span>
+              <button type="button" (click)="matFormOpen.set(false)" class="text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer">
+                <svg lucideX class="w-4 h-4"></svg>
+              </button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="space-y-1 sm:col-span-2">
+                <label class="block text-[11px] font-bold text-[var(--text-primary)]">Referencia</label>
+                <input type="text" [ngModel]="matReference()" (ngModelChange)="matReference.set($event)"
+                  placeholder="Ej: Bolsa de hielo"
+                  class="w-full px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl text-xs text-[var(--text-primary)] focus:outline-none focus:border-cyan-500" />
+              </div>
+              <div class="space-y-1">
+                <label class="block text-[11px] font-bold text-[var(--text-primary)]">Unidad</label>
+                <input type="text" [ngModel]="matUnit()" (ngModelChange)="matUnit.set($event)"
+                  class="w-full px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl text-xs text-[var(--text-primary)] focus:outline-none focus:border-cyan-500" />
+              </div>
+              <div class="space-y-1">
+                <label class="block text-[11px] font-bold text-[var(--text-primary)]">Unidades por paquete</label>
+                <input type="number" min="1" [ngModel]="matPackSize()" (ngModelChange)="matPackSize.set($event)"
+                  class="w-full px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl text-xs text-[var(--text-primary)] focus:outline-none focus:border-cyan-500" />
+              </div>
+              @if (matEditingId() == null) {
+                <div class="space-y-1">
+                  <label class="block text-[11px] font-bold text-[var(--text-primary)]">Stock inicial</label>
+                  <input type="number" min="0" [ngModel]="matInitialStock()" (ngModelChange)="matInitialStock.set($event)"
+                    class="w-full px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl text-xs text-[var(--text-primary)] focus:outline-none focus:border-cyan-500" />
+                </div>
+              }
+              <div class="space-y-1">
+                <label class="block text-[11px] font-bold text-[var(--text-primary)]">Stock mínimo</label>
+                <input type="number" min="0" [ngModel]="matMinStock()" (ngModelChange)="matMinStock.set($event)"
+                  class="w-full px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl text-xs text-[var(--text-primary)] focus:outline-none focus:border-cyan-500" />
+              </div>
+              <div class="space-y-1">
+                <label class="block text-[11px] font-bold text-[var(--text-primary)]">Mínimo de compra (base)</label>
+                <input type="number" min="1" [ngModel]="matMinPurchase()" (ngModelChange)="matMinPurchase.set($event)"
+                  class="w-full px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl text-xs text-[var(--text-primary)] focus:outline-none focus:border-cyan-500" />
+              </div>
+              <div class="space-y-1">
+                <label class="block text-[11px] font-bold text-[var(--text-primary)]">Costo unitario</label>
+                <input type="number" min="0" step="0.01" [ngModel]="matPrice()" (ngModelChange)="matPrice.set($event)"
+                  class="w-full px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl text-xs text-[var(--text-primary)] focus:outline-none focus:border-cyan-500" />
+              </div>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" (click)="matFormOpen.set(false)"
+                class="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-card)] cursor-pointer">
+                Cancelar
+              </button>
+              <button type="button" (click)="saveMat()" [disabled]="busy() || !matReference().trim()"
+                class="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-600 disabled:opacity-50 text-white text-[11px] font-bold cursor-pointer">
+                Guardar
+              </button>
+            </div>
+          </div>
+        }
+
+        <!-- Purchase panel -->
+        @if (purchaseTarget(); as pm) {
+          <div class="p-4 rounded-xl bg-[var(--bg-tertiary)] border border-cyan-500/30 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-cyan-500">Comprar {{ pm.reference }} (paquetes de {{ pm.purchasePackSize }} {{ pm.unit }})</span>
+              <button type="button" (click)="purchaseTarget.set(null)" class="text-[var(--text-muted)] cursor-pointer">
+                <svg lucideX class="w-4 h-4"></svg>
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="space-y-1">
+                <label class="block text-[11px] font-bold text-[var(--text-primary)]">Paquetes</label>
+                <input type="number" min="1" [ngModel]="purchasePacks()" (ngModelChange)="purchasePacks.set($event)"
+                  class="w-full px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl text-xs text-[var(--text-primary)]" />
+              </div>
+              <div class="space-y-1">
+                <label class="block text-[11px] font-bold text-[var(--text-primary)]">Precio por paquete (opcional)</label>
+                <input type="number" min="0" step="0.01" [ngModel]="purchasePackPrice()"
+                  (ngModelChange)="purchasePackPrice.set($event)"
+                  class="w-full px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl text-xs text-[var(--text-primary)]" />
+              </div>
+              <div class="flex items-end">
+                <span class="text-xs text-[var(--text-muted)]">
+                  Ingreso: <strong class="text-cyan-500">{{ purchasePacks() * pm.purchasePackSize }} {{ pm.unit }}</strong>
+                </span>
+              </div>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" (click)="purchaseTarget.set(null)"
+                class="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-[var(--text-muted)] cursor-pointer">Cancelar</button>
+              <button type="button" (click)="submitPurchase()" [disabled]="busy() || purchasePacks() < 1"
+                class="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-600 disabled:opacity-50 text-white text-[11px] font-bold cursor-pointer">
+                Registrar compra
+              </button>
+            </div>
+          </div>
+        }
+
+        <!-- Adjust panel -->
+        @if (adjustTarget(); as am) {
+          <div class="p-4 rounded-xl bg-[var(--bg-tertiary)] border border-amber-500/30 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amber-400">Ajustar {{ am.reference }} (stock actual: {{ am.stock }} {{ am.unit }})</span>
+              <button type="button" (click)="adjustTarget.set(null)" class="text-[var(--text-muted)] cursor-pointer">
+                <svg lucideX class="w-4 h-4"></svg>
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="space-y-1">
+                <label class="block text-[11px] font-bold text-[var(--text-primary)]">Cantidad (+ o −)</label>
+                <input type="number" [ngModel]="adjustQuantity()" (ngModelChange)="adjustQuantity.set($event)"
+                  class="w-full px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl text-xs text-[var(--text-primary)]" />
+              </div>
+              <div class="space-y-1">
+                <label class="block text-[11px] font-bold text-[var(--text-primary)]">Motivo (obligatorio)</label>
+                <input type="text" [ngModel]="adjustReason()" (ngModelChange)="adjustReason.set($event)"
+                  placeholder="Merma, rotura, conteo físico..."
+                  class="w-full px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl text-xs text-[var(--text-primary)]" />
+              </div>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" (click)="adjustTarget.set(null)"
+                class="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-[var(--text-muted)] cursor-pointer">Cancelar</button>
+              <button type="button" (click)="submitAdjust()" [disabled]="busy() || !adjustReason().trim() || adjustQuantity() === 0"
+                class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white text-[11px] font-bold cursor-pointer">
+                Aplicar ajuste
+              </button>
+            </div>
+          </div>
+        }
+
+        <!-- Kardex panel -->
+        @if (kardexTarget(); as km) {
+          <div class="p-4 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-[var(--text-primary)]">Kardex · {{ km.reference }}</span>
+              <button type="button" (click)="kardexTarget.set(null)" class="text-[var(--text-muted)] cursor-pointer">
+                <svg lucideX class="w-4 h-4"></svg>
+              </button>
+            </div>
+            @if (movements().length === 0) {
+              <p class="text-[11px] text-[var(--text-muted)]">Sin movimientos registrados.</p>
+            } @else {
+              <div class="divide-y divide-[var(--border-color)]">
+                @for (mv of movements(); track mv.id) {
+                  <div class="flex items-center justify-between gap-2 py-2 text-[11px]">
+                    <div class="min-w-0">
+                      <span class="font-semibold text-[var(--text-primary)]">{{ mv.type }}</span>
+                      @if (mv.reason) { <span class="text-[var(--text-muted)]"> · {{ mv.reason }}</span> }
+                    </div>
+                    <div class="shrink-0 text-right">
+                      <span [class.text-emerald-400]="mv.quantity > 0" [class.text-rose-400]="mv.quantity < 0" class="font-bold">
+                        {{ mv.quantity > 0 ? '+' : '' }}{{ mv.quantity }}
+                      </span>
+                      <span class="text-[var(--text-muted)]"> → {{ mv.stockAfter }}</span>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        <!-- Materials list -->
+        @if (materials().length === 0) {
+          <p class="text-xs text-[var(--text-muted)] italic py-4 text-center">No hay materiales registrados en esta línea.</p>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="border-b border-[var(--border-color)] text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                  <th class="py-2 pr-3">Material</th>
+                  <th class="py-2 pr-3">Paquete</th>
+                  <th class="py-2 pr-3">Stock</th>
+                  <th class="py-2 pr-3 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--border-color)]">
+                @for (m of materials(); track m.id) {
+                  <tr>
+                    <td class="py-2.5 pr-3">
+                      <span class="font-semibold text-[var(--text-primary)] block">{{ m.reference }}</span>
+                      <span class="text-[10px] text-[var(--text-muted)]">{{ m.code }} @if (m.inUse) { · En receta }</span>
+                    </td>
+                    <td class="py-2.5 pr-3 text-[var(--text-secondary)]">{{ m.purchasePackSize }} {{ m.unit }}</td>
+                    <td class="py-2.5 pr-3">
+                      <span class="font-bold text-[var(--text-primary)]" [class.text-rose-400]="m.stock <= m.minStock">
+                        {{ m.stock }} {{ m.unit }}
+                      </span>
+                    </td>
+                    <td class="py-2.5 text-right whitespace-nowrap">
+                      <button type="button" (click)="openPurchase(m)" title="Comprar paquetes"
+                        class="px-2 py-1 rounded-lg bg-cyan-500/10 text-cyan-500 hover:bg-cyan-500/20 text-[10px] font-bold cursor-pointer mr-1">
+                        Comprar
+                      </button>
+                      <button type="button" (click)="openAdjust(m)" title="Ajustar stock"
+                        class="px-2 py-1 rounded-lg bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 text-[10px] font-bold cursor-pointer mr-1">
+                        Ajustar
+                      </button>
+                      <button type="button" (click)="openKardex(m)" title="Ver kardex"
+                        class="px-2 py-1 rounded-lg bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:text-cyan-500 text-[10px] font-bold cursor-pointer mr-1">
+                        Kardex
+                      </button>
+                      <button type="button" (click)="openMatForm(m)" title="Editar"
+                        class="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-cyan-500 cursor-pointer">
+                        <svg lucidePencil class="w-3.5 h-3.5"></svg>
+                      </button>
+                      <button type="button" (click)="archiveMat(m)" title="Archivar"
+                        class="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-500 cursor-pointer">
+                        <svg lucideTrash2 class="w-3.5 h-3.5"></svg>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- ============================== RECIPES ============================== -->
+    @if (tab() === 'recipes') {
+      <div class="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-4">
+        <div>
+          <h2 class="text-sm font-bold text-[var(--text-primary)]">Recetas y meta diaria</h2>
+          <p class="text-[11px] text-[var(--text-muted)]">
+            Los materiales se descuentan al producir. La meta solo precarga la cantidad en el formulario diario.
+          </p>
+        </div>
+
+        @if (products().length === 0) {
+          <p class="text-xs text-[var(--text-muted)] italic">No hay productos disponibles en esta línea.</p>
+        } @else {
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">
+            <div class="space-y-1">
+              <label class="block text-[11px] font-bold text-[var(--text-primary)]">Producto</label>
+              <select
+                [ngModel]="recipeProductId()"
+                (ngModelChange)="selectRecipeProduct($event)"
+                class="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-color)] rounded-xl text-xs text-[var(--text-primary)]"
+              >
+                @for (p of products(); track p.id) {
+                  <option [ngValue]="p.id">{{ p.reference }} @if (p.hasRecipe) { · Con receta }</option>
+                }
+              </select>
+            </div>
+            <div class="space-y-1">
+              <label class="block text-[11px] font-bold text-[var(--text-primary)]">Meta diaria (informativa)</label>
+              <input type="number" min="0" [ngModel]="recipeDailyTarget() ?? ''"
+                (ngModelChange)="recipeDailyTarget.set($event)"
+                placeholder="Ej: 6"
+                class="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-color)] rounded-xl text-xs text-[var(--text-primary)]" />
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-[var(--text-primary)]">Materiales por unidad producida</span>
+              <button
+                type="button"
+                (click)="addRecipeEntry()"
+                [disabled]="availableMaterialsForRecipe().length === 0"
+                class="flex items-center gap-1 text-[11px] font-bold text-cyan-500 hover:text-cyan-400 disabled:opacity-40 cursor-pointer"
+              >
+                <svg lucidePlus class="w-3.5 h-3.5"></svg>
+                Agregar material
+              </button>
+            </div>
+
+            @for (entry of recipeEntries(); track $index) {
+              <div class="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)]">
+                <span class="flex-1 text-xs font-semibold text-[var(--text-primary)] truncate">
+                  {{ materialName(entry.materialId) }}
+                </span>
+                <input type="number" min="1" [ngModel]="entry.quantityPerUnit"
+                  (ngModelChange)="entry.quantityPerUnit = $event"
+                  class="w-24 px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl text-xs text-[var(--text-primary)]" />
+                <button type="button" (click)="removeRecipeEntry($index)"
+                  class="p-2 rounded-lg text-[var(--text-muted)] hover:text-rose-500 cursor-pointer">
+                  <svg lucideX class="w-3.5 h-3.5"></svg>
+                </button>
+              </div>
+            }
+            @if (recipeEntries().length === 0) {
+              <p class="text-[11px] text-[var(--text-muted)] italic">
+                Sin materiales asociados: producir este producto no descontará materiales.
+              </p>
+            }
+
+            <button type="button" (click)="saveRecipe()" [disabled]="busy() || recipeProductId() == null"
+              class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-600 disabled:opacity-50 text-white text-xs font-bold cursor-pointer">
+              {{ busy() ? 'Guardando...' : 'Guardar receta' }}
+            </button>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- ============================== HISTORY ============================== -->
+    @if (tab() === 'history') {
+      <div class="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-3">
+        <h2 class="text-sm font-bold text-[var(--text-primary)]">Historial de producciones</h2>
+        @if (loading()) {
+          <p class="text-xs text-[var(--text-muted)]">Cargando...</p>
+        } @else if (runs().length === 0) {
+          <p class="text-xs text-[var(--text-muted)] italic">No hay producciones registradas en esta línea.</p>
+        } @else {
+          <div class="space-y-2">
+            @for (run of runs(); track run.id) {
+              <div class="rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] overflow-hidden">
+                <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="text-xs font-bold text-cyan-500">{{ run.code }}</span>
+                    <span class="text-[11px] text-[var(--text-muted)]">{{ run.runDate }}</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full"
+                      [class.bg-emerald-500/15]="run.status === 'ACTIVE'"
+                      [class.text-emerald-400]="run.status === 'ACTIVE'"
+                      [class.bg-rose-500/15]="run.status === 'CANCELLED'"
+                      [class.text-rose-400]="run.status === 'CANCELLED'">
+                      {{ run.status === 'ACTIVE' ? 'Activa' : 'Anulada' }}
+                    </span>
+                    @if (run.comment) {
+                      <span class="text-[11px] text-[var(--text-muted)] truncate">{{ run.comment }}</span>
+                    }
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" (click)="toggleRunDetail(run.id)"
+                      class="px-2 py-1 rounded-lg text-[10px] font-bold text-[var(--text-secondary)] hover:text-cyan-500 cursor-pointer">
+                      {{ expandedRunId() === run.id ? 'Ocultar' : 'Detalle' }}
+                    </button>
+                    @if (run.status === 'ACTIVE') {
+                      <button type="button" (click)="cancelRun(run)" [disabled]="busy()"
+                        class="px-2 py-1 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-[10px] font-bold disabled:opacity-50 cursor-pointer">
+                        Anular
+                      </button>
+                    }
+                  </div>
+                </div>
+                @if (expandedRunId() === run.id) {
+                  <div class="px-3.5 pb-3 pt-1 border-t border-[var(--border-color)] space-y-2 text-[11px]">
+                    @for (item of run.items; track item.productId) {
+                      <div>
+                        <span class="font-bold text-[var(--text-primary)]">{{ item.quantity }} × {{ item.productReference }}</span>
+                        @if (item.consumptions.length > 0) {
+                          <div class="pl-3 mt-0.5 text-[var(--text-muted)]">
+                            @for (c of item.consumptions; track c.materialId) {
+                              <div>− {{ c.quantityConsumed }} {{ materialName(c.materialId) }} ({{ c.quantityPerUnit }} × {{ item.quantity }})</div>
+                            }
+                          </div>
+                        }
+                      </div>
+                    }
+                    <p class="text-[10px] text-[var(--text-muted)]">Registrado por {{ run.createdBy }}</p>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  }
+</div>

@@ -32,6 +32,10 @@ public class BusinessLine extends TenantAwareEntity {
     @Builder.Default
     private String status = "ACTIVE";
 
+    @Column(name = "production_enabled", nullable = false)
+    @Builder.Default
+    private boolean productionEnabled = false;
+
     @Column(name = "deleted_at")
     private Instant deletedAt;
 

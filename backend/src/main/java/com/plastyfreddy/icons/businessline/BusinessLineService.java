@@ -46,8 +46,12 @@ public class BusinessLineService {
             .name(request.name())
             .description(request.description())
             .color(request.color())
+            .productionEnabled(Boolean.TRUE.equals(request.productionEnabled()))
             .build();
         bl = businessLineRepository.save(bl);
+        if (bl.isProductionEnabled()) {
+            validateProductionToggle(bl, true);
+        }
         return toResponse(bl);
     }
 
@@ -69,6 +73,11 @@ public class BusinessLineService {
         if (request.color() != null) {
             bl.setColor(request.color());
         }
+        if (request.productionEnabled() != null
+                && request.productionEnabled() != bl.isProductionEnabled()) {
+            validateProductionToggle(bl, request.productionEnabled());
+            bl.setProductionEnabled(request.productionEnabled());
+        }
 
         return toResponse(bl);
     }
@@ -80,36 +89,70 @@ public class BusinessLineService {
         bl.softDelete();
     }
 
+    /**
+     * Production mode can only be enabled on a business line with no commercial activity at all,
+     * and can only be disabled while it still has no production data.
+     */
+    private void validateProductionToggle(BusinessLine bl, boolean enabling) {
+        if (enabling) {
+            List<String> associations = commercialAssociations(bl.getId());
+            if (!associations.isEmpty()) {
+                throw BusinessException.conflict(
+                    "No se puede activar el modo producción: la línea ya tiene " +
+                    String.join(", ", associations) + " asociados. " +
+                    "Cree una línea de negocio nueva para producción"
+                );
+            }
+        } else {
+            List<String> associations = productionAssociations(bl.getId());
+            if (!associations.isEmpty()) {
+                throw BusinessException.conflict(
+                    "No se puede desactivar el modo producción: la línea ya tiene " +
+                    String.join(", ", associations) + " registrados"
+                );
+            }
+        }
+    }
+
     private void validateNoAssociations(Long businessLineId) {
         List<String> associations = new ArrayList<>();
-
-        if (countAssoc("product_business_lines", "business_line_id", businessLineId) > 0) {
-            associations.add("productos");
-        }
-        if (countAssoc("category_business_lines", "business_line_id", businessLineId) > 0) {
-            associations.add("categorías");
-        }
-        if (countAssoc("product_stock", "business_line_id", businessLineId) > 0) {
-            associations.add("stock de productos");
-        }
-        if (countAssoc("sales", "business_line_id", businessLineId) > 0) {
-            associations.add("ventas");
-        }
-        if (countAssoc("customer_orders", "business_line_id", businessLineId) > 0) {
-            associations.add("pedidos");
-        }
-        if (countAssoc("purchase_orders", "business_line_id", businessLineId) > 0) {
-            associations.add("órdenes de compra");
-        }
-        if (countAssoc("purchases", "business_line_id", businessLineId) > 0) {
-            associations.add("compras");
-        }
+        associations.addAll(commercialAssociations(businessLineId));
+        associations.addAll(productionAssociations(businessLineId));
 
         if (!associations.isEmpty()) {
             throw BusinessException.conflict(
                 "No se puede eliminar la línea de negocio porque tiene " +
                 String.join(", ", associations) + " asociados"
             );
+        }
+    }
+
+    private List<String> commercialAssociations(Long blId) {
+        List<String> associations = new ArrayList<>();
+        addIfPresent(associations, "productos", "product_business_lines", "business_line_id", blId);
+        addIfPresent(associations, "categorías", "category_business_lines", "business_line_id", blId);
+        addIfPresent(associations, "stock de productos", "product_stock", "business_line_id", blId);
+        addIfPresent(associations, "ventas", "sales", "business_line_id", blId);
+        addIfPresent(associations, "pedidos", "customer_orders", "business_line_id", blId);
+        addIfPresent(associations, "órdenes de compra", "purchase_orders", "business_line_id", blId);
+        addIfPresent(associations, "compras", "purchases", "business_line_id", blId);
+        addIfPresent(associations, "reglas programadas",
+            "scheduled_purchase_order_rules", "business_line_id", blId);
+        return associations;
+    }
+
+    private List<String> productionAssociations(Long blId) {
+        List<String> associations = new ArrayList<>();
+        addIfPresent(associations, "materiales de producción", "prod_materials", "business_line_id", blId);
+        addIfPresent(associations, "recetas de producción", "prod_recipe", "business_line_id", blId);
+        addIfPresent(associations, "metas de producción", "prod_product_settings", "business_line_id", blId);
+        addIfPresent(associations, "producciones", "prod_runs", "business_line_id", blId);
+        return associations;
+    }
+
+    private void addIfPresent(List<String> associations, String label, String table, String column, Long blId) {
+        if (countAssoc(table, column, blId) > 0) {
+            associations.add(label);
         }
     }
 
@@ -126,13 +169,18 @@ public class BusinessLineService {
     }
 
     private BusinessLineResponse toResponse(BusinessLine bl) {
+        boolean productionEligible = bl.isProductionEnabled()
+            ? productionAssociations(bl.getId()).isEmpty()
+            : commercialAssociations(bl.getId()).isEmpty();
         return new BusinessLineResponse(
             bl.getId(),
             bl.getName(),
             bl.getDescription(),
             bl.getColor(),
             bl.getStatus(),
-            bl.getCreatedAt()
+            bl.getCreatedAt(),
+            bl.isProductionEnabled(),
+            productionEligible
         );
     }
 }

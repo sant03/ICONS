@@ -55,6 +55,10 @@ export class SettingsView implements OnInit {
   protected readonly blName = signal('');
   protected readonly blDescription = signal('');
   protected readonly blColor = signal('#3b82f6');
+  protected readonly blProductionEnabled = signal(false);
+  protected readonly blProductionEligible = signal(true);
+  protected readonly blProductionNote = signal('');
+  protected readonly blError = signal<string | null>(null);
   protected readonly blSaving = signal(false);
 
   protected readonly colorPalette = [
@@ -74,16 +78,25 @@ export class SettingsView implements OnInit {
   }
 
   protected openBlForm(bl?: BusinessLineResponse): void {
+    this.blError.set(null);
     if (bl) {
       this.blEditingId.set(bl.id);
       this.blName.set(bl.name);
       this.blDescription.set(bl.description ?? '');
       this.blColor.set(bl.color ?? '#3b82f6');
+      this.blProductionEnabled.set(bl.productionEnabled);
+      this.blProductionEligible.set(bl.productionEligible);
+      this.blProductionNote.set(bl.productionEnabled
+        ? 'Esta línea ya tiene materiales o producciones registradas; el modo producción no se puede desactivar.'
+        : 'Esta línea ya tiene productos, stock o actividad comercial; el modo producción solo puede activarse en líneas nuevas.');
     } else {
       this.blEditingId.set(null);
       this.blName.set('');
       this.blDescription.set('');
       this.blColor.set('#3b82f6');
+      this.blProductionEnabled.set(false);
+      this.blProductionEligible.set(true);
+      this.blProductionNote.set('');
     }
     this.blFormOpen.set(true);
   }
@@ -97,7 +110,13 @@ export class SettingsView implements OnInit {
     if (!name) return;
     this.blSaving.set(true);
 
-    const body = { name, description: this.blDescription().trim() || undefined, color: this.blColor() };
+    this.blError.set(null);
+    const body = {
+      name,
+      description: this.blDescription().trim() || undefined,
+      color: this.blColor(),
+      productionEnabled: this.blProductionEnabled(),
+    };
     const editId = this.blEditingId();
 
     const req$ = editId != null
@@ -111,7 +130,10 @@ export class SettingsView implements OnInit {
         this.loadBusinessLines();
         this.blService.loadBusinessLines();
       },
-      error: () => this.blSaving.set(false),
+      error: (err) => {
+        this.blSaving.set(false);
+        this.blError.set(err?.error?.detail ?? 'No se pudo guardar la línea de negocio');
+      },
     });
   }
 

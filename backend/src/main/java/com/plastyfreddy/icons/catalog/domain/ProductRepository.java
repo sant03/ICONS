@@ -21,6 +21,11 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
            "AND (:blId IS NULL OR bl.id = :blId OR bl.id IS NULL)")
     Page<Product> findByTenantIdAndBusinessLine(Long tenantId, Long blId, Pageable pageable);
 
+    @Query("SELECT DISTINCT p FROM Product p LEFT JOIN p.businessLines bl " +
+           "WHERE p.tenantId = :tenantId AND p.deletedAt IS NULL " +
+           "AND (:blId IS NULL OR bl.id = :blId OR bl.id IS NULL) ORDER BY p.reference")
+    List<Product> findAllByTenantIdAndBusinessLine(Long tenantId, Long blId);
+
     @Query("SELECT p FROM Product p WHERE p.tenantId = :tenantId AND p.deletedAt IS NULL " +
            "AND (LOWER(p.reference) LIKE LOWER(CONCAT('%', :search, '%')) " +
            "OR LOWER(p.code) LIKE LOWER(CONCAT('%', :search, '%')))")

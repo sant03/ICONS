@@ -8,5 +8,7 @@ public record BusinessLineResponse(
     String description,
     String color,
     String status,
-    Instant createdAt
+    Instant createdAt,
+    boolean productionEnabled,
+    boolean productionEligible
 ) {}

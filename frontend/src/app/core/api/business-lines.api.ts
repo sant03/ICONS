@@ -9,18 +9,22 @@ export interface BusinessLineResponse {
   color: string | null;
   status: string;
   createdAt: string;
+  productionEnabled: boolean;
+  productionEligible: boolean;
 }
 
 export interface CreateBusinessLineRequest {
   name: string;
   description?: string;
   color?: string;
+  productionEnabled?: boolean;
 }
 
 export interface UpdateBusinessLineRequest {
   name?: string;
   description?: string;
   color?: string;
+  productionEnabled?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -59,3 +59,8 @@ export type { DeliveryDriverResponse, CreateDriverRequest as CreateDriverApiRequ
 
 export { BusinessLinesApi } from './business-lines.api';
 export type { BusinessLineResponse, CreateBusinessLineRequest, UpdateBusinessLineRequest } from './business-lines.api';
+
+export { ProductionApi } from './production.api';
+export type {
+  ProdMaterial, ProdProductOption, ProdRecipe, ProdRun, ProdMaterialMovement,
+} from './production.api';

@@ -30,6 +30,7 @@ export type ViewMode =
   | 'suppliers'
   | 'dispatches'
   | 'reconciliation'
+  | 'production'
   | 'user-manual';
 
 export type ThemeMode = 'light' | 'dark';
