@@ -493,6 +493,29 @@
               class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-600 disabled:opacity-50 text-white text-xs font-bold cursor-pointer">
               {{ busy() ? 'Guardando...' : 'Guardar receta' }}
             </button>
+
+            <div class="mt-4 p-4 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] space-y-2">
+              <span class="text-[11px] font-bold text-cyan-500 uppercase tracking-wider">Receta guardada</span>
+              @if (savedRecipe(); as sr) {
+                <p class="text-[10px] text-[var(--text-muted)]">
+                  {{ sr.productReference }} @if (sr.dailyTarget != null) { · Meta: {{ sr.dailyTarget }} und/día }
+                </p>
+                @if (sr.materials.length === 0) {
+                  <p class="text-[11px] text-[var(--text-muted)] italic">Sin materiales: no se descuenta nada al producir.</p>
+                } @else {
+                  <div class="divide-y divide-[var(--border-color)]">
+                    @for (m of sr.materials; track m.materialId) {
+                      <div class="flex items-center justify-between py-1.5 text-[11px]">
+                        <span class="text-[var(--text-primary)] font-semibold">{{ m.materialReference }}</span>
+                        <span class="text-cyan-500 font-bold">{{ m.quantityPerUnit }} × und</span>
+                      </div>
+                    }
+                  </div>
+                }
+              } @else {
+                <p class="text-[11px] text-[var(--text-muted)] italic">Sin receta guardada para este producto.</p>
+              }
+            </div>
           </div>
         }
       </div>

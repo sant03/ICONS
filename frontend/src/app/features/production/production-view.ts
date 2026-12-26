@@ -13,6 +13,7 @@ import {
   ProdMaterial,
   ProdMaterialMovement,
   ProdProductOption,
+  ProdRecipe,
   ProdRun,
 } from '../../core/api/production.api';
 import { BusinessLineService } from '../../core/services/business-line.service';
@@ -89,6 +90,7 @@ export class ProductionView implements OnDestroy {
   protected readonly recipeProductId = signal<number | null>(null);
   protected readonly recipeDailyTarget = signal<number | null>(null);
   protected readonly recipeEntries = signal<RecipeEntry[]>([]);
+  protected readonly savedRecipe = signal<ProdRecipe | null>(null);
 
   // --- Run detail
   protected readonly expandedRunId = signal<number | null>(null);
@@ -127,6 +129,14 @@ export class ProductionView implements OnDestroy {
         const prefilled = p.filter((x) => x.dailyTarget && x.dailyTarget > 0)
           .map((x) => ({ productId: x.id, quantity: x.dailyTarget ?? 0 }));
         this.runRows.set(prefilled.length > 0 ? prefilled : [{ productId: p[0]?.id ?? null, quantity: 0 }]);
+        const selected = this.recipeProductId();
+        if (selected != null && p.some((x) => x.id === selected)) {
+          this.loadRecipe(selected);
+        } else {
+          this.recipeProductId.set(null);
+          this.savedRecipe.set(null);
+          if (p.length > 0 && this.tab() === 'recipes') this.loadRecipe(p[0].id);
+        }
       },
       error: (e) => this.showError(e),
     }));
@@ -341,17 +351,24 @@ export class ProductionView implements OnDestroy {
 
   protected selectRecipeProduct(productId: number): void {
     this.clearMessages();
+    this.loadRecipe(productId);
+  }
+
+  private loadRecipe(productId: number): void {
     this.recipeProductId.set(productId);
     this.subs.add(this.api.getRecipe(productId).subscribe({
-      next: (recipe) => {
-        this.recipeDailyTarget.set(recipe.dailyTarget);
-        this.recipeEntries.set(recipe.materials.map((m) => ({
-          materialId: m.materialId,
-          quantityPerUnit: m.quantityPerUnit,
-        })));
-      },
+      next: (recipe) => this.hydrateRecipe(recipe),
       error: (e) => this.showError(e),
     }));
+  }
+
+  private hydrateRecipe(recipe: ProdRecipe): void {
+    this.savedRecipe.set(recipe);
+    this.recipeDailyTarget.set(recipe.dailyTarget);
+    this.recipeEntries.set(recipe.materials.map((m) => ({
+      materialId: m.materialId,
+      quantityPerUnit: m.quantityPerUnit,
+    })));
   }
 
   protected addRecipeEntry(): void {
@@ -379,8 +396,9 @@ export class ProductionView implements OnDestroy {
       dailyTarget: this.recipeDailyTarget() && this.recipeDailyTarget()! > 0 ? this.recipeDailyTarget() : null,
       materials: this.recipeEntries().filter((e) => e.quantityPerUnit > 0),
     }).subscribe({
-      next: () => {
+      next: (recipe) => {
         this.busy.set(false);
+        this.hydrateRecipe(recipe);
         this.success.set('Receta y meta diaria guardadas');
         this.refresh();
       },
