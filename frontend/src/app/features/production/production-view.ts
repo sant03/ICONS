@@ -41,6 +41,7 @@ type Tab = 'runs' | 'materials' | 'recipes' | 'history';
     LucideX,
   ],
   templateUrl: './production-view.html',
+  host: { class: 'flex-1 min-h-0 flex flex-col overflow-hidden' },
 })
 export class ProductionView implements OnDestroy {
   private readonly api = inject(ProductionApi);
@@ -99,7 +100,10 @@ export class ProductionView implements OnDestroy {
     effect(() => {
       this.blService.activeBusinessLineId();
       this.blService.activeBusinessLine();
-      untracked(() => this.refresh());
+      untracked(() => {
+        this.clearRecipeForm();
+        this.refresh();
+      });
     });
   }
 
@@ -135,6 +139,7 @@ export class ProductionView implements OnDestroy {
         } else {
           this.recipeProductId.set(null);
           this.savedRecipe.set(null);
+          this.clearRecipeForm();
           if (p.length > 0 && this.tab() === 'recipes') this.loadRecipe(p[0].id);
         }
       },
@@ -351,24 +356,21 @@ export class ProductionView implements OnDestroy {
 
   protected selectRecipeProduct(productId: number): void {
     this.clearMessages();
+    this.clearRecipeForm();
     this.loadRecipe(productId);
+  }
+
+  private clearRecipeForm(): void {
+    this.recipeDailyTarget.set(null);
+    this.recipeEntries.set([]);
   }
 
   private loadRecipe(productId: number): void {
     this.recipeProductId.set(productId);
     this.subs.add(this.api.getRecipe(productId).subscribe({
-      next: (recipe) => this.hydrateRecipe(recipe),
+      next: (recipe) => this.savedRecipe.set(recipe),
       error: (e) => this.showError(e),
     }));
-  }
-
-  private hydrateRecipe(recipe: ProdRecipe): void {
-    this.savedRecipe.set(recipe);
-    this.recipeDailyTarget.set(recipe.dailyTarget);
-    this.recipeEntries.set(recipe.materials.map((m) => ({
-      materialId: m.materialId,
-      quantityPerUnit: m.quantityPerUnit,
-    })));
   }
 
   protected addRecipeEntry(): void {
@@ -390,15 +392,22 @@ export class ProductionView implements OnDestroy {
   protected saveRecipe(): void {
     const productId = this.recipeProductId();
     if (productId == null) return;
+    const target = Number(this.recipeDailyTarget()) > 0 ? Number(this.recipeDailyTarget()) : null;
+    const materials = this.recipeEntries().filter((e) => e.quantityPerUnit > 0);
+    if (materials.length === 0 && target == null) {
+      this.error.set('Agregue materiales o una meta diaria antes de guardar');
+      return;
+    }
     this.busy.set(true);
     this.clearMessages();
     this.subs.add(this.api.saveRecipe(productId, {
-      dailyTarget: this.recipeDailyTarget() && this.recipeDailyTarget()! > 0 ? this.recipeDailyTarget() : null,
-      materials: this.recipeEntries().filter((e) => e.quantityPerUnit > 0),
+      dailyTarget: target,
+      materials,
     }).subscribe({
       next: (recipe) => {
         this.busy.set(false);
-        this.hydrateRecipe(recipe);
+        this.savedRecipe.set(recipe);
+        this.clearRecipeForm();
         this.success.set('Receta y meta diaria guardadas');
         this.refresh();
       },

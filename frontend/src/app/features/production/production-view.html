@@ -1,4 +1,4 @@
-<div class="p-4 lg:p-6 space-y-5 max-w-7xl mx-auto">
+<div class="production-scroll flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain p-4 lg:p-6 space-y-5 max-w-7xl mx-auto w-full">
   <!-- Header -->
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
@@ -426,7 +426,8 @@
         <div>
           <h2 class="text-sm font-bold text-[var(--text-primary)]">Recetas y meta diaria</h2>
           <p class="text-[11px] text-[var(--text-muted)]">
-            Los materiales se descuentan al producir. La meta solo precarga la cantidad en el formulario diario.
+            El formulario se limpia al guardar y la receta vigente se muestra abajo.
+            Los materiales se descuentan al producir; la meta solo precarga la cantidad en el formulario diario.
           </p>
         </div>
 
@@ -485,7 +486,7 @@
             }
             @if (recipeEntries().length === 0) {
               <p class="text-[11px] text-[var(--text-muted)] italic">
-                Sin materiales asociados: producir este producto no descontará materiales.
+                Formulario vacío. Use «Agregar material» para definir o reemplazar la receta vigente.
               </p>
             }
 

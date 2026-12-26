@@ -1021,5 +1021,9 @@ app-notifications-sidebar > aside {
   html.mobile-rail-active app-reconciliation-view .reconciliation-scroll {
     padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)) !important;
   }
+
+  html.mobile-rail-active app-production-view .production-scroll {
+    padding-bottom: calc(6.25rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
 }
 
