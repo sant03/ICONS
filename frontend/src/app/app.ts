@@ -72,6 +72,10 @@ export class App {
     });
 
     effect(() => {
+      document.documentElement.setAttribute('data-font-size', this.store.fontSize());
+    });
+
+    effect(() => {
       const booting = this.auth.booting();
       if (this.fadeTimer) {
         clearTimeout(this.fadeTimer);

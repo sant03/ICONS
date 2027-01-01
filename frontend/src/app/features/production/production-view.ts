@@ -16,6 +16,8 @@ import {
   ProdRecipe,
   ProdRun,
 } from '../../core/api/production.api';
+import { UsersApi } from '../../core/api/users.api';
+import { AuthService } from '../../core/auth/auth.service';
 import { BusinessLineService } from '../../core/services/business-line.service';
 
 interface RunRow {
@@ -45,10 +47,14 @@ type Tab = 'runs' | 'materials' | 'recipes' | 'history';
 })
 export class ProductionView implements OnDestroy {
   private readonly api = inject(ProductionApi);
+  private readonly usersApi = inject(UsersApi);
+  private readonly auth = inject(AuthService);
   protected readonly blService = inject(BusinessLineService);
   private subs = new Subscription();
+  private usersLoaded = false;
 
   protected readonly enabled = computed(() => !!this.blService.activeBusinessLine()?.productionEnabled);
+  protected readonly userNamesById = signal<Record<string, string>>({});
   protected readonly tab = signal<Tab>('runs');
   protected readonly loading = signal(false);
   protected readonly busy = signal(false);
@@ -155,6 +161,47 @@ export class ProductionView implements OnDestroy {
         this.loading.set(false);
       },
     }));
+    this.loadUserNamesIfAllowed();
+  }
+
+  private loadUserNamesIfAllowed(): void {
+    if (this.usersLoaded) return;
+    if (!this.auth.currentUser()?.permissions?.includes('USERS_VIEW')) return;
+    this.usersLoaded = true;
+    this.subs.add(
+      this.usersApi.list({ size: 200 }).subscribe({
+        next: (page) => {
+          const map: Record<string, string> = {};
+          for (const u of page.content) {
+            map[String(u.id)] = u.fullName || u.username;
+          }
+          this.userNamesById.set(map);
+        },
+        error: () => {
+          // Fallback to numeric ID formatting if user lookup fails
+        },
+      }),
+    );
+  }
+
+  protected runTotalUnits(run: ProdRun): number {
+    return run.items.reduce((acc, item) => acc + (Number(item.quantity) || 0), 0);
+  }
+
+  protected runProductsSummary(run: ProdRun): string {
+    return run.items.map((item) => `${item.quantity} × ${item.productReference}`).join(' · ');
+  }
+
+  protected createdByLabel(createdBy: string): string {
+    const raw = (createdBy ?? '').trim();
+    if (!raw) return 'Sistema';
+    const me = this.auth.currentUser();
+    if (me && String(me.id) === raw) {
+      return me.fullName || me.username;
+    }
+    const mapped = this.userNamesById()[raw];
+    if (mapped) return mapped;
+    return /^\d+$/.test(raw) ? `Usuario #${raw}` : raw;
   }
 
   protected productName(id: number | null): string {

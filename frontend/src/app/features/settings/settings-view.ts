@@ -10,10 +10,11 @@ import {
   LucideSmartphone,
   LucideSparkles,
   LucideTrash2,
+  LucideType,
   LucideX,
 } from '@lucide/angular';
 import { AuthService } from '../../core/auth/auth.service';
-import { AppStore } from '../../core/state/app-store';
+import { AppStore, FontSizeScale } from '../../core/state/app-store';
 import { BusinessLinesApi, BusinessLineResponse } from '../../core/api';
 import { BusinessLineService } from '../../core/services/business-line.service';
 import { MobileRailService, ALL_RAIL_OPTIONS } from '../../core/services/mobile-rail.service';
@@ -31,6 +32,7 @@ import { MobileRailService, ALL_RAIL_OPTIONS } from '../../core/services/mobile-
     LucideSmartphone,
     LucideSparkles,
     LucideTrash2,
+    LucideType,
     LucideX,
   ],
   templateUrl: './settings-view.html',
@@ -42,6 +44,16 @@ export class SettingsView implements OnInit {
   private readonly blService = inject(BusinessLineService);
   protected readonly railService = inject(MobileRailService);
   protected readonly railOptions = ALL_RAIL_OPTIONS;
+  protected readonly fontSizeOptions: readonly {
+    id: FontSizeScale;
+    label: string;
+    description: string;
+    previewPx: number;
+  }[] = [
+    { id: 'normal', label: 'Normal', description: 'Por defecto', previewPx: 12 },
+    { id: 'medium', label: 'Mediano', description: 'Lectura cómoda', previewPx: 14 },
+    { id: 'large', label: 'Grande', description: 'Más legible', previewPx: 16 },
+  ];
 
   protected readonly minStockAlert = signal(10);
   protected readonly enableEmailAlerts = signal(true);

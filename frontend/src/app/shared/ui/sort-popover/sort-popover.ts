@@ -18,7 +18,7 @@ export interface SortPopoverOption<T extends string = string> {
         aria-label="Ordenar"
         (click)="toggle()"
         [class]="
-          'relative z-20 p-2 rounded-xl border transition-colors cursor-pointer ' +
+          'relative z-20 p-2 max-lg:min-w-[44px] max-lg:inline-flex max-lg:items-center max-lg:justify-center rounded-xl border transition-colors cursor-pointer ' +
           (isOpen() || (defaultValue() !== '' && value() !== defaultValue())
             ? 'bg-cyan-500/10 border-cyan-500 text-cyan-500'
             : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-primary)] hover:border-cyan-500')

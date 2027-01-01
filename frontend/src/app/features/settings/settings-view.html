@@ -100,6 +100,53 @@
               </div>
             </div>
 
+            <!-- Font Size -->
+            <div class="p-5 bg-[var(--bg-tertiary)]/60 rounded-2xl border border-[var(--border-color)] space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-[10px] uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
+                  <svg lucideType class="w-3.5 h-3.5"></svg>
+                  Tamaño de Fuente
+                </span>
+                <span class="text-[10px] font-semibold text-cyan-500 uppercase">
+                  {{ store.fontSize() === 'normal' ? 'Normal' : store.fontSize() === 'medium' ? 'Mediano' : 'Grande' }}
+                </span>
+              </div>
+
+              <p class="text-[10px] text-[var(--text-muted)]">
+                Ajusta el tamaño del texto de toda la aplicación sin alterar la distribución de tarjetas ni botones.
+              </p>
+
+              <div class="grid grid-cols-3 gap-2">
+                @for (opt of fontSizeOptions; track opt.id) {
+                  @let active = store.fontSize() === opt.id;
+                  <button
+                    type="button"
+                    (click)="store.setFontSize(opt.id)"
+                    [class]="
+                      'flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-xl border transition-all cursor-pointer ' +
+                      (active
+                        ? 'bg-cyan-500/10 border-cyan-500 text-cyan-500 shadow-xs'
+                        : 'bg-[var(--bg-card)] border-[var(--border-color)] text-[var(--text-secondary)] hover:border-cyan-500/40')
+                    "
+                  >
+                    <span
+                      class="font-bold leading-none"
+                      [style.font-size.px]="opt.previewPx"
+                    >
+                      Aa
+                    </span>
+                    <span class="text-[11px] font-bold leading-tight">{{ opt.label }}</span>
+                    <span class="text-[10px] text-[var(--text-muted)] leading-tight text-center">{{ opt.description }}</span>
+                  </button>
+                }
+              </div>
+
+              <div class="p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] flex items-center justify-between gap-2">
+                <span class="text-xs font-medium text-[var(--text-secondary)]">Vista previa del texto</span>
+                <span class="text-xs font-mono font-bold text-[var(--text-primary)]">$125.000</span>
+              </div>
+            </div>
+
             <!-- Mobile Rail -->
             <div class="p-5 bg-[var(--bg-tertiary)]/60 rounded-2xl border border-[var(--border-color)] space-y-4">
               <div class="flex items-center justify-between">

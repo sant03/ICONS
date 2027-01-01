@@ -8,11 +8,11 @@
     >
       <!-- Full-width business line rail -->
       <div
-        class="pointer-events-auto absolute inset-x-0 bottom-full flex h-10 items-center gap-1.5 overflow-x-auto overflow-y-hidden border-b border-[var(--border-color)] bg-[var(--bg-card)] px-3 shadow-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        class="pointer-events-auto absolute inset-x-0 bottom-full flex h-11 items-center gap-2 overflow-x-auto overflow-y-hidden border-b border-[var(--border-color)] bg-[var(--bg-card)] px-3 shadow-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         [attr.inert]="railOpen() ? null : ''"
         [attr.aria-hidden]="!railOpen()"
       >
-        <span class="shrink-0 text-[8px] font-bold uppercase tracking-wider text-[var(--text-muted)] mr-0.5">
+        <span class="shrink-0 text-[9px] font-bold uppercase tracking-wider text-[var(--text-muted)] mr-0.5">
           Líneas
         </span>
 
@@ -21,16 +21,16 @@
             type="button"
             (click)="select(null)"
             [class]="
-              'inline-flex shrink-0 items-center gap-1 rounded-full border p-[5px] text-[10px] font-semibold leading-none transition-all cursor-pointer ' +
+              'touch-exempt inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-semibold leading-none transition-all cursor-pointer ' +
               (blService.activeBusinessLineId() === null
                 ? 'border-cyan-500 bg-cyan-500/10 text-[var(--text-primary)]'
                 : 'border-[var(--border-color)] bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:border-cyan-500/60')
             "
           >
-            <svg lucideBuilding2 class="h-2.5 w-2.5 text-[var(--text-muted)]"></svg>
+            <svg lucideBuilding2 class="h-3 w-3 text-[var(--text-muted)]"></svg>
             <span>Todas</span>
             @if (blService.activeBusinessLineId() === null) {
-              <svg lucideCheck class="h-2.5 w-2.5 text-cyan-500"></svg>
+              <svg lucideCheck class="h-3 w-3 text-cyan-500"></svg>
             }
           </button>
         }
@@ -41,19 +41,19 @@
             type="button"
             (click)="select(line.id)"
             [class]="
-              'inline-flex shrink-0 items-center gap-1 rounded-full border p-[5px] text-[10px] font-semibold leading-none transition-all cursor-pointer ' +
+              'touch-exempt inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-semibold leading-none transition-all cursor-pointer ' +
               (isActive
                 ? 'border-cyan-500 bg-cyan-500/10 text-[var(--text-primary)]'
                 : 'border-[var(--border-color)] bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:border-cyan-500/60')
             "
           >
             <span
-              class="h-2 w-2 shrink-0 rounded-full"
+              class="h-2.5 w-2.5 shrink-0 rounded-full"
               [style.background-color]="line.color || '#64748b'"
             ></span>
             <span class="whitespace-nowrap">{{ line.name }}</span>
             @if (isActive) {
-              <svg lucideCheck class="h-2.5 w-2.5 shrink-0 text-cyan-500"></svg>
+              <svg lucideCheck class="h-3 w-3 shrink-0 text-cyan-500"></svg>
             }
           </button>
         }
@@ -71,7 +71,7 @@
         [attr.aria-label]="active ? 'Cambiar línea de negocio: ' + active.name : 'Cambiar línea de negocio'"
         [attr.title]="blService.switchingLocked() ? 'No puedes cambiar la línea de negocio mientras hay una acción en curso' : 'Desliza hacia abajo para mostrar u ocultar las líneas de negocio'"
         [class]="
-          'animate-tongue-in pointer-events-auto ml-auto mr-[34px] flex w-[25px] items-start justify-center p-0 ' +
+          'touch-exempt animate-tongue-in pointer-events-auto ml-auto mr-[34px] flex w-[25px] items-start justify-center p-0 ' +
           (blService.switchingLocked() ? 'cursor-not-allowed opacity-60' : 'cursor-grab active:cursor-grabbing')
         "
         [style.height.px]="tabHeight + stretch()"

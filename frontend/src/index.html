@@ -54,7 +54,7 @@
     <!-- PWA Manifest -->
     <link rel="manifest" href="manifest.json" />
 
-    <!-- Prevent theme flash before Angular boots -->
+    <!-- Prevent theme and font-size flash before Angular boots -->
     <script>
       (function () {
         try {
@@ -63,6 +63,10 @@
             document.documentElement.classList.add('dark');
           } else {
             document.documentElement.classList.remove('dark');
+          }
+          var fontSize = localStorage.getItem('icons_font_size') || 'normal';
+          if (fontSize === 'normal' || fontSize === 'medium' || fontSize === 'large') {
+            document.documentElement.setAttribute('data-font-size', fontSize);
           }
         } catch (e) {}
       })();

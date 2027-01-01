@@ -192,7 +192,7 @@
                 <button
                   type="button"
                   (click)="paymentMode.set($any(opt.id))"
-                  [class]="'flex-1 py-2 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ' +
+                  [class]="'flex-1 inline-flex items-center justify-center text-center leading-tight px-2 py-2 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ' +
                     (paymentMode() === opt.id
                       ? (opt.color === 'emerald'
                           ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-500'

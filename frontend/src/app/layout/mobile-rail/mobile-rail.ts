@@ -12,7 +12,7 @@ import { MobileRailService } from '../../core/services/mobile-rail.service';
       <nav
         [class]="
           'mobile-rail-nav fixed inset-x-0 z-10 lg:hidden ' +
-          (hasBottomFooter() ? 'bottom-[calc(3.0625rem+max(0.75rem,env(safe-area-inset-bottom,0px)))]' : 'bottom-0')
+          (hasBottomFooter() ? 'bottom-[calc(3.5625rem+max(0.75rem,env(safe-area-inset-bottom,0px)))]' : 'bottom-0')
         "
         [class.mobile-rail-hidden]="isHidden && !hasBottomFooter()"
         [class.mobile-rail-hidden-lifted]="isHidden && hasBottomFooter()"

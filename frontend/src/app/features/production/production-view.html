@@ -366,7 +366,93 @@
         @if (materials().length === 0) {
           <p class="text-xs text-[var(--text-muted)] italic py-4 text-center">No hay materiales registrados en esta línea.</p>
         } @else {
-          <div class="overflow-x-auto">
+          <!-- Mobile Cards View -->
+          <div class="md:hidden space-y-3">
+            @for (m of materials(); track m.id) {
+              <div class="p-4 rounded-2xl bg-[var(--bg-tertiary)]/70 border border-[var(--border-color)] space-y-3">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0 space-y-0.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="font-bold text-xs text-[var(--text-primary)] truncate">{{ m.reference }}</span>
+                      @if (m.inUse) {
+                        <span class="px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-500 border border-cyan-500/20 text-[10px] font-semibold">
+                          En receta
+                        </span>
+                      }
+                    </div>
+                    <p class="text-[10px] font-mono text-[var(--text-muted)]">{{ m.code }}</p>
+                  </div>
+                  <span
+                    class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border shrink-0"
+                    [class]="m.stock <= m.minStock
+                      ? 'bg-rose-500/10 text-rose-400 border-rose-500/30'
+                      : 'bg-cyan-500/10 text-cyan-500 border-cyan-500/20'"
+                  >
+                    {{ m.stock }} {{ m.unit }}
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--border-color)]/60 text-[11px]">
+                  <div>
+                    <span class="text-[10px] uppercase tracking-wider text-[var(--text-muted)] block">Paquete</span>
+                    <span class="font-semibold text-[var(--text-primary)]">{{ m.purchasePackSize }} {{ m.unit }}</span>
+                  </div>
+                  <div class="text-right">
+                    <span class="text-[10px] uppercase tracking-wider text-[var(--text-muted)] block">Stock mínimo</span>
+                    <span class="font-semibold text-[var(--text-primary)]">{{ m.minStock }} {{ m.unit }}</span>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    (click)="openPurchase(m)"
+                    title="Comprar paquetes"
+                    class="flex-1 min-w-[76px] px-2.5 py-2 rounded-xl bg-cyan-500/10 text-cyan-500 hover:bg-cyan-500/20 text-[11px] font-bold cursor-pointer inline-flex items-center justify-center"
+                  >
+                    Comprar
+                  </button>
+                  <button
+                    type="button"
+                    (click)="openAdjust(m)"
+                    title="Ajustar stock"
+                    class="flex-1 min-w-[76px] px-2.5 py-2 rounded-xl bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 text-[11px] font-bold cursor-pointer inline-flex items-center justify-center"
+                  >
+                    Ajustar
+                  </button>
+                  <button
+                    type="button"
+                    (click)="openKardex(m)"
+                    title="Ver kardex"
+                    class="flex-1 min-w-[76px] px-2.5 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-secondary)] hover:text-cyan-500 text-[11px] font-bold cursor-pointer inline-flex items-center justify-center"
+                  >
+                    Kardex
+                  </button>
+                  <button
+                    type="button"
+                    (click)="openMatForm(m)"
+                    title="Editar"
+                    aria-label="Editar material"
+                    class="p-2 min-w-[44px] rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-cyan-500 cursor-pointer inline-flex items-center justify-center"
+                  >
+                    <svg lucidePencil class="w-4 h-4"></svg>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="archiveMat(m)"
+                    title="Archivar"
+                    aria-label="Archivar material"
+                    class="p-2 min-w-[44px] rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-rose-500 cursor-pointer inline-flex items-center justify-center"
+                  >
+                    <svg lucideTrash2 class="w-4 h-4"></svg>
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- Desktop Table View -->
+          <div class="hidden md:block overflow-x-auto">
             <table class="w-full text-left text-xs">
               <thead>
                 <tr class="border-b border-[var(--border-color)] text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
@@ -535,35 +621,46 @@
             @for (run of runs(); track run.id) {
               <div class="rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] overflow-hidden">
                 <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <span class="text-xs font-bold text-cyan-500">{{ run.code }}</span>
-                    <span class="text-[11px] text-[var(--text-muted)]">{{ run.runDate }}</span>
-                    <span class="text-[10px] px-2 py-0.5 rounded-full"
-                      [class.bg-emerald-500/15]="run.status === 'ACTIVE'"
-                      [class.text-emerald-400]="run.status === 'ACTIVE'"
-                      [class.bg-rose-500/15]="run.status === 'CANCELLED'"
-                      [class.text-rose-400]="run.status === 'CANCELLED'">
-                      {{ run.status === 'ACTIVE' ? 'Activa' : 'Anulada' }}
-                    </span>
-                    @if (run.comment) {
-                      <span class="text-[11px] text-[var(--text-muted)] truncate">{{ run.comment }}</span>
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex flex-wrap items-center gap-2 min-w-0">
+                      <span class="text-xs font-bold text-cyan-500">{{ run.code }}</span>
+                      <span class="text-[11px] text-[var(--text-muted)]">{{ run.runDate }}</span>
+                      <span class="text-[10px] px-2 py-0.5 rounded-full"
+                        [class.bg-emerald-500/15]="run.status === 'ACTIVE'"
+                        [class.text-emerald-400]="run.status === 'ACTIVE'"
+                        [class.bg-rose-500/15]="run.status === 'CANCELLED'"
+                        [class.text-rose-400]="run.status === 'CANCELLED'">
+                        {{ run.status === 'ACTIVE' ? 'Activa' : 'Anulada' }}
+                      </span>
+                      <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-500 border border-cyan-500/20">
+                        Fabricado: {{ runTotalUnits(run) }} uds
+                      </span>
+                    </div>
+                    @if (run.items.length > 0) {
+                      <p class="text-[11px] text-[var(--text-secondary)] truncate">{{ runProductsSummary(run) }}</p>
                     }
                   </div>
-                  <div class="flex items-center gap-1.5">
+                  <div class="flex items-center gap-1.5 shrink-0">
                     <button type="button" (click)="toggleRunDetail(run.id)"
-                      class="px-2 py-1 rounded-lg text-[10px] font-bold text-[var(--text-secondary)] hover:text-cyan-500 cursor-pointer">
+                      class="px-2.5 py-1 rounded-lg text-[10px] font-bold text-[var(--text-secondary)] hover:text-cyan-500 cursor-pointer">
                       {{ expandedRunId() === run.id ? 'Ocultar' : 'Detalle' }}
                     </button>
                     @if (run.status === 'ACTIVE') {
                       <button type="button" (click)="cancelRun(run)" [disabled]="busy()"
-                        class="px-2 py-1 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-[10px] font-bold disabled:opacity-50 cursor-pointer">
+                        class="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-[10px] font-bold disabled:opacity-50 cursor-pointer">
                         Anular
                       </button>
                     }
                   </div>
                 </div>
                 @if (expandedRunId() === run.id) {
-                  <div class="px-3.5 pb-3 pt-1 border-t border-[var(--border-color)] space-y-2 text-[11px]">
+                  <div class="px-3.5 pb-3 pt-2 border-t border-[var(--border-color)] space-y-2.5 text-[11px]">
+                    @if (run.comment) {
+                      <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)]">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-0.5">Comentario</span>
+                        <p class="text-[var(--text-primary)]">{{ run.comment }}</p>
+                      </div>
+                    }
                     @for (item of run.items; track item.productId) {
                       <div>
                         <span class="font-bold text-[var(--text-primary)]">{{ item.quantity }} × {{ item.productReference }}</span>
@@ -576,7 +673,10 @@
                         }
                       </div>
                     }
-                    <p class="text-[10px] text-[var(--text-muted)]">Registrado por {{ run.createdBy }}</p>
+                    <div class="pt-2 border-t border-[var(--border-color)]/60 flex items-center justify-between gap-2 text-[10px] text-[var(--text-muted)]">
+                      <span>Registrado por</span>
+                      <span class="font-semibold text-[var(--text-secondary)]">{{ createdByLabel(run.createdBy) }}</span>
+                    </div>
                   </div>
                 }
               </div>

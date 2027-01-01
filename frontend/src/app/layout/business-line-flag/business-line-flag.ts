@@ -6,7 +6,7 @@ import { LucideBuilding2, LucideCheck } from '@lucide/angular';
 import { BusinessLineService } from '../../core/services/business-line.service';
 
 /** Height of the pull-down rail in px (must match the template rail height). */
-const RAIL_HEIGHT = 40;
+const RAIL_HEIGHT = 44;
 /** Base height of the tab/tongue in px. */
 const TAB_HEIGHT = 30;
 /** Maximum extra px the tongue can stretch while dragging. */

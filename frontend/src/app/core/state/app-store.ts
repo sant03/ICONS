@@ -40,6 +40,8 @@ import {
 } from '../models/mock-data';
 import { NotificationsApi, NotificationResponse } from '../api/notifications.api';
 
+export type FontSizeScale = 'normal' | 'medium' | 'large';
+
 const ALL_VIEW_MODES: ViewMode[] = [
   'welcome',
   'login',
@@ -78,9 +80,12 @@ export class AppStore {
   private readonly router = inject(Router);
   private readonly notificationsApi = inject(NotificationsApi);
 
+  private static readonly FONT_SIZE_STORAGE_KEY = 'icons_font_size';
+
   readonly theme = signal<ThemeMode>(
     (sessionStorage.getItem('icons-theme') as ThemeMode) || 'dark'
   );
+  readonly fontSize = signal<FontSizeScale>(this.loadFontSize());
   readonly transactions = signal<Transaction[]>(structuredClone(initialTransactions));
   readonly todaySales = signal<SaleRecord[]>(structuredClone(todaySalesRecords));
   readonly historicalSales = signal<SaleRecord[]>(structuredClone(historicalSalesRecords));
@@ -180,6 +185,31 @@ export class AppStore {
       sessionStorage.setItem('icons-theme', next);
       return next;
     });
+  }
+
+  setFontSize(size: FontSizeScale): void {
+    this.fontSize.set(size);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(AppStore.FONT_SIZE_STORAGE_KEY, size);
+      } catch {
+        // Ignore storage quota errors
+      }
+      document.documentElement.setAttribute('data-font-size', size);
+    }
+  }
+
+  private loadFontSize(): FontSizeScale {
+    if (typeof window === 'undefined') return 'normal';
+    try {
+      const stored = window.localStorage.getItem(AppStore.FONT_SIZE_STORAGE_KEY);
+      if (stored === 'medium' || stored === 'large' || stored === 'normal') {
+        return stored;
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+    return 'normal';
   }
 
   toggleNotifications(): void {
